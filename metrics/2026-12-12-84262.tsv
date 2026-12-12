@@ -1,11 +1,5 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-#sum		fail	3
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+#sum		fail	10
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
@@ -5000,3 +4994,9 @@
 1797076298	done	TCX-011	3	ui-shots-missing	3000	fer-3	claude-code
 1797076302	hook-inbox	-	0	-	1000	fer-3	claude-code
 1797076315	hook-inbox	-	0	-	1000	fer-3	claude-code
+1797076366	hook-next	-	0	-	1000	fer-1	claude-code
+1797076369	next	-	0	-	1000	fer-1	claude-code
+1797076370	hook-inbox	-	0	-	1000	fer-1	claude-code
+1797076374	review	TCX-009	3	conflict	1000	fer-1	claude-code
+1797076377	review	TCX-010	0	-	3000	fer-1	claude-code
+1797076381	msg	-	0	-	2000	fer-1	claude-code
