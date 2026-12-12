@@ -22,28 +22,28 @@
 
 /* Ficha con época, resumen y 2-3 datos: compacta, pegada arriba. */
 .tcx-card--top .tcx-card__era {
-  grid-column: 1 / -1;
-  margin: 2px 0 0;
-  font-size: 22px;
+  grid-column: 2;
+  grid-row: 2;
+  margin: 6px 0 0;
+  align-self: end;
+  text-align: right;
+  font-size: 26px;
   font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
   color: var(--card-year);
 }
 .tcx-card--top .tcx-card__era[hidden], .tcx-card--top .tcx-card__facts[hidden] { display: none; }
 .tcx-card--top .tcx-card__text { margin-top: 6px; }
+.tcx-card--top .tcx-card__summary { grid-column: 1; grid-row: 2; margin: 6px 0 0; font-size: 26px; line-height: 1.3; }
 .tcx-card--top .tcx-card__facts {
   grid-column: 1 / -1;
   list-style: none;
-  margin: 10px 0 0;
+  margin: 8px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-  gap: 6px 28px;
+  gap: 4px;
   font-size: 24px;
   line-height: 1.25;
 }
 .tcx-card--top .tcx-card__facts li { padding-left: 22px; position: relative; }
 .tcx-card--top .tcx-card__facts li::before { content: '•'; position: absolute; left: 4px; color: var(--card-year); }
-.tcx-card--top .tcx-card__summary { grid-column: 1 / -1; margin: 6px 0 0; font-size: 26px; line-height: 1.3; }
 .tcx-card--top .tcx-card__summary[hidden], .tcx-card--top .tcx-card__text[hidden] { display: none; }
