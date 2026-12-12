@@ -31,47 +31,40 @@ describe('city geometry', () => {
     expect(geo.getAttribute('normal').count).toBe(pos.count);
   });
 
-  it('assigns_warm_palette_vertex_colors', () => {
-    const geo = buildCityGeometry(
-      data([
-        { polygon: square(0, 0), height: 10, kind: 'house' },
-        { polygon: square(50, 0), height: 120, kind: 'commercial' },
-      ]),
-    );
-    const col = geo.getAttribute('color');
-    const allowed = [
-      ATARDECER.building.base,
-      ATARDECER.building.civic,
-      ATARDECER.building.tall,
-      ATARDECER.building.roof,
-    ].map((hex) => {
-      const n = parseInt(hex.slice(1), 16);
-      return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
-    });
-    for (let i = 0; i < col.count; i++) {
-      const c = [col.getX(i), col.getY(i), col.getZ(i)];
-      // Tolerancia por la variación sutil por edificio y la conversión sRGB→lineal.
-      const near = allowed.some((a) => a.every((v, k) => Math.abs(srgb(v) - Math.abs(c[k])) < 0.2 || Math.abs(v - c[k]) < 0.2));
-      expect(near).toBe(true);
-      // Cálidos: rojo >= azul.
-      expect(c[0]).toBeGreaterThanOrEqual(c[2] - 1e-6);
+  it('shades_wall_bases_and_gives_every_kind_a_distinct_roof', () => {
+    const kinds: Building['kind'][] = ['house', 'apartments', 'commercial', 'civic', 'religious', 'industrial', 'other'];
+    for (const kind of kinds) {
+      const geo = buildCityGeometry(data([{ polygon: square(0, 0), height: 15, kind }]));
+      const col = geo.getAttribute('color');
+      const base = new Color().fromBufferAttribute(col, 0);
+      const top = new Color().fromBufferAttribute(col, 2);
+      const roof = new Color().fromBufferAttribute(col, 24);
+      for (const ch of ['r', 'g', 'b'] as const) expect(base[ch]).toBeCloseTo(top[ch] * 0.78, 5);
+      expect(top.r).toBeGreaterThanOrEqual(top.b);
+      expect(top.r + top.g + top.b).toBeGreaterThan(roof.r + roof.g + roof.b);
     }
   });
 
-  it('extrudes_buildings_to_contract_height', () => {
+  it('exaggerates_height_and_varies_only_unleveled_defaults_deterministically', () => {
     const geo = buildCityGeometry(
       data([
         { polygon: square(0, 0), height: 37, kind: 'commercial' },
         { polygon: square(50, 0), levels: 4, kind: 'apartments' },
+        { polygon: square(100, 0), height: 22, levels: 7, kind: 'apartments' },
       ]),
     );
     const pos = geo.getAttribute('position');
     const ys = Array.from({ length: pos.count }, (_, i) => pos.getY(i));
     expect(Math.min(...ys)).toBeCloseTo(0, 5);
-    expect(ys.some((y) => Math.abs(y - 37) < 1e-4)).toBe(true);
-    // levels → 3 m por piso.
-    expect(ys.some((y) => Math.abs(y - 12) < 1e-4)).toBe(true);
-    expect(Math.max(...ys)).toBeCloseTo(37, 4);
+    for (const h of [37, 12, 22]) expect(ys.some(y => Math.abs(y - h * 2.2) < 1e-4)).toBe(true);
+    expect(Math.max(...ys)).toBeCloseTo(37 * 2.2, 4);
+    const height = (x: number) => buildCityGeometry(data([
+      { polygon: square(x, 0), height: 22, kind: 'apartments' },
+    ])).boundingBox!.max.y;
+    expect(height(0)).toBe(height(0));
+    expect(height(0)).not.toBe(height(50));
+    expect(height(0)).toBeGreaterThanOrEqual(Math.fround(22 * 2.2 * 0.65));
+    expect(height(0)).toBeLessThanOrEqual(Math.fround(22 * 2.2 * 2.15));
   });
 
   it('falls_back_to_fixture_when_osm_json_missing', async () => {
@@ -230,6 +223,3 @@ describe('world content follows the island', () => {
   });
 });
 
-function srgb(v: number): number {
-  return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-}

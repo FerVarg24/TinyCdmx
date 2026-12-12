@@ -1,0 +1,9 @@
+{
+  "house": 7,
+  "apartments": 22,
+  "commercial": 16,
+  "civic": 18,
+  "religious": 20,
+  "industrial": 9,
+  "other": 10
+}

@@ -14,21 +14,13 @@ import {
 } from 'three';
 import type { AppContext, Building, OsmData, Park, Point2, Road } from '../contracts';
 import osmMini from '../fixtures/osm-mini.json';
-import { ATARDECER } from '../theme/palette';
+import KIND_HEIGHT from '../data/kind-height.json';
+import { ATARDECER, ROOF_TONES, WALL_TONES } from '../theme/palette';
 
 export const ISLAND_NAME = 'island';
 const DATA_URL = '/data/cdmx-osm.json';
 const METERS_PER_LEVEL = 3;
-const DEFAULT_HEIGHT: Record<Building['kind'], number> = {
-  house: 7,
-  apartments: 18,
-  commercial: 14,
-  civic: 16,
-  religious: 18,
-  industrial: 9,
-  other: 9,
-};
-const TALL_FROM = 60;
+const VERT_EXAG = 2.2;
 /** Canto de la losa: lo bastante alto para leerse como borde de piedra a 1280×720. */
 export const SLAB_DEPTH = 140;
 /** Isla circular: Centro → Chapultepec. Coordenadas de escena (x este, z sur). */
@@ -36,10 +28,6 @@ export const ISLAND_CENTER = { x: -2500, z: 0 };
 export const ISLAND_RADIUS = 3200;
 
 const C = {
-  base: new Color(ATARDECER.building.base),
-  civic: new Color(ATARDECER.building.civic),
-  tall: new Color(ATARDECER.building.tall),
-  roof: new Color(ATARDECER.building.roof),
   ground: new Color(ATARDECER.ground),
   edge: new Color(ATARDECER.ground).multiplyScalar(0.78),
 };
@@ -47,20 +35,17 @@ const C = {
 export function buildingHeight(b: Building): number {
   if (b.height !== undefined && b.height > 0) return b.height;
   if (b.levels !== undefined && b.levels > 0) return b.levels * METERS_PER_LEVEL;
-  return DEFAULT_HEIGHT[b.kind];
+  return KIND_HEIGHT[b.kind];
 }
 
-function wallColor(b: Building, h: number): Color {
-  if (h >= TALL_FROM) return C.tall;
-  if (b.kind === 'civic' || b.kind === 'religious') return C.civic;
-  return C.base;
+function rand(seed: number): number {
+  let h = Math.imul(seed ^ (seed >>> 16), 0x7feb352d);
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-/** Variación sutil y determinista por edificio (±4 % de luminosidad). */
-function shade(color: Color, seed: number, out: Color): Color {
-  const r = Math.sin(seed * 12.9898) * 43758.5453;
-  const k = 0.96 + 0.04 * (r - Math.floor(r));
-  return out.copy(color).multiplyScalar(k);
+function shade(tones: string[], seed: number, out: Color): Color {
+  return out.set(tones[Math.floor(rand(seed) * tones.length)]).multiplyScalar(0.9 + 0.2 * rand(seed + 1));
 }
 
 /** Punto del contrato (x este, y norte) dentro de la isla. */
@@ -94,7 +79,7 @@ export function buildCityGeometry(data: OsmData): BufferGeometry {
   const pos: number[] = [];
   const nor: number[] = [];
   const col: number[] = [];
-  const tmp = new Color();
+  const wall = new Color(), roofColor = new Color();
 
   const tri = (
     a: [number, number, number],
@@ -116,25 +101,29 @@ export function buildCityGeometry(data: OsmData): BufferGeometry {
     for (const v of [p, q, r]) {
       pos.push(v[0], v[1], v[2]);
       nor.push(nx / len, ny / len, nz / len);
-      col.push(color.r, color.g, color.b);
+      const light = v[1] === 0 ? 0.78 : 1;
+      col.push(color.r * light, color.g * light, color.b * light);
     }
   };
 
-  data.buildings.forEach((b, i) => {
+  data.buildings.forEach((b) => {
     const ring = cleanRing(b.polygon);
-    if (ring.length < 3 || Math.abs(area(ring)) < 1) return;
-    if (!ring.every(insideIsland)) return;
-    const h = buildingHeight(b);
-    const wall = shade(wallColor(b, h), i + 1, new Color());
-    const roofColor =
-      b.kind === 'house' || b.kind === 'apartments' ? shade(C.roof, i + 7, tmp).clone() : wall.clone().multiplyScalar(0.92);
+    const signedArea = area(ring);
+    if (ring.length < 3 || Math.abs(signedArea) < 1 || !ring.every(insideIsland)) return;
+    const sign = Math.sign(signedArea);
+    // Coordenadas en decímetros: no cambia si Overpass reordena los edificios.
+    const seed = Math.imul(Math.round(ring[0][0] * 10), 73856093) ^ Math.imul(Math.round(ring[0][1] * 10), 19349663);
+    const height = buildingHeight(b);
+    const inferred = !b.levels && height === KIND_HEIGHT[b.kind];
+    const h = height * VERT_EXAG * (inferred ? 0.65 + 1.5 * rand(seed) : 1);
+    shade(WALL_TONES[b.kind], seed + 1, wall);
+    shade(ROOF_TONES, seed + 3, roofColor);
 
     for (let k = 0; k < ring.length; k++) {
       const [x1, y1] = ring[k];
       const [x2, y2] = ring[(k + 1) % ring.length];
       const dx = x2 - x1, dy = y2 - y1;
       // Normal exterior si el anillo es antihorario; `tri` corrige el giro según `want`.
-      const sign = area(ring) > 0 ? 1 : -1;
       const want: [number, number, number] = [dy * sign, 0, dx * sign];
       const A: [number, number, number] = [x1, 0, -y1];
       const B: [number, number, number] = [x2, 0, -y2];

@@ -2,6 +2,19 @@
 // Paletas de Tiny CDMX. Fuente de verdad: web/DESIGN.md.
 // Las tareas de escena leen estas constantes; no hardcodear colores en otro lado.
 
+import type { BuildingKind } from '../contracts';
+
+export const WALL_TONES = {
+  house:      ['#ffe4ba', '#f6ceae', '#f5e4cf', '#fcd7b4', '#ead0ac', '#f0d9ca'],
+  apartments: ['#efe4cf', '#f9debb', '#eed3bd', '#e9d9c2', '#f0dbc3', '#f8eada'],
+  commercial: ['#e5ded4', '#f1dac2', '#ddd4c8', '#f3e5d6', '#e3dbd6', '#f7e1cb'],
+  civic:      ['#ffdaa9', '#f3c4a3', '#ffe2c0', '#efcfac', '#f5e0be', '#f6d1ae'],
+  religious:  ['#ffe5b8', '#fad399', '#ffe6ca', '#f2cda5', '#fbd8a6', '#f9e7cc'],
+  industrial: ['#e3d9c9', '#dfdad4', '#d7d4cb', '#e3d7cd', '#e8d2b8', '#dcd3c3'],
+  other:      ['#e8dcc4', '#f2decc', '#e9d2b2', '#ecdacb', '#f4e1c0', '#eedec4'],
+} satisfies Record<BuildingKind, string[]>;
+export const ROOF_TONES = ['#c4623f', '#ce984b', '#99958c', '#879279'];
+
 export interface Palette {
   /** Fondo alrededor de la isla: siempre negro puro para que flote en la pared. */
   background: string

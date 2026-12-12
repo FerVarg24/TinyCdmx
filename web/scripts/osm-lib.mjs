@@ -1,4 +1,5 @@
 // Lógica pura de la extracción de OSM: sin red, sin dependencias.
+import KIND_HEIGHT from '../src/data/kind-height.json' with { type: 'json' };
 
 /** Origen local: el Zócalo (lat, lon en grados WGS84). */
 export const ORIGIN = { lat: 19.4326, lon: -99.1332 };
@@ -8,16 +9,6 @@ export const BBOX = { south: 19.4038, west: -99.1876, north: 19.4614, east: -99.
 
 const EARTH_R = 6371008.8;
 const LEVEL_M = 3.2;
-
-const KIND_HEIGHT = {
-  house: 7,
-  apartments: 22,
-  commercial: 16,
-  civic: 18,
-  religious: 20,
-  industrial: 9,
-  other: 10,
-};
 
 const BUILDING_KIND = {
   house: 'house', detached: 'house', residential: 'house', terrace: 'house', semidetached_house: 'house',
