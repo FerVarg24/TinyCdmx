@@ -13,7 +13,7 @@ An owner is not a prerequisite for everyone: consumers work on published contrac
 | web/src/main.ts | TCX-001 |
 | web/src/contracts/ | TCX-001 |
 | web/src/core/events.ts | TCX-001 |
-| web/src/data/landmarks.ts | TCX-001 |
+| web/src/data/landmarks.ts | TCX-020 |
 | .github/workflows/ | TCX-001 |
 | web/DESIGN.md | TCX-002 |
 | web/src/index.css | TCX-002 |

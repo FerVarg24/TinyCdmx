@@ -14,7 +14,7 @@
 | Clean rehearsal / plan B | 2026-12-13 06:00 America/Mexico_City |
 | Internal submission | 2026-12-13 07:00 America/Mexico_City (build final copiado a la laptop del proyector) |
 | Humans | FerV: todo (dev, montaje, operación en vivo) · submission owner: FerV (starts at T−8 h) |
-| Agents | fer-1, fer-2 (max 2) |
+| Agents | Claude: fer-3, fer-4 (implementan) · Cursor: fer-5, fer-6 (implementan) · fer-1, fer-2: solo revisores |
 | Machines | Mac de desarrollo · laptop de la instalación Windows/Linux con NVIDIA RTX 4050 + webcam fija + proyector Epson 3LCD (1280×720 mín.) · ports already taken: ninguno conocido (Vite usa 5173) |
 
 ## Official rubric (weights sum to 100)
