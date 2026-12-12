@@ -13,3 +13,9 @@
 @media (prefers-reduced-motion: reduce) {
   .tcx-card--top { transition: none; }
 }
+.tcx-card--top .tcx-card__years { white-space: nowrap; }
+@media (max-width: 480px) {
+  .tcx-card--top { grid-template-columns: 1fr; }
+  .tcx-card--top .tcx-card__title { font-size: 32px; }
+  .tcx-card--top .tcx-card__text { font-size: 20px; }
+}
