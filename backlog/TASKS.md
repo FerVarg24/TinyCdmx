@@ -135,3 +135,47 @@ Append-only; added to .uak/TASKS.md from main. Why: adding tasks never waits for
 - **Tests:** indicator_shows_hand_count_and_action_from_gesture_state, indicator_shows_tour_when_mode_is_auto_tour, beam_appears_on_focus_and_hides_on_unfocus
 - **Verify:** `npm --prefix web test -- --run src/hud/indicator/ src/scene/landmarks/landmarks.test.ts && npm --prefix web run build`
 - **Next step:** reemplazar el stub `mountIndicator` en `web/src/hud/indicator/index.ts`.
+## TCX-024 · Swipe fácil de hacer: detectar por velocidad, con menos recorrido y en la dirección natural
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 45 min
+- **Rubric / Spec:** C2 · `IDEA.md` §4 paso 3
+- **Depends on:** None
+- **Paths:** web/src/input/gestures.ts, web/src/input/gestures.test.ts, web/src/input/fake-hands.ts
+- **Reads:** web/src/contracts/index.ts, web/src/input/hands.ts
+- **Freeze-Allowed:** no
+- **Acceptance:** Hoy el swipe exige recorrer ≥ 0.3 del ancho en ≤ 500 ms, con histéresis y enfriamiento de 800 ms, y casi nunca se detecta. Ahora un movimiento lateral natural de ~0.12–0.15 del ancho (o una velocidad lateral sostenida) en ≤ 700 ms dispara el swipe. Funciona con la mano abierta o relajada, nunca con el puño (el puño es para rotar)., La dirección es la natural para quien está frente a la pantalla: mover la mano a SU derecha va al hito siguiente (la webcam no espeja la imagen, así que se invierte el signo de x)., El enfriamiento baja a ~500 ms y no hace falta quedarse quieto para rearmar: basta con que la mano frene o regrese., Una mano quieta, el temblor natural o la palma abierta sostenida no disparan swipes., Los umbrales siguen siendo ajustables en `DEFAULT_GESTURES`.
+- **Tests:** natural_lateral_move_of_15_percent_triggers_swipe, moving_hand_to_user_right_goes_to_next, jitter_and_still_open_palm_do_not_swipe, closed_fist_drag_never_swipes, second_swipe_works_after_500ms_without_holding_still
+- **Verify:** `npm --prefix web test -- --run src/input/gestures.test.ts && npm --prefix web run build`
+- **Next step:** escribir `natural_lateral_move_of_15_percent_triggers_swipe` con `FakeHands` en `web/src/input/gestures.test.ts`.
+
+## TCX-025 · Rotación con el puño fluida: sin trabas ni tirones de la cámara
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 60 min
+- **Rubric / Spec:** C2 · `IDEA.md` §4
+- **Depends on:** None
+- **Paths:** web/src/nav/
+- **Reads:** web/src/input/gestures.ts, web/src/contracts/index.ts, web/src/data/landmarks.ts
+- **Freeze-Allowed:** no
+- **Acceptance:** La cámara "se traba en ciertos puntos" al rotar con el puño. Hay que encontrar la causa en `rig.ts` y documentarla en el PR. Candidatos: el imán (`lookGoal.lerp` hacia el hito) peleando con el arrastre, el `clamp` de inclinación cortando en seco, `spinVel` saturando en `MAX_SPIN`, o un salto de ángulo al pasar por ±π., Mientras dura el agarre (`grab-rotate`), el imán, el tour y los snaps se suspenden: la isla sigue a la mano 1:1, con suavizado ligero. Al soltar queda una inercia suave que decae en ~1 s., Los límites de inclinación y de pan frenan con suavidad (resorte) en vez de cortar en seco., El giro es continuo 360° sin saltos al cruzar ±180°., El mouse (arrastrar y rueda) usa el mismo camino y tampoco se traba.
+- **Tests:** drag_rotation_is_continuous_across_180_degrees, magnet_is_suspended_while_grabbing, tilt_limit_eases_instead_of_hard_stop, release_leaves_inertia_that_decays_within_1s
+- **Verify:** `npm --prefix web test -- --run src/nav/ && npm --prefix web run build`
+- **Next step:** reproducir la traba en `web/src/nav/rig.test.ts` con arrastres sucesivos cerca de un hito y medir el yaw por frame.
+
+## TCX-026 · Quitar el blur molesto: tilt-shift apenas en los bordes y sin desenfoque al enfocar
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 30 min
+- **Rubric / Spec:** C1, C4 · `IDEA.md` §0
+- **Depends on:** None
+- **Paths:** web/src/scene/tiltshift.ts, web/src/scene/postfx.ts, web/src/scene/postfx.test.ts
+- **Reads:** web/src/core/events.ts, web/src/contracts/index.ts
+- **Freeze-Allowed:** no
+- **Acceptance:** Hoy casi todo el cuadro se ve desenfocado (banda de foco `FOCUS_HALF = 0.18`). Ahora la franja nítida cubre al menos el 70 % central de la altura, y el desenfoque solo aparece suave en el 15 % superior e inferior, con un radio máximo bajo: un efecto de maqueta sutil, no borroso., Con `focus` (zoom a un hito y ficha abierta) el tilt-shift se apaga suavemente, y vuelve con `unfocus`., Si el AO o el bloom están metiendo ruido o desenfoque, se bajan también., Se ve igual de nítido en Atardecer y en Neón.
+- **Tests:** sharp_band_covers_70_percent_of_height, edge_blur_radius_is_small, tiltshift_turns_off_on_focus_and_back_on_unfocus
+- **Verify:** `npm --prefix web test -- --run src/scene/postfx.test.ts && npm --prefix web run build`
+- **Next step:** cambiar `FOCUS_HALF`/`FULL_BLUR_AT` y la fuerza máxima en `web/src/scene/tiltshift.ts`, con su test.
