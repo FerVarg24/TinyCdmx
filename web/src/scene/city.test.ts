@@ -97,6 +97,11 @@ describe('city geometry', () => {
 });
 
 describe('city island', () => {
+  it('keeps_the_projection_background_pure_black_in_both_palettes', () => {
+    expect(ATARDECER.background).toBe('#000000');
+    expect(PALETTES.neon.background).toBe('#000000');
+  });
+
   it('reuses_cyan_building_edges_only_in_neon', () => {
     const scene = new Scene();
     const osm = data([{ polygon: square(0, 0), kind: 'commercial' }]);
@@ -129,7 +134,7 @@ describe('city island', () => {
     applyTheme('neon', { scene, data: osm } as AppContext);
     const av = scene.getObjectByName('avenues') as Mesh;
     const shader = { vertexShader: '#include <project_vertex>', fragmentShader: 'void main() {' };
-    (av.material as MeshBasicMaterial).onBeforeCompile(shader as never, undefined as never);
+    (av.material as MeshStandardMaterial).onBeforeCompile(shader as never, undefined as never);
     expect(shader.fragmentShader).toContain(`if (vIslandDist > ${ISLAND_RADIUS.toFixed(1)}) discard;`);
     const edge = scene.getObjectByName('island-edge') as Mesh;
     expect((edge.material as MeshStandardMaterial).color).toEqual(new Color(PALETTES.neon.ground).multiplyScalar(0.78));
@@ -255,4 +260,3 @@ describe('world content follows the island', () => {
     expect(JSON.stringify(shader)).toContain(String(ISLAND_RADIUS));
   });
 });
-
