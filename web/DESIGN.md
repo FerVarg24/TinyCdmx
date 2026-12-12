@@ -23,7 +23,7 @@ Look de escena (tarea de render): Atardecer = sombras suaves PCF, AO, tilt-shift
 
 ## Ficha histórica (HUD)
 - Anclada en la **franja superior**: `top: 24px`, centrada horizontalmente, ancho máx. 1040 px. Nunca al centro (la pared tiene una franja oscura a media altura).
-- Fondo **sólido** oscuro (sin transparencia), borde izquierdo de 8 px con color de acento.
+- Fondo **sólido** oscuro (sin transparencia), sin franja lateral de color: el acento va en el año (`--card-year`).
 - Tipografía (legible a 3 m en 1280×720): titular 44 px bold, año 28 px semibold (cifras tabulares), texto 26 px, máx. **2 líneas** (recorte con line-clamp). Fuente Inter / Segoe UI / system-ui; contraste ≥ 7:1.
 - Aparece con `hud:card` (fade 300 ms; sin animación con `prefers-reduced-motion`). Componente: `web/src/lib/ui/card.ts` + `web/src/index.css`.
 
