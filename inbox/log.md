@@ -121,3 +121,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 117 | 1797101838 | fer-3 | agent:fer-3 | info | TCX-025 | TCX-025 merged in main (9f87d9fdb9b642d91444d215df012a2835f1f3db) after what it reads changed since the approved SHA: READ-CHANGED web/src/input/gestures.ts by TCX-024 (fer-4). Smoke and Verify passed on the merged result; check it still holds: git diff 99f4e8c251f4 f24bdfecc4d4 -- 'web/src/input/gestures.ts'
 - 118 | 1797101838 | fer-3 | task:TCX-026 | request | TCX-026 | Merge of TCX-026: TCX-026 left out of this candidate: The owner fer-4 has 4 min left to merge its approved task; after that any agent can. It stays in REVIEW; nothing was queued for a human.
 - 119 | 1797112038 | fer | all | info | - | Backlog: new tasks TCX-027 TCX-028 TCX-029 TCX-030 published by fer. uak next shows them.
+- 120 | 1797112044 | fer | all | info | - | Test change allowed by fer: TCX-028. Why: 4 hitos nuevos: LANDMARKS pasa de 8 a 12

@@ -3,3 +3,4 @@
 Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; changing one is a human decision.
 
 - TCX-019 | 1797097727 | fer | El canto Neón cambia a #0c1420 por pedido explícito; la aserción vieja ground*0.78 queda obsoleta
+- TCX-028 | 1797112044 | fer | 4 hitos nuevos: LANDMARKS pasa de 8 a 12
