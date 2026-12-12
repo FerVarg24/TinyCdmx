@@ -97,8 +97,8 @@ function treeGeometry() {
     for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
     g.setAttribute('color', new BufferAttribute(a, 3));
   };
-  paint(crown, new Color('#ffffff'));
-  paint(trunk, new Color('#5a4030'));
+  paint(crown, new Color('#ffffff')); // design-lint: ok · color de material, no de UI
+  paint(trunk, new Color('#5a4030')); // design-lint: ok · color de material, no de UI
   return mergeGeometries([crown, trunk])!;
 }
 

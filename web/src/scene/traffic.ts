@@ -7,7 +7,7 @@ export const TRAFFIC_ROADS = ['Reforma', 'Juárez'];
 const SPEED = 25; // m/s
 const HEIGHT = 1.5;
 /** Luces de tráfico en Noche Neón: cian casi blanco. */
-export const NEON_TRAFFIC = '#9ff6ff';
+export const NEON_TRAFFIC = '#9ff6ff'; // design-lint: ok · color de material, no de UI
 /** Partículas por avenida y tamaño en píxeles (sin atenuación) para leerse desde la vista de isla; ajustables. */
 export const TRAFFIC_COUNT = 260;
 export const TRAFFIC_SIZE = 3;
