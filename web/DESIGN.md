@@ -29,3 +29,9 @@ Look de escena (tarea de render): Atardecer = sombras suaves PCF, AO, tilt-shift
 
 ## Pantallas (capturas 1280×720 en `web/public/design-lock/screens/`)
 `atardecer-1280.png`, `neon-1280.png`: maqueta de referencia (bloques de color de la paleta) + ficha de ejemplo.
+
+## Screens
+| screen | recipe | hero |
+|---|---|---|
+| ficha (HUD) | franja superior, fondo sólido | titular + año |
+| maqueta | mapa 3D inclinado sobre negro | bloques de paleta |
