@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { BBOX, buildingHeight, overpassQuery, project, toOsmData, ORIGIN } from './osm-lib.mjs';
+import { BBOX, buildingHeight, overpassQuery, project, toOsmData, ORIGIN, splitBbox, mergeDedupe, fetchWithRetry } from './osm-lib.mjs';
 
 const way = (tags, pts) => ({ type: 'way', tags, geometry: pts.map(([lon, lat]) => ({ lon, lat })) });
 const sq = (lon, lat, d = 0.0002) => [[lon, lat], [lon + d, lat], [lon + d, lat + d], [lon, lat + d], [lon, lat]];
@@ -70,4 +70,39 @@ test('joins_reversed_outer_ways_ignoring_inner_and_incomplete_rings', () => {
   assert.deepEqual(parks.map(p => p.polygon.length), [4, 4]);
   assert.ok(parks.every(p => p.name === 'Parque'));
   assert.deepEqual(parks[1].polygon, [a, d, c, b].map(([lon, lat]) => project(lon, lat)));
+});
+
+test('splits_bbox_into_grid_of_quadrants', () => {
+  const cells = splitBbox(BBOX, 3);
+  assert.equal(cells.length, 9);
+  assert.equal(Math.min(...cells.map(c => c.south)), BBOX.south);
+  assert.equal(Math.max(...cells.map(c => c.north)), BBOX.north);
+  assert.equal(Math.min(...cells.map(c => c.west)), BBOX.west);
+  assert.ok(Math.abs(Math.max(...cells.map(c => c.east)) - BBOX.east) < 1e-9);
+  assert.ok(cells.every(c => c.south < c.north && c.west < c.east));
+  const area = cells.reduce((s, c) => s + (c.north - c.south) * (c.east - c.west), 0);
+  assert.ok(Math.abs(area - (BBOX.north - BBOX.south) * (BBOX.east - BBOX.west)) < 1e-9);
+});
+
+test('merges_and_dedupes_elements_by_osm_id', () => {
+  const a = { type: 'way', id: 1, tags: { building: 'yes' } };
+  const b = { type: 'relation', id: 1, tags: { leisure: 'park' } };
+  const c = { type: 'way', id: 2, tags: { building: 'yes' } };
+  const merged = mergeDedupe([{ elements: [a, b] }, { elements: [{ ...a }, c] }, null]);
+  assert.equal(merged.elements.length, 3);
+  assert.deepEqual(merged.elements.map(e => `${e.type}/${e.id}`), ['way/1', 'relation/1', 'way/2']);
+});
+
+test('retries_with_backoff_on_429', async () => {
+  const waits = [];
+  let calls = 0;
+  const fetchFn = async () => (++calls < 3
+    ? { ok: false, status: 429, json: async () => ({}) }
+    : { ok: true, status: 200, json: async () => ({ elements: [1] }) });
+  const body = await fetchWithRetry('http://x', 'q', { fetchFn, sleep: async ms => waits.push(ms), baseDelay: 100 });
+  assert.deepEqual(body, { elements: [1] });
+  assert.equal(calls, 3);
+  assert.deepEqual(waits, [100, 200]);
+  await assert.rejects(fetchWithRetry('http://x', 'q', {
+    fetchFn: async () => ({ ok: false, status: 504, json: async () => ({}) }), sleep: async () => {}, retries: 2 }), /504/);
 });

@@ -1,9 +1,10 @@
-// Una sola consulta a Overpass; el JSON resultante se commitea y la app nunca vuelve a la red.
+// Consultas a Overpass por cuadrantes (4×4) fusionadas; el JSON resultante se commitea y la app nunca vuelve a la red.
 // Uso: node web/scripts/fetch-osm.mjs   (o: ... --from-file respuesta.json)
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { overpassQuery, toOsmData } from './osm-lib.mjs';
+import { BBOX, overpassQuery, toOsmData, splitBbox, mergeDedupe, fetchWithRetry } from './osm-lib.mjs';
 
 const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '../public/data/cdmx-osm.json');
 const ENDPOINTS = [
@@ -12,22 +13,40 @@ const ENDPOINTS = [
   'https://overpass.private.coffee/api/interpreter',
 ];
 
-async function fetchOverpass() {
+const GRID = 4;
+const PAUSE_MS = 2500;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+
+const CACHE = resolve(tmpdir(), 'tcx-osm-cells');
+
+async function fetchCell(cell, i) {
+  const file = resolve(CACHE, `${GRID}x${GRID}-${i}.json`);
+  const cached = await readFile(file, 'utf8').then(JSON.parse, () => null);
+  if (cached) return cached;
+  await mkdir(CACHE, { recursive: true });
   let last;
   for (const url of ENDPOINTS) {
     try {
-      const res = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(overpassQuery()),
-        headers: { 'content-type': 'application/x-www-form-urlencoded' } });
-      const body = res.ok ? await res.json().catch(() => null) : null;
-      if (!body?.remark && !body?.error && body?.elements?.some(el => el.tags?.building)) return body;
-      last = new Error(`${url} → HTTP ${res.status} ${body?.error ?? body?.remark ?? 'sin elementos'}`);
-      console.error(String(last.message).slice(0, 200));
+      const body = await fetchWithRetry(url, overpassQuery(cell));
+      await writeFile(file, JSON.stringify(body));
+      return body;
     } catch (e) {
       last = e;
       console.error(`${url} → ${e.cause?.message ?? e.message}`);
     }
   }
   throw last;
+}
+
+async function fetchOverpass() {
+  const responses = [];
+  const cells = splitBbox(BBOX, GRID);
+  for (const [i, cell] of cells.entries()) {
+    if (i) await sleep(PAUSE_MS);
+    responses.push(await fetchCell(cell, i));
+    console.error(`cuadrante ${i + 1}/${cells.length}: ${responses.at(-1).elements.length} elementos`);
+  }
+  return mergeDedupe(responses);
 }
 
 const fromFile = process.argv.indexOf('--from-file');

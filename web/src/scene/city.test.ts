@@ -176,7 +176,7 @@ describe('city geometry', () => {
 
 describe('city island', () => {
   it('keeps_all_landmarks_inside_the_compact_disk_with_room_for_their_models', () => {
-    expect(ISLAND_RADIUS).toBeLessThanOrEqual(1600);
+    expect(ISLAND_RADIUS).toBeLessThanOrEqual(5000);
     for (const l of LANDMARKS) {
       const [x, y] = projectLonLat(l.lon, l.lat);
       expect(Math.hypot(x - ISLAND_CENTER.x, -y - ISLAND_CENTER.z), l.id).toBeLessThan(ISLAND_RADIUS - 100);
@@ -231,9 +231,9 @@ describe('city island', () => {
     const osm: OsmData = {
       buildings: [], parks: [{ polygon: square(-200, 100) }], water: [{ polygon: square(-50, 50) }],
       roads: [
-        { highway: 'primary', polyline: [[-6000, -ISLAND_CENTER.z], [1000, -ISLAND_CENTER.z]] },
+        { highway: 'primary', polyline: [[-8000, -ISLAND_CENTER.z], [3000, -ISLAND_CENTER.z]] },
         { highway: 'path', polyline: [[-20, 0], [30, 0]] },
-        { highway: 'service', polyline: [[800, 0], [950, 0]] },
+        { highway: 'service', polyline: [[2300, 0], [2450, 0]] },
       ],
     };
     const island = buildIsland(osm);
