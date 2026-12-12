@@ -145,6 +145,48 @@ const BUILDERS: Record<string, (g: Group) => void> = {
     g.add(part(new ConeGeometry(10, 10, 12), 82, paint.copper, 46, -10, 'torreon-techo'));
     g.add(part(box(70, 6, 30), 56, paint.volcanic, 0, 4, 'mirador'));
   },
+  // Gran paraguas de concreto sobre un solo fuste, entre dos alas bajas de tezontle.
+  'museo-antropologia': (g) => {
+    g.add(part(box(110, 4, 90), 0, paint.concrete, 0, 0, 'plataforma'));
+    g.add(part(box(34, 22, 90), 4, paint.volcanic, -72, 0, 'ala-poniente'));
+    g.add(part(box(34, 22, 90), 4, paint.volcanic, 72, 0, 'ala-oriente'));
+    g.add(part(cyl(5, 6, 42, 16), 4, paint.stone, 0, 0, 'fuste'));
+    g.add(part(box(88, 4, 70), 46, paint.marble, 0, 0, 'paraguas'));
+    g.add(part(box(92, 2, 74), 50, paint.concrete, 0, 0, 'borde-paraguas'));
+  },
+  // Art déco: arcada de tres arcos y torre-faro sobre el foro.
+  'parque-mexico': (g) => {
+    g.add(part(box(100, 4, 40), 0, paint.concrete, 0, 0, 'foro'));
+    for (const x of [-34, 0, 34]) g.add(part(arch().scale(0.9, 1, 1), 4, paint.stone, x, 0, 'arco'));
+    g.add(part(box(100, 5, 14), 28, paint.marble, 0, 0, 'cornisa'));
+    g.add(part(box(14, 36, 14), 33, paint.ochre, 0, 0, 'torre'));
+    g.add(part(cyl(1, 3, 8, 8), 69, paint.bronze, 0, 0, 'remate'));
+  },
+  // Pirámide mexica, templo de Santiago y la torre moderna de Tlatelolco.
+  'tres-culturas': (g) => {
+    for (let i = 0; i < 3; i++) {
+      const width = 56 - 10 * i;
+      g.add(part(box(width, 7, width), i * 7, paint.volcanic, -34, -10, `basamento-${i + 1}`));
+    }
+    g.add(part(box(16, 10, 16), 21, paint.stone, -34, -10, 'templo'));
+    g.add(part(box(60, 22, 26), 0, paint.stone, 14, 30, 'iglesia'));
+    g.add(part(box(10, 14, 10), 22, paint.concrete, 14, 30, 'campanario'));
+    g.add(part(box(20, 62, 20), 0, paint.glass, 42, -14, 'torre'));
+    g.add(part(box(22, 2, 22), 62, paint.concrete, 42, -14, 'cornisa-alta'));
+  },
+  // Doce columnas en semicírculo con la estatua de Juárez al centro.
+  'hemiciclo-juarez': (g) => {
+    const R = 30;
+    const COLS = 12;
+    for (let i = 0; i < COLS; i++) {
+      const a = (Math.PI * i) / (COLS - 1);
+      g.add(part(cyl(2, 2.3, 34, 12), 4, paint.marble, R * Math.cos(a), R * Math.sin(a), `columna-${i + 1}`));
+    }
+    g.add(part(new CylinderGeometry(R + 3, R + 3, 4, 28, 1, false, -Math.PI / 2, Math.PI), 0, paint.stone, 0, 0, 'basamento'));
+    g.add(part(new CylinderGeometry(R + 3, R + 3, 5, 28, 1, false, -Math.PI / 2, Math.PI), 38, paint.marble, 0, 0, 'entablamento'));
+    g.add(part(box(14, 18, 10), 4, paint.stone, 0, 14, 'pedestal'));
+    g.add(part(cyl(2.5, 4, 26, 10), 22, paint.concrete, 0, 14, 'estatua'));
+  },
   // Pieza distintiva: plataforma octagonal, cúpula, aguja y orbe.
   'la-utopia': (g) => {
     g.add(part(cyl(34, 38, 12, 8), 0, paint.marble, 0, 0, 'plataforma'));
