@@ -38,7 +38,7 @@ const C = {
   tall: new Color(ATARDECER.building.tall),
   roof: new Color(ATARDECER.building.roof),
   ground: new Color(ATARDECER.ground),
-  edge: new Color(ATARDECER.ground).multiplyScalar(0.62),
+  edge: new Color(ATARDECER.ground).multiplyScalar(0.78),
 };
 
 export function buildingHeight(b: Building): number {
