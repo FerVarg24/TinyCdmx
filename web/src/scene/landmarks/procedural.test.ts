@@ -3,6 +3,7 @@ import { Box3, BufferGeometry, Color, RingGeometry, Group, Mesh, MeshBasicMateri
 import { LANDMARKS } from '../../data/landmarks';
 import { buildLandmarkGroup, type GlbLoader } from './index';
 import { buildProcedural } from './procedural';
+import { projectLonLat } from './index';
 
 const failing: GlbLoader = { loadAsync: () => Promise.reject(new Error('404')) };
 
@@ -126,3 +127,18 @@ describe('hitos procedurales', () => {
     }
   });
 });
+
+describe('hitos y Alameda (TCX-019)', () => {
+  it('no_landmark_mesh_inside_alameda_trees', () => {
+    // Misma caja de arbolado que vegetation.ts: ningún hito verde debe asomar entre las copas.
+    const inAlameda = ([x, y]: [number, number]) => x >= -1400 && x <= -870 && y >= 175 && y <= 520;
+    for (const l of LANDMARKS) {
+      if (!inAlameda(projectLonLat(l.lon, l.lat))) continue;
+      for (const m of meshesOf(buildProcedural(l.id))) {
+        const { r, g, b } = (m.material as MeshStandardMaterial).color;
+        expect(g > r && g > b, `${l.id}/${m.name} es verde`).toBe(false);
+      }
+    }
+  });
+});
+
