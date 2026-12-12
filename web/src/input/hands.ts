@@ -1,4 +1,5 @@
 import type { AppContext } from '../contracts';
+import { navControl } from '../nav/control';
 import { createGestureMachine } from './gestures';
 
 export type HandFrame = Array<{ x: number; y: number; z: number }> | null;
@@ -7,7 +8,7 @@ export type HandFrame = Array<{ x: number; y: number; z: number }> | null;
 export interface HandSource {
   start(): Promise<void>;
   stop(): void;
-  onFrame(cb: (frame: HandFrame, t: number) => void): void;
+  onFrame(cb: (frame: HandFrame, t: number, second?: HandFrame) => void): void;
 }
 
 const MODEL_URL = '/models/hand_landmarker.task';
@@ -15,7 +16,7 @@ const WASM_URL = '/models/wasm';
 
 /** Webcam + MediaPipe HandLandmarker, todo desde /models (sin red). */
 export function createWebcamHands(): HandSource {
-  let listener: ((frame: HandFrame, t: number) => void) | null = null;
+  let listener: ((frame: HandFrame, t: number, second?: HandFrame) => void) | null = null;
   let stream: MediaStream | null = null;
   let raf = 0;
   let running = false;
@@ -33,7 +34,7 @@ export function createWebcamHands(): HandSource {
       const landmarker = await HandLandmarker.createFromOptions(fileset, {
         baseOptions: { modelAssetPath: MODEL_URL },
         runningMode: 'VIDEO',
-        numHands: 1,
+        numHands: 2,
       });
       running = true;
       const loop = () => {
@@ -41,7 +42,7 @@ export function createWebcamHands(): HandSource {
         if (video.readyState >= 2) {
           const t = performance.now();
           const res = landmarker.detectForVideo(video, t);
-          listener?.(res.landmarks[0] ?? null, t);
+          listener?.(res.landmarks[0] ?? null, t, res.landmarks[1] ?? null);
         }
         raf = requestAnimationFrame(loop);
       };
@@ -59,8 +60,8 @@ export function createWebcamHands(): HandSource {
 }
 
 export function init(ctx: AppContext, source: HandSource = createWebcamHands()): void {
-  const machine = createGestureMachine((e) => ctx.bus.emit(e));
-  source.onFrame((frame, t) => machine.update(frame, t));
+  const machine = createGestureMachine((e) => ctx.bus.emit(e), {}, navControl);
+  source.onFrame((frame, t, second) => machine.update(frame, t, second));
   source.start().catch((err) => {
     console.warn('[hands] sin cámara o sin permiso; la app sigue con teclado:', err);
   });
