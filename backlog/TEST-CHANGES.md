@@ -1,0 +1,5 @@
+# Existing tests a human allowed to change (uak allow --tests)
+
+Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; changing one is a human decision.
+
+- TCX-019 | 1797097727 | fer | El canto Neón cambia a #0c1420 por pedido explícito; la aserción vieja ground*0.78 queda obsoleta
