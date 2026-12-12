@@ -109,4 +109,17 @@ describe('hitos', () => {
     bus.emit({ type: 'unfocus' });
     expect(LANDMARKS.filter((l) => ring(l.id).visible)).toHaveLength(0);
   });
+
+  it('beam_appears_on_focus_and_hides_on_unfocus', async () => {
+    const { scene, bus, ctx } = makeCtx();
+    await init(ctx, failing);
+    const beam = (id: string) => scene.getObjectByName(`beam:${id}`) as Mesh;
+    expect(beam('torre-latino')).toBeDefined();
+    expect(LANDMARKS.every((l) => beam(l.id).visible === false)).toBe(true);
+    bus.emit({ type: 'focus', landmarkId: 'torre-latino' });
+    expect(beam('torre-latino').visible).toBe(true);
+    expect(LANDMARKS.filter((l) => beam(l.id).visible)).toHaveLength(1);
+    bus.emit({ type: 'unfocus' });
+    expect(LANDMARKS.every((l) => beam(l.id).visible === false)).toBe(true);
+  });
 });

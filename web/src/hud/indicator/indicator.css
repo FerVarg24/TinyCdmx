@@ -1,0 +1,25 @@
+/* Indicador de gesto: esquina inferior izquierda, holograma mínimo, fuera del dock y la ficha. */
+.tcx-indicator {
+  position: fixed;
+  left: 24px;
+  bottom: 40px;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 10px 18px;
+  border-radius: 999px;
+  background: #000;
+  border: 1px solid var(--card-accent);
+  color: var(--card-title);
+  font-family: var(--font);
+  font-size: 22px;
+  pointer-events: none;
+  z-index: 5;
+  transition: border-color 200ms ease-out, opacity 200ms ease-out;
+}
+.tcx-indicator__hands { color: var(--card-year); font-variant-numeric: tabular-nums; }
+.tcx-indicator__action { font-weight: 600; }
+.tcx-indicator[data-hands='0']:not([data-mode='auto-tour']) { opacity: 0.55; }
+@media (prefers-reduced-motion: reduce) {
+  .tcx-indicator { transition: none; }
+}
