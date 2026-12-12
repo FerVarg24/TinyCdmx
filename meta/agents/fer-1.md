@@ -2,3 +2,8 @@
 Agent: fer-1
 Started: 1797060357
 Session-Ended: 1797062004
+Sessions: 1
+Events: 1
+Events-Since-Checkpoint: 1
+Last-Session: stable
+Updated: 1797062165
