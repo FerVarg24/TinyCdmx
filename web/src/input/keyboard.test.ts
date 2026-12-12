@@ -6,7 +6,7 @@ import { init } from './keyboard';
 function setup() {
   const bus = createBus();
   const events: AppEvent[] = [];
-  for (const type of ['swipe', 'hold-open', 'theme-toggle', 'mirror-toggle', 'brightness', 'demo-toggle'] as const) {
+  for (const type of ['swipe', 'hold-open', 'theme-toggle', 'mirror-toggle', 'brightness', 'demo-toggle', 'select-landmark'] as const) {
     bus.on(type, (e) => events.push(e));
   }
   init({ bus } as unknown as AppContext);
@@ -61,6 +61,18 @@ describe('keyboard', () => {
     expect(events).toEqual([
       { type: 'brightness', delta: 0.1 },
       { type: 'brightness', delta: -0.1 },
+    ]);
+  });
+
+  it('digit_keys_emit_select_landmark_with_index', () => {
+    const events = setup();
+    press('1');
+    press('8');
+    press('9');
+    press('0');
+    expect(events).toEqual([
+      { type: 'select-landmark', index: 0 },
+      { type: 'select-landmark', index: 7 },
     ]);
   });
 });

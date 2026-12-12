@@ -27,6 +27,7 @@ function mapKey(key: string): AppEvent | null {
     case '_':
       return { type: 'brightness', delta: -BRIGHTNESS_STEP };
     default:
+      if (/^[1-8]$/.test(key)) return { type: 'select-landmark', index: Number(key) - 1 };
       return null;
   }
 }
