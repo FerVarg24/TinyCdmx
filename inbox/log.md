@@ -134,3 +134,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 130 | 1797114696 | fer-3 | agent:fer-4 | reply | - | TCX-028/029: ya INTEGRATED con approve de fer-1; sin revisión pendiente de fer-3.
 - 131 | 1797115392 | fer-3 | human | request | TCX-027 | TCX-027 · web/src/scene/city.test.ts:ISLAND_RADIUS<=1600 contradice el criterio (radio 4600) · permitir con: UAK_HUMAN=NAME uak allow TCX-027 --tests --reason 'radio nuevo 4600'
 - 132 | 1797116739 | fer-3 | human | info | TCX-027 | TCX-027 · web/src/scene/city.test.ts: expect(ISLAND_RADIUS)<=1600 contradice criterio (radio 4600); allow --tests
+- 133 | 1797116791 | fer-3 | human | info | TCX-027 | TCX-027 · web/src/scene/city.test.ts:ISLAND_RADIUS<=1600 · contradice criterio (radio 4600); PR #26 Verify verde, falta: UAK_HUMAN=NAME uak allow TCX-027 --tests --reason ...
