@@ -1,6 +1,12 @@
 import type { EventBus, Landmark } from '../../contracts';
 import './dock.css';
 
+/** Nombre corto: primera palabra que no sea artículo. */
+function shortName(name: string): string {
+  const words = name.split(/\s+/);
+  return (/^(la|el|los|las)$/i.test(words[0]) && words[1]) || words[0];
+}
+
 /** Barra inferior con una pill por hito; la del hito activo se ilumina. */
 export function mountDock(root: HTMLElement, bus: EventBus, landmarks: Landmark[]): () => void {
   const nav = document.createElement('nav');
@@ -14,7 +20,8 @@ export function mountDock(root: HTMLElement, bus: EventBus, landmarks: Landmark[
     pill.className = 'tcx-dock__pill';
     pill.innerHTML = '<span class="tcx-dock__key"></span><span class="tcx-dock__name"></span>';
     (pill.querySelector('.tcx-dock__key') as HTMLElement).textContent = String(i + 1);
-    (pill.querySelector('.tcx-dock__name') as HTMLElement).textContent = lm.name;
+    (pill.querySelector('.tcx-dock__name') as HTMLElement).textContent = shortName(lm.name);
+    pill.title = lm.name;
     pill.addEventListener('click', () => bus.emit({ type: 'select-landmark', index: i }));
     nav.appendChild(pill);
     return pill;
