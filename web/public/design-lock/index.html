@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="es" data-theme="atardecer">
+<head>
+<meta charset="utf-8">
+<title>Design lock · Tiny CDMX</title>
+<link rel="stylesheet" href="../../src/index.css">
+<style>
+  /* Isla de muestra con las paletas (estática, solo para la captura). */
+  .island { position: fixed; left: 50%; top: 58%; width: 640px; height: 320px; transform: translate(-50%, -50%) perspective(900px) rotateX(55deg) rotateZ(-20deg); }
+  .island i { position: absolute; bottom: 0; display: block; }
+  .a { --ground:#cfc6b4; --b1:#e8dcc4; --b2:#d9a98a; --b3:#b9b3a6; --roof:#c4623f; --park:#8a9a6b; --road:#9b968c; --glow:none; }
+  .n { --ground:#03070d; --b1:#0a1a2a; --b2:#12304a; --b3:#0d2238; --roof:#00e5ff; --park:#05241c; --road:#00b8d4; --glow:0 0 14px #00e5ff; }
+  .base { position:absolute; inset:0; background: var(--ground); border-radius: 12px; box-shadow: var(--glow); }
+  .road { position:absolute; left:0; right:0; top:46%; height:22px; background: var(--road); }
+  .park { position:absolute; right:30px; top:20px; width:150px; height:110px; background: var(--park); }
+  .bl { position:absolute; width:34px; height:34px; background: var(--c); box-shadow: 0 0 0 2px var(--roof), var(--glow); transform: translateZ(0); }
+  .bl::after { content:""; position:absolute; left:0; right:0; top:-var(--h); }
+  .attr { position: fixed; right: 16px; bottom: 10px; font-size: 12px; color: #fff; opacity: .6; }
+</style>
+</head>
+<body>
+<div class="island a" id="isl">
+  <div class="base"></div><div class="road"></div><div class="park"></div>
+</div>
+<div class="attr">© OpenStreetMap contributors</div>
+<script>
+  // Sin bundler: se reimplementa lo mínimo para la captura (el componente real es card.ts).
+  const theme = new URLSearchParams(location.search).get('theme') || 'atardecer'
+  document.documentElement.dataset.theme = theme
+  const isl = document.getElementById('isl')
+  isl.className = 'island ' + (theme === 'neon' ? 'n' : 'a')
+  const cols = ['--b1', '--b2', '--b3']
+  let s = 7; const r = () => (s = (s * 9301 + 49297) % 233280) / 233280
+  for (let i = 0; i < 46; i++) {
+    const b = document.createElement('div'); b.className = 'bl'
+    const h = 14 + Math.floor(r() * 60)
+    b.style.cssText = `left:${20 + r() * 520}px;top:${10 + r() * 260}px;width:${22 + r() * 22}px;height:${22 + r() * 22}px;--c:var(${cols[i % 3]});transform:translateZ(${h}px)`
+    isl.appendChild(b)
+  }
+  const el = document.createElement('aside'); el.className = 'tcx-card'
+  el.innerHTML = '<h1 class="tcx-card__title">Palacio de Bellas Artes</h1><p class="tcx-card__years">1904–1934</p><p class="tcx-card__text">Joya del art nouveau y art déco, construida durante tres décadas frente a la Alameda Central.</p>'
+  document.body.appendChild(el)
+</script>
+</body>
+</html>
