@@ -26,10 +26,10 @@ describe('gestures', () => {
 
   it('detects_swipe_right_with_hysteresis', () => {
     const { hands, events } = setup();
-    for (let i = 0; i <= 10; i++) hands.push(handAt(0.2 + i * 0.05, false), i * 33);
+    for (let i = 0; i <= 10; i++) hands.push(handAt(0.8 - i * 0.05, false), i * 33);
     expect(events.filter((e) => e.type === 'swipe')).toEqual([{ type: 'swipe', direction: 'right' }]);
     // el enfriamiento evita un segundo disparo con el mismo movimiento
-    for (let i = 11; i <= 14; i++) hands.push(handAt(0.7 + (i - 10) * 0.05, false), i * 33);
+    for (let i = 11; i <= 14; i++) hands.push(handAt(0.3 - (i - 10) * 0.05, false), i * 33);
     expect(events.filter((e) => e.type === 'swipe')).toHaveLength(1);
   });
 
@@ -37,6 +37,47 @@ describe('gestures', () => {
     const { hands, events } = setup();
     for (let i = 0; i < 40; i++) hands.push(handAt(0.5 + (i % 2 ? 0.01 : -0.01), false), i * 33);
     expect(events.filter((e) => e.type === 'swipe')).toEqual([]);
+  });
+
+  it('natural_lateral_move_of_15_percent_triggers_swipe', () => {
+    const { hands, events } = setup();
+    for (let i = 0; i <= 10; i++) hands.push(handAt(0.5 - i * 0.015), i * 50);
+    expect(events.filter((e) => e.type === 'swipe')).toHaveLength(1);
+  });
+
+  it('moving_hand_to_user_right_goes_to_next', () => {
+    const { hands, events } = setup();
+    // la webcam no espeja: la mano a la derecha del usuario baja en x
+    for (let i = 0; i <= 8; i++) hands.push(handAt(0.6 - i * 0.02), i * 50);
+    expect(events.filter((e) => e.type === 'swipe')).toEqual([{ type: 'swipe', direction: 'right' }]);
+    const left = setup();
+    for (let i = 0; i <= 8; i++) left.hands.push(handAt(0.4 + i * 0.02), i * 50);
+    expect(left.events.filter((e) => e.type === 'swipe')).toEqual([{ type: 'swipe', direction: 'left' }]);
+  });
+
+  it('jitter_and_still_open_palm_do_not_swipe', () => {
+    const { hands, events } = setup();
+    for (let i = 0; i < 60; i++) hands.push(handAt(0.5 + (i % 3 === 0 ? 0.02 : -0.01)), i * 33);
+    expect(events.filter((e) => e.type === 'swipe')).toEqual([]);
+  });
+
+  it('closed_fist_drag_never_swipes', () => {
+    const { hands, events } = setup();
+    for (let i = 0; i < 12; i++) hands.push(handAt(0.5, false), i * 33);
+    for (let i = 0; i < 30; i++) hands.push(handAt(0.5 - i * 0.01, false), 400 + i * 33);
+    expect(events.filter((e) => e.type === 'swipe')).toEqual([]);
+  });
+
+  it('second_swipe_works_after_500ms_without_holding_still', () => {
+    const { hands, events } = setup();
+    for (let i = 0; i <= 8; i++) hands.push(handAt(0.7 - i * 0.02), i * 50);
+    expect(events.filter((e) => e.type === 'swipe')).toHaveLength(1);
+    // la mano regresa sin quedarse quieta, pasado el enfriamiento
+    for (let i = 0; i <= 8; i++) hands.push(handAt(0.54 + i * 0.02), 700 + i * 50);
+    expect(events.filter((e) => e.type === 'swipe')).toEqual([
+      { type: 'swipe', direction: 'right' },
+      { type: 'swipe', direction: 'left' },
+    ]);
   });
 
   it('emits_hold_open_after_one_second_open_palm', () => {

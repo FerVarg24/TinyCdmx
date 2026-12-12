@@ -18,9 +18,9 @@ export interface GestureOptions {
 }
 
 export const DEFAULT_GESTURES: GestureOptions = {
-  swipeDistance: 0.3,
-  swipeWindowMs: 500,
-  cooldownMs: 800,
+  swipeDistance: 0.12,
+  swipeWindowMs: 700,
+  cooldownMs: 500,
   holdMs: 1000,
   lostFrames: 5,
   grabMs: 250,
@@ -33,6 +33,8 @@ const ZOOM_GAIN = 3;
 /** Metros de pan por unidad normalizada de movimiento del punto medio. */
 const PAN_GAIN = 900;
 const SWIPE_MODE_MS = 400;
+/** Ventana (ms) para medir si la mano ya frenó y se puede rearmar el swipe. */
+const REARM_WINDOW_MS = 150;
 
 const WRIST = 0;
 const FINGERS: Array<[number, number]> = [
@@ -69,6 +71,7 @@ export function createGestureMachine(
   let trail: Array<{ x: number; t: number }> = [];
   let lastSwipe = -Infinity;
   let armed = true;
+  let lastDir = 0;
   let openSince: number | null = null;
   let holdFired = false;
   let hands: 0 | 1 | 2 = 0;
@@ -155,18 +158,28 @@ export function createGestureMachine(
       if (grabbed) trail = [];
       trail.push({ x, t });
       trail = trail.filter((p) => t - p.t <= o.swipeWindowMs);
-      const dx = x - trail[0].x;
-      if (t - lastSwipe >= o.cooldownMs) {
-        // Histéresis: tras un swipe la mano debe quedarse casi quieta para rearmar.
-        if (!armed && Math.abs(dx) < o.swipeDistance / 3) armed = true;
+      // El mayor desplazamiento dentro de la ventana, para detectar también un regreso inmediato.
+      let dx = 0;
+      for (const p of trail) if (Math.abs(x - p.x) > Math.abs(dx)) dx = x - p.x;
+      // El puño es para rotar: pasado el margen de agarre ya no cuenta como swipe.
+      const fistHeld = fistSince !== null && t - fistSince >= o.grabMs && isClosedFist(frame);
+      if (t - lastSwipe >= o.cooldownMs && !fistHeld && !grabbed) {
+        if (!armed) {
+          // Rearma si la mano frena o regresa; no hace falta quedarse quieta.
+          const recent = trail.find((p) => t - p.t <= REARM_WINDOW_MS) ?? trail[0];
+          const slow = Math.abs(x - recent.x) < o.swipeDistance / 4;
+          if (slow || Math.sign(dx) === -lastDir) armed = true;
+        }
         if (armed && Math.abs(dx) >= o.swipeDistance) {
           lastSwipe = t;
           swipeUntil = t + SWIPE_MODE_MS;
           grabLocked = true;
           releaseGrab();
           armed = false;
+          lastDir = Math.sign(dx);
           trail = [{ x, t }];
-          emit({ type: 'swipe', direction: dx > 0 ? 'right' : 'left' });
+          // La webcam no espeja: la mano a la derecha del usuario baja en x → siguiente.
+          emit({ type: 'swipe', direction: dx < 0 ? 'right' : 'left' });
         }
       }
 
