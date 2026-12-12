@@ -35,7 +35,6 @@ html, body {
   box-sizing: border-box;
   padding: 18px 28px 20px;
   background: var(--card-bg); /* sólido, sin transparencia */
-  border-left: 8px solid var(--card-accent);
   border-radius: 6px;
   color: var(--card-text);
   display: grid;
