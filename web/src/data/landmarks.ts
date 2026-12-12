@@ -85,6 +85,54 @@ export const LANDMARKS: Landmark[] = [
     summary: 'Casa de campo del virrey, hoy museo.',
     facts: ['Fue el único castillo de América con monarcas.', 'Aquí defendieron los Niños Héroes en 1847.'],
   },
+  // Fuentes: INAH / Museo Nacional de Antropología (inaugurado en 1964, arq. Pedro Ramírez Vázquez); la columna-paraguas y el monolito de Tláloc son rasgos conocidos del edificio; coordenadas aproximadas (sin verificar).
+  {
+    id: 'museo-antropologia',
+    name: 'Museo Nacional de Antropología',
+    years: '1964',
+    lat: 19.426,
+    lon: -99.1862,
+    blurb: 'Guarda la Piedra del Sol y el arte de los pueblos de México.\nSu patio tiene un enorme paraguas de concreto.',
+    era: 'Moderna',
+    summary: 'Gran museo de las culturas de México.',
+    facts: ['Se inauguró en 1964 en el Bosque de Chapultepec.', 'Un solo pilar sostiene su gran paraguas del patio.'],
+  },
+  // Fuentes: Gobierno de la CDMX; el Parque México (antes Parque San Martín) abrió en 1927 en la Condesa, de estilo art déco; Foro Lindbergh = su teatro al aire libre. Coordenadas aproximadas (sin verificar).
+  {
+    id: 'parque-mexico',
+    name: 'Parque México (Foro Lindbergh)',
+    years: '1927',
+    lat: 19.4116,
+    lon: -99.1717,
+    blurb: 'Pulmón art déco de la Condesa, trazado sobre un antiguo hipódromo.\nSu foro al aire libre lleva el nombre de Lindbergh.',
+    era: 'Art déco',
+    summary: 'Parque art déco de la Condesa.',
+    facts: ['Abrió en 1927 sobre el antiguo hipódromo.', 'Su foro lleva el nombre del aviador Lindbergh.'],
+  },
+  // Fuentes: INAH (Tlatelolco, ciudad gemela de Tenochtitlan; Santiago Tlatelolco 1609; matanza del 2 de octubre de 1968); coordenadas aproximadas (sin verificar).
+  {
+    id: 'tres-culturas',
+    name: 'Plaza de las Tres Culturas',
+    years: '1521–1968',
+    lat: 19.4519,
+    lon: -99.1355,
+    blurb: 'Pirámide mexica, templo virreinal y torres modernas en una sola plaza.\nAquí cayó Tlatelolco en 1521.',
+    era: 'Mexica',
+    summary: 'Tres épocas de México en una plaza.',
+    facts: ['Tlatelolco fue la gran plaza de mercado mexica.', 'La plaza guarda memoria del 2 de octubre de 1968.'],
+  },
+  // Fuentes: Gobierno de la CDMX (Hemiciclo a Juárez, inaugurado en 1910 por el centenario de la Independencia; mármol de Carrara); coordenadas aproximadas (sin verificar).
+  {
+    id: 'hemiciclo-juarez',
+    name: 'Hemiciclo a Juárez',
+    years: '1910',
+    lat: 19.4349,
+    lon: -99.1445,
+    blurb: 'Columnata de mármol que rinde homenaje a Benito Juárez.\nDa a la Alameda Central.',
+    era: 'Centenario',
+    summary: 'Monumento de mármol a Benito Juárez.',
+    facts: ['Se inauguró en 1910, por el centenario de la Independencia.', 'Su columnata semicircular es de mármol.'],
+  },
   // Fuentes: IDEA.md (evento de inauguración 12–13 dic 2026); modelo procedural, sin verificar.
   {
     id: 'la-utopia',
