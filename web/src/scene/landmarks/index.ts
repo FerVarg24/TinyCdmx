@@ -1,4 +1,4 @@
-import { CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Object3D, Vector3 } from 'three';
+import { Box3, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Object3D, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { AppContext, Landmark } from '../../contracts';
 import { ATARDECER } from '../../theme/palette';
@@ -14,6 +14,8 @@ export interface GlbLoader {
 const ORIGIN = { lat: 19.4326, lon: -99.1332 };
 const EARTH_R = 6371008.8;
 const RING_RADIUS = 70;
+const RING_HEIGHT = 3;
+const RING_MARGIN = 10;
 
 /** lon/lat → metros locales (x este, y norte), origen en el Zócalo. */
 export function projectLonLat(lon: number, lat: number): [number, number] {
@@ -45,21 +47,27 @@ async function buildOne(l: Landmark, loader: GlbLoader): Promise<Group> {
   g.name = `landmark:${l.id}`;
   const [x, y] = projectLonLat(l.lon, l.lat);
   g.position.set(x, 0, -y);
+  let model: Object3D;
   try {
     const gltf = await loader.loadAsync(glbUrl(l));
     applyClay(gltf.scene);
-    g.add(gltf.scene);
+    model = gltf.scene;
     g.userData.source = 'glb';
   } catch {
-    g.add(buildProcedural(l.id));
+    model = buildProcedural(l.id);
     g.userData.source = 'procedural';
   }
+  g.add(model);
+  // El anillo rodea la base del modelo: si fuera menor, el cerro o el basamento lo taparían.
+  const b = new Box3().setFromObject(model);
+  const half = Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z);
+  const radius = Number.isFinite(half) ? Math.max(RING_RADIUS, half + RING_MARGIN) : RING_RADIUS;
   const ring = new Mesh(
-    new CylinderGeometry(RING_RADIUS, RING_RADIUS, 1.5, 48, 1, true),
+    new CylinderGeometry(radius, radius, RING_HEIGHT, 48, 1, true),
     new MeshBasicMaterial({ color: ATARDECER.ring, side: DoubleSide, transparent: true, opacity: 0.85 }),
   );
   ring.name = `ring:${l.id}`;
-  ring.position.y = 0.75;
+  ring.position.y = RING_HEIGHT / 2;
   ring.visible = false;
   g.add(ring);
   return g;
