@@ -54,6 +54,14 @@ function softTilt(raw: number): number {
   return raw;
 }
 
+/** Franja (unidades de escena) donde el pan frena con suavidad antes del borde de la isla. */
+const PAN_SOFT = ISLAND_RADIUS * 0.25;
+/** Largo de pan suave: lineal en el interior y tangente hiperbólica hacia el borde. */
+function softPanLen(raw: number): number {
+  const knee = ISLAND_RADIUS - PAN_SOFT;
+  return raw > knee ? knee + PAN_SOFT * Math.tanh((raw - knee) / PAN_SOFT) : raw;
+}
+
 /** lon/lat → posición de escena (x este, z sur), y = 0. */
 export function landmarkPosition(l: Landmark): Vector3 {
   const [x, y] = projectLonLat(l.lon, l.lat);
@@ -150,6 +158,7 @@ export function createRig(opts: RigOptions): Rig {
   let tilt = 0, tiltRaw = 0, tiltView = 0, zoomT = 0, spinVel = 0;
   let userZoom = false, grabbing = false, gestureFocus = false;
   const panOffset = new Vector3();
+  const panRaw = new Vector3();
   const panView = new Vector3();
   const tilted = Math.atan2(PITCH.up, PITCH.back);
   const pitchNorm = Math.hypot(PITCH.up, PITCH.back);
@@ -158,6 +167,7 @@ export function createRig(opts: RigOptions): Rig {
     userZoom = false;
     zoomT = 0;
     panOffset.set(0, 0, 0);
+    panRaw.set(0, 0, 0);
   };
   const engage = (): void => {
     idleFor = 0;
@@ -347,10 +357,14 @@ export function createRig(opts: RigOptions): Rig {
     },
     pan(dx, dz) {
       engage();
-      panOffset.x += dx;
-      panOffset.z += dz;
-      const len = Math.hypot(panOffset.x, panOffset.z);
-      if (len > ISLAND_RADIUS) panOffset.multiplyScalar(ISLAND_RADIUS / len);
+      panRaw.x += dx;
+      panRaw.z += dz;
+      const raw = Math.hypot(panRaw.x, panRaw.z);
+      const cap = ISLAND_RADIUS + 3 * PAN_SOFT;
+      if (raw > cap) panRaw.multiplyScalar(cap / raw);
+      const len = Math.hypot(panRaw.x, panRaw.z);
+      panOffset.copy(panRaw);
+      if (len > 0) panOffset.multiplyScalar(softPanLen(len) / len);
     },
     zoom(delta) {
       engage();

@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Object3D, PerspectiveCamera } from 'three';
 import { createBus } from '../core/events';
 import { LANDMARKS } from '../data/landmarks';
+import { ISLAND_RADIUS } from '../scene/city';
 import { TILT_RANGE, createRig } from './rig';
 
 function setup() {
@@ -75,6 +76,28 @@ describe('nav grab', () => {
       if (steps[i - 1] > 2e-3) expect(steps[i]).toBeGreaterThan(steps[i - 1] * 0.4);
       expect(steps[i]).toBeLessThanOrEqual(steps[i - 1] + 1e-9);
     }
+  });
+
+  it('pan_limit_eases_instead_of_hard_stop', () => {
+    const { rig } = setup();
+    const steps: number[] = [];
+    let last = 0;
+    for (let i = 0; i < 40; i++) {
+      rig.pan(ISLAND_RADIUS * 0.05, 0);
+      const len = Math.hypot(rig.panOffset.x, rig.panOffset.z);
+      steps.push(len - last);
+      last = len;
+    }
+    expect(last).toBeLessThanOrEqual(ISLAND_RADIUS);
+    expect(last).toBeGreaterThan(ISLAND_RADIUS * 0.9);
+    // El primer paso dentro del borde no salta: los pasos se acortan poco a poco.
+    for (let i = 1; i < 30; i++) {
+      expect(steps[i]).toBeLessThanOrEqual(steps[i - 1] + 1e-9);
+      if (steps[i - 1] > 1e-3 * ISLAND_RADIUS) expect(steps[i]).toBeGreaterThan(steps[i - 1] * 0.3);
+    }
+    rig.pan(100 * ISLAND_RADIUS, 0);
+    rig.pan(-100 * ISLAND_RADIUS, 0);
+    expect(rig.panOffset.x).toBeLessThan(0);
   });
 
   it('release_leaves_inertia_that_decays_within_1s', () => {
