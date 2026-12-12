@@ -1,3 +1,67 @@
 import type { AppContext } from '../contracts';
+import { createGestureMachine } from './gestures';
 
-export function init(_ctx: AppContext): void {}
+export type HandFrame = Array<{ x: number; y: number; z: number }> | null;
+
+/** Fuente de landmarks de mano: la webcam en producción, `FakeHands` en tests. */
+export interface HandSource {
+  start(): Promise<void>;
+  stop(): void;
+  onFrame(cb: (frame: HandFrame, t: number) => void): void;
+}
+
+const MODEL_URL = '/models/hand_landmarker.task';
+const WASM_URL = '/models/wasm';
+
+/** Webcam + MediaPipe HandLandmarker, todo desde /models (sin red). */
+export function createWebcamHands(): HandSource {
+  let listener: ((frame: HandFrame, t: number) => void) | null = null;
+  let stream: MediaStream | null = null;
+  let raf = 0;
+  let running = false;
+
+  return {
+    async start() {
+      const { FilesetResolver, HandLandmarker } = await import('@mediapipe/tasks-vision');
+      stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480 } });
+      const video = document.createElement('video');
+      video.srcObject = stream;
+      video.muted = true;
+      video.playsInline = true;
+      await video.play();
+      const fileset = await FilesetResolver.forVisionTasks(WASM_URL);
+      const landmarker = await HandLandmarker.createFromOptions(fileset, {
+        baseOptions: { modelAssetPath: MODEL_URL },
+        runningMode: 'VIDEO',
+        numHands: 1,
+      });
+      running = true;
+      const loop = () => {
+        if (!running) return;
+        if (video.readyState >= 2) {
+          const t = performance.now();
+          const res = landmarker.detectForVideo(video, t);
+          listener?.(res.landmarks[0] ?? null, t);
+        }
+        raf = requestAnimationFrame(loop);
+      };
+      loop();
+    },
+    stop() {
+      running = false;
+      cancelAnimationFrame(raf);
+      stream?.getTracks().forEach((tr) => tr.stop());
+    },
+    onFrame(cb) {
+      listener = cb;
+    },
+  };
+}
+
+export function init(ctx: AppContext, source: HandSource = createWebcamHands()): void {
+  const machine = createGestureMachine((e) => ctx.bus.emit(e));
+  source.onFrame((frame, t) => machine.update(frame, t));
+  source.start().catch((err) => {
+    console.warn('[hands] sin cámara o sin permiso; la app sigue con teclado:', err);
+  });
+}
