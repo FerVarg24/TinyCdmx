@@ -57,4 +57,39 @@ describe('gestures', () => {
     for (let i = 2; i < 10; i++) hands.push(null, i * 33);
     expect(events.filter((e) => e.type === 'hand-lost')).toHaveLength(1);
   });
+
+  it('emits_gesture_state_on_mode_change', () => {
+    const bus = createBus();
+    const states: AppEvent[] = [];
+    bus.on('gesture-state', (e) => states.push(e));
+    const machine = createGestureMachine((e) => bus.emit(e));
+    const hands = new FakeHands();
+    hands.onFrame((a, t, b) => machine.update(a, t, b));
+    hands.push(handAt(0.5), 0);
+    expect(states.at(-1)).toEqual({ type: 'gesture-state', mode: 'idle', hands: 1 });
+    // puño sostenido → grab-rotate
+    for (let i = 1; i <= 12; i++) hands.push(handAt(0.5, false), i * 33);
+    expect(states.at(-1)).toEqual({ type: 'gesture-state', mode: 'grab-rotate', hands: 1 });
+    const n = states.length;
+    hands.push(handAt(0.5, false), 13 * 33);
+    expect(states).toHaveLength(n); // sin cambio no hay evento
+    hands.push(handAt(0.4), 500, handAt(0.6));
+    expect(states.at(-1)).toEqual({ type: 'gesture-state', mode: 'two-hand-zoom', hands: 2 });
+    for (let i = 0; i < 6; i++) hands.push(null, 600 + i * 33);
+    expect(states.at(-1)).toEqual({ type: 'gesture-state', mode: 'idle', hands: 0 });
+  });
+
+  it('fist_drag_calls_controls_after_grab_delay', () => {
+    const drags: Array<[number, number]> = [];
+    let released = 0;
+    const controls = { drag: (a: number, b: number) => drags.push([a, b]), release: () => released++, pan: () => {}, zoom: () => {} };
+    const machine = createGestureMachine(() => {}, {}, controls);
+    for (let i = 0; i <= 8; i++) machine.update(handAt(0.5, false), i * 33);
+    expect(drags).toHaveLength(0); // aún no se engancha
+    for (let i = 9; i <= 20; i++) machine.update(handAt(0.5 + (i - 9) * 0.004, false), i * 33);
+    expect(drags.length).toBeGreaterThan(0);
+    expect(drags[0][0]).toBeGreaterThan(0);
+    machine.update(handAt(0.55), 21 * 33);
+    expect(released).toBe(1);
+  });
 });
