@@ -1,8 +1,8 @@
 import { Uniform } from 'three';
 import { Effect, BlendFunction, EffectAttribute } from 'postprocessing';
 
-/** Franja nítida central (fracción de la altura, a cada lado de 0.5). */
-const FOCUS_HALF = 0.18;
+/** Franja nítida central: 70 % de la altura (a cada lado de 0.5); el desenfoque solo vive en el 15 % superior e inferior. */
+const FOCUS_HALF = 0.35;
 /** Distancia al centro donde el desenfoque llega al máximo. */
 const FULL_BLUR_AT = 0.5;
 
@@ -13,6 +13,32 @@ export function tiltShiftBlur(y: number): number {
   const t = (d - FOCUS_HALF) / (FULL_BLUR_AT - FOCUS_HALF);
   const s = Math.min(1, Math.max(0, t));
   return s * s * (3 - 2 * s);
+}
+
+/** Fuerza base del desenfoque en los bordes: sutil, look de maqueta. */
+const BASE_STRENGTH = 0.4;
+/** Separación entre muestras (texels) por unidad de fuerza; 4 muestras a cada lado. */
+const TAP_SPREAD = 2.5;
+/** Radio máximo del desenfoque en texels (en el borde del cuadro, fuerza base). */
+export const MAX_BLUR_RADIUS_TEXELS = 4 * TAP_SPREAD * BASE_STRENGTH;
+/** Segundos para apagar o encender el tilt-shift al enfocar un hito. */
+const FADE_SECONDS = 0.4;
+
+/** Fuerza del tilt-shift que se apaga suave con `focus` y vuelve con `unfocus`. */
+export function createTiltShiftFade() {
+  let focused = false;
+  const fade = {
+    strength: BASE_STRENGTH,
+    setFocused(f: boolean): void {
+      focused = f;
+    },
+    update(dt: number): void {
+      const step = (BASE_STRENGTH * dt) / FADE_SECONDS;
+      const target = focused ? 0 : BASE_STRENGTH;
+      fade.strength = fade.strength < target ? Math.min(target, fade.strength + step) : Math.max(target, fade.strength - step);
+    },
+  };
+  return fade;
 }
 
 const fragmentShader = /* glsl */ `
@@ -41,7 +67,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth,
   float total = 0.0;
   for (int i = -4; i <= 4; i++) {
     float w = 1.0 - abs(float(i)) / 5.0;
-    sum += texture2D(inputBuffer, uv + vec2(0.0, float(i)) * texel.y * 2.5 * amount) * w;
+    sum += texture2D(inputBuffer, uv + vec2(0.0, float(i)) * texel.y * ${TAP_SPREAD.toFixed(1)} * amount) * w;
     total += w;
   }
   outputColor = vec4((sum / total).rgb, inputColor.a);
@@ -56,8 +82,19 @@ export class TiltShiftEffect extends Effect {
       blendFunction: BlendFunction.NORMAL,
       uniforms: new Map([
         ['focusHalf', new Uniform(FOCUS_HALF)],
-        ['strength', new Uniform(1)],
+        ['strength', new Uniform(BASE_STRENGTH)],
       ]),
     });
+  }
+
+  private readonly fade = createTiltShiftFade();
+
+  setFocused(focused: boolean): void {
+    this.fade.setFocused(focused);
+  }
+
+  override update(_renderer: unknown, _inputBuffer: unknown, deltaTime: number): void {
+    this.fade.update(deltaTime);
+    this.uniforms.get('strength')!.value = this.fade.strength;
   }
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createPostfxController, PRESETS } from './postfx';
 import { EffectAttribute } from 'postprocessing';
-import { TiltShiftEffect, tiltShiftBlur } from './tiltshift';
+import { TiltShiftEffect, tiltShiftBlur, MAX_BLUR_RADIUS_TEXELS, createTiltShiftFade } from './tiltshift';
 
 describe('postproceso', () => {
   it('brightness_step_raises_exposure_and_bloom', () => {
@@ -58,5 +58,32 @@ describe('postproceso', () => {
     expect(tiltShiftBlur(0.5 + 0.18)).toBe(0);
     // en una pasada fusionada leería el búfer sin exposición ni tone mapping (franja más oscura/plana)
     expect(new TiltShiftEffect().getAttributes() & EffectAttribute.CONVOLUTION).toBeTruthy();
+  });
+  it('sharp_band_covers_70_percent_of_height', () => {
+    let sharp = 0;
+    for (let i = 0; i < 1000; i++) if (tiltShiftBlur((i + 0.5) / 1000) === 0) sharp++;
+    expect(sharp / 1000).toBeGreaterThanOrEqual(0.7);
+    expect(tiltShiftBlur(0.5 - 0.35 + 0.01)).toBe(0);
+    expect(tiltShiftBlur(0.01)).toBeGreaterThan(0.5);
+  });
+
+  it('edge_blur_radius_is_small', () => {
+    expect(MAX_BLUR_RADIUS_TEXELS).toBeLessThanOrEqual(6);
+    expect(MAX_BLUR_RADIUS_TEXELS).toBeGreaterThan(0);
+  });
+
+  it('tiltshift_turns_off_on_focus_and_back_on_unfocus', () => {
+    const fade = createTiltShiftFade();
+    const base = fade.strength;
+    expect(base).toBeGreaterThan(0);
+    fade.setFocused(true);
+    fade.update(0.1);
+    expect(fade.strength).toBeLessThan(base);
+    expect(fade.strength).toBeGreaterThan(0);
+    for (let i = 0; i < 100; i++) fade.update(0.1);
+    expect(fade.strength).toBe(0);
+    fade.setFocused(false);
+    for (let i = 0; i < 100; i++) fade.update(0.1);
+    expect(fade.strength).toBeCloseTo(base);
   });
 });
