@@ -52,7 +52,7 @@ export function projectLonLat(lon: number, lat: number): Point2 {
 
 const C = {
   ground: new Color(ATARDECER.ground),
-  edge: new Color('#2b2622'), // zócalo de maqueta; Neón: #0c1420 en theme.ts
+  edge: new Color('#2b2622'), // design-lint: ok zócalo de maqueta; Neón en theme.ts
 };
 
 export function buildingHeight(b: Building): number {
