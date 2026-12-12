@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { Box3, PerspectiveCamera, Vector3 } from 'three';
+import { buildLandmarkGroup } from '../scene/landmarks';
 import { createBus } from '../core/events';
 import { LANDMARKS } from '../data/landmarks';
 import type { AppEvent } from '../contracts';
@@ -111,6 +112,47 @@ function setupWide() {
 }
 
 describe('nav rig · isla completa', () => {
+  it('fits_each_scaled_landmark_during_rotation_including_the_tower_antenna', async () => {
+    const models = await buildLandmarkGroup(LANDMARKS, { loadAsync: async () => { throw Error('sin GLB'); } });
+    models.updateMatrixWorld(true);
+    const camera = new PerspectiveCamera(45, 16 / 9, 1, 100000);
+    const bus = createBus();
+    let yaw = 0;
+    const rig = createRig({
+      camera, bus, landmarks: LANDMARKS, idleTourSeconds: 10, islandYaw: () => yaw,
+      landmarkBounds: id => models.getObjectByName(`landmark:${id}`)?.userData.bounds,
+    });
+    for (const landmark of LANDMARKS) {
+      bus.emit({ type: 'hold-open' });
+      run(rig, 5);
+      const body = models.getObjectByName(`procedural:${landmark.id}`)!;
+      const bounds = new Box3().setFromObject(body);
+      const center = landmarkPosition(landmark);
+      const height = bounds.max.y - bounds.min.y;
+      expect(rig.distance).toBeGreaterThanOrEqual(260 - 0.01);
+      if (landmark.id === 'torre-latino') {
+        expect(rig.distance).toBeGreaterThan(380);
+        expect(rig.distance).toBeLessThan(421);
+      }
+      const axis = new Vector3(0, 1, 0);
+      for (let i = 0; i < 12; i++) {
+        yaw += Math.PI / 6;
+        rig.update(0.1);
+        camera.updateMatrixWorld(true);
+        const project = (p: Vector3) => p.sub(new Vector3(ISLAND_CENTER.x, 0, ISLAND_CENTER.z))
+          .applyAxisAngle(axis, yaw).project(camera);
+        const target = project(center.clone().setY(height * 0.45));
+        expect(Math.hypot(target.x, target.y), landmark.id).toBeLessThan(0.001);
+        for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y])
+          for (const z of [bounds.min.z, bounds.max.z]) {
+            const p = project(new Vector3(x, y, z));
+            expect(Math.max(Math.abs(p.x), Math.abs(p.y)), landmark.id).toBeLessThan(0.95);
+          }
+      }
+      bus.emit({ type: 'swipe', direction: 'right' });
+    }
+  });
+
   it('idle_camera_frames_whole_island_with_black_margin', () => {
     const { rig, camera } = setupWide();
     run(rig, 3);

@@ -9,6 +9,7 @@ export function init(ctx: AppContext): void {
     landmarks: ctx.landmarks,
     idleTourSeconds: ctx.config.idleTourSeconds,
     islandYaw: () => ctx.scene.getObjectByName(ISLAND_NAME)?.rotation.y ?? 0,
+    landmarkBounds: id => ctx.scene.getObjectByName(`landmark:${id}`)?.userData.bounds,
   });
   if (typeof requestAnimationFrame !== 'function') return;
   let last = performance.now();

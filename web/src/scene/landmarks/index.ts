@@ -47,9 +47,11 @@ async function buildOne(l: Landmark, loader: GlbLoader): Promise<Group> {
     g.userData.source = 'procedural';
   }
   model.scale.multiplyScalar(1.5);
+  // Límites locales ya escalados, sin el anillo ni la traslación de la isla.
+  const b = new Box3().setFromObject(model);
+  if (!b.isEmpty()) g.userData.bounds = b;
   g.add(model);
   // El anillo rodea la base del modelo: si fuera menor, el cerro o el basamento lo taparían.
-  const b = new Box3().setFromObject(model);
   const half = Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z);
   const radius = Number.isFinite(half) ? Math.max(RING_RADIUS, half + RING_MARGIN) : RING_RADIUS;
   const ring = new Mesh(
