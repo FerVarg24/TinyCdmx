@@ -13,6 +13,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797059150	start	-	1	-	6000	-	claude-code
 1797059991	clock	-	0	-	0	-	claude-code
 1797059807	register-reviewer	-	0	-	3000	fer	claude-code
@@ -523,3 +524,34 @@
 1797062675
 1797062670	status	TCX-007	1	-	1000	fer-3	claude-code
 1797062673	hook-inbox	-	0	-	0	fer-3	claude-code
+1797062675	hook-next	-	0	-	3000	fer-4	claude-code
+1797062678	next	-	0	-	0	fer-4	claude-code
+1797062678	hook-inbox	-	0	-	1000	fer-4	claude-code
+1797062679	hook-inbox	-	0	-	0	fer-4	claude-code
+1797062682	status	TCX-008	0	-	1000	fer-4	claude-code
+1797062684	claim	TCX-008	0	-	3000	fer-4	claude-code
+1797062687	inbox	-	0	-	0	fer-4	claude-code
+1797062690	hook-inbox	-	0	-	1000	fer-4	claude-code
+1797062689	hook-pr-sync	TCX-008	0	-	2000	fer-4	claude-code
+1797062691	hook-status	-	0	-	0	fer-4	claude-code
+1797062689	hook-heartbeat	TCX-008	0	-	3000	fer-4	claude-code
+1797062692	hook-status	-	0	-	0	fer-4	claude-code
+1797062690	merge	TCX-007	0	-	24000	fer-3	claude-code
+1797062699	inbox	-	0	-	0	fer-3	claude-code
+1797062700	hook-inbox	-	0	-	1000	fer-3	claude-code
+1797062700	hook-away	-	0	-	2000	fer-3	claude-code
+1797062719	hook-inbox	-	0	-	1000	fer-4	claude-code
+1797062723	hook-next	-	0	-	1000	fer-3	claude-code
+1797062724	hook-inbox	-	0	-	1000	fer-3	claude-code
+1797062783	red	TCX-008	1	-	0	fer-4	claude-code
+1797062727	review	TCX-007	3	own-review	0	fer-3	claude-code
+1797062730	review	TCX-007	3	conflict	1000	fer-4	claude-code
+1797062783	red	TCX-008	0	-	1000	fer-4	claude-code
+1797062733	inbox	-	0	-	1000	fer-3	claude-code
+1797062734	next	-	0	-	1000	fer-3	claude-code
+1797062738	hook-away	-	0	-	2000	fer-3	claude-code
+1797062742	hook-inbox	-	0	-	1000	fer-4	claude-code
+1797062748	done	TCX-008	0	-	5000	fer-4	claude-code
+1797062754	hook-inbox	-	0	-	1000	fer-4	claude-code
+1797062756	inbox	-	0	-	3000	fer-4	claude-code
+1797062761	hook-away	-	0	-	2000	fer-4	claude-code
