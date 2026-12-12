@@ -21,3 +21,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797087483 | TCX-017 | anillo = max(70, half+10) | Why: cerro/basamento tapaban el anillo
 - 1797096181 | plan | fer/fer | tasks added: TCX-019 TCX-020 TCX-021 TCX-022 TCX-023 | Why: backlog without PR (Plan-Channel: claims)
 - 1797096746 | TCX-020 | era junto al año, bullets 1 columna | Why: critic rechazó v1 por caps y altura
+- 1797097548 | deadline decision/TCX-019-1797096508/1797097408 | REVERSIBLE_AND_LOG | Option: Cúpula verde = la-utopia (cobre) en la caja de la Alameda: se pasa a dorada en procedural.ts; coordenada a TCX-020. Se edita una aserción previa (canto Neón) por exigirlo el criterio; Why: Criterio TCX-019: canto #0c1420 en Neón; coordenada aproximada sin verificar; no money, accounts, publishing or scope expansion.
