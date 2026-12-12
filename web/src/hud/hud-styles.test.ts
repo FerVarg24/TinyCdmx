@@ -1,10 +1,8 @@
-/// <reference types="vite/client" />
 import { describe, expect, it } from 'vitest';
 
-import indexTs from './index.ts?raw';
-import indexCss from '../index.css?raw';
-
-const read = (f: string) => (f === './index.ts' ? indexTs : indexCss);
+const fsId: string = 'node:fs';
+const { readFileSync } = (await import(/* @vite-ignore */ fsId)) as { readFileSync: (p: URL, enc: string) => string };
+const read = (f: string) => readFileSync(new URL(f === './index.ts' ? './index.ts' : '../index.css', import.meta.url), 'utf8');
 
 describe('estilos de la ficha', () => {
   it('hud_imports_design_tokens_and_hud_styles', () => {
