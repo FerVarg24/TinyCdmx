@@ -1,5 +1,5 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-#sum		fail	25
+#sum		fail	26
 #sum	start	fail	1
 #sum	clock	ok	1
 #sum	register-reviewer	ok	1
@@ -7,30 +7,19 @@
 #sum	lint	ok	4
 #sum	plan	fail	2
 #sum	plan	ok	3
-#sum	next	ok	13
-#sum	hook-next	ok	14
-#sum	hook-inbox	ok	21
-#sum	hook-away	ok	13
+#sum	next	ok	15
+#sum	hook-next	ok	16
+#sum	hook-inbox	ok	24
+#sum	hook-away	ok	15
 #sum	start	ok	1
 #sum	status	ok	7
 #sum	next	fail	2
 #sum	hook-digest	ok	1
 #sum	claim	ok	3
 #sum	inbox	ok	4
-#sum	log	ok	4
-#sum	board	ok	2
+#sum	log	ok	5
+#sum	board	ok	3
 #sum	release	ok	1
-1797061030	hook-next	-	0	-	0	fer-3	claude-code
-1797061031	hook-inbox	-	0	-	0	fer-3	claude-code
-1797061033	next	-	0	-	1000	fer-3	claude-code
-1797061038	hook-away	-	0	-	2000	fer-3	claude-code
-1797061059	hook-inbox	-	0	-	0	fer-4	claude-code
-1797061061	hook-next	-	0	-	0	fer-1	claude-code
-1797061064	next	-	0	-	0	fer-1	claude-code
-1797061065	hook-away	-	0	-	2000	fer-1	claude-code
-1797061078	hook-inbox	-	0	-	1000	fer-4	claude-code
-1797061125	board	-	0	-	1000	-	other
-1797061089	log	TCX-002	0	-	2000	fer-4	claude-code
 1797061125	decision	-	2	invalid-id	0	fer-4	claude-code
 1797061125	decision	TCX-002	2	invalid-option	0	fer-4	claude-code
 1797061096	decision	TCX-002	0	-	2000	fer-4	claude-code
@@ -5020,3 +5009,14 @@
 1797076710	merge	TCX-013	0	-	29000	fer-4	claude-code
 1797076713	hook-inbox	-	0	-	1000	fer-3	claude-code
 1797076714	hook-inbox	-	0	-	1000	fer-4	claude-code
+1797076715	inbox	-	0	-	3000	fer-4	claude-code
+1797076717	hook-next	-	0	-	2000	fer-1	claude-code
+1797076719	hook-inbox	-	0	-	2000	fer-1	claude-code
+1797076720	hook-inbox	-	0	-	1000	fer-1	claude-code
+1797076721	review	TCX-013	3	conflict	1000	fer-1	claude-code
+1797076722	hook-inbox	-	0	-	1000	fer-4	claude-code
+1797076723	next	-	0	-	2000	fer-1	claude-code
+1797076724	hook-away	-	0	-	2000	fer-4	claude-code
+1797076726	hook-inbox	-	0	-	1000	fer-1	claude-code
+1797076728	hook-away	-	0	-	2000	fer-1	claude-code
+1797076741	hook-inbox	-	0	-	1000	fer-3	claude-code
