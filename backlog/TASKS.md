@@ -179,3 +179,62 @@ Append-only; added to .uak/TASKS.md from main. Why: adding tasks never waits for
 - **Tests:** sharp_band_covers_70_percent_of_height, edge_blur_radius_is_small, tiltshift_turns_off_on_focus_and_back_on_unfocus
 - **Verify:** `npm --prefix web test -- --run src/scene/postfx.test.ts && npm --prefix web run build`
 - **Next step:** cambiar `FOCUS_HALF`/`FULL_BLUR_AT` y la fuerza máxima en `web/src/scene/tiltshift.ts`, con su test.
+## TCX-027 · Expandir el mapa a un disco de ~4.7 km: descarga OSM por cuadrantes y nueva isla
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 90 min
+- **Rubric / Spec:** C1 · `IDEA.md` §0
+- **Depends on:** None
+- **Paths:** web/scripts/, web/public/data/, web/src/scene/city.ts#ISLAND_CENTER,#ISLAND_RADIUS,#MAX_ROOFTOPS
+- **Reads:** web/src/contracts/index.ts, web/src/scene/city.ts, web/src/nav/controls.ts
+- **Freeze-Allowed:** no
+- **Acceptance:** Paso 0 antes de descargar: `git tag pre-expand-cdmx` (local, sin push) y copia de `web/public/data/cdmx-osm.json` en `web/public/data/cdmx-osm.bak.json` (commiteada)., `web/scripts/osm-lib.mjs` divide el BBOX en una cuadrícula 3×3 o 4×4, pausa 2–3 s entre peticiones, reintenta con backoff ante 429/504/timeout y fusiona deduplicando por tipo+ID de OSM., La consulta incluye edificios, calles, parques y bosques (también `relation["leisure"="park"]` multipolígono: Chapultepec 1ª y 2ª sección, Parque México, Parque España) y agua (`natural=water`, lagos de Chapultepec)., El disco (radio 4,500–5,000 m, centro entre Reforma y Juárez) cubre Centro Histórico, Alameda, Juárez, Reforma, Roma Norte/Sur, Condesa, Chapultepec, Polanco/Anzures y Tlatelolco; `ISLAND_CENTER`/`ISLAND_RADIUS` en `city.ts` se ajustan para que >85 % del disco tenga ciudad o parque real (sin bordes vacíos)., `MAX_ROOFTOPS` sube a ~6000 en un solo `InstancedMesh`; los edificios siguen en un mesh fusionado (o chunks si pasa el límite de vértices)., Si Overpass falla tras los reintentos: se restaura `cdmx-osm.bak.json` como `cdmx-osm.json`, la app sigue funcionando y la tarea se entrega con la lógica de cuadrantes probada y el motivo anotado., No se rompen MediaPipe, teclado (`M`, `F`, `+`/`-`, flechas), ficha superior ni Atardecer↔Neón; el fondo sigue `#000000`.
+- **Tests:** splits_bbox_into_grid_of_quadrants, merges_and_dedupes_elements_by_osm_id, retries_with_backoff_on_429
+- **Verify:** `cd web && node --test scripts/osm-lib.test.mjs && npx tsc --noEmit && npx vitest run && npm run build`
+- **Next step:** agregar `splitBbox`/`mergeDedupe`/`fetchWithRetry` en `web/scripts/osm-lib.mjs` con sus tests; luego correr `node web/scripts/fetch-osm.mjs` y reportar peso del JSON y conteos.
+
+## TCX-028 · Cuatro hitos nuevos: Castillo de Chapultepec, Museo de Antropología, Foro Lindbergh y Tres Culturas
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 75 min
+- **Rubric / Spec:** C2 · `IDEA.md` §0
+- **Depends on:** None
+- **Paths:** web/src/data/landmarks.ts, web/src/scene/landmarks/procedural.ts, web/src/scene/landmarks/procedural.test.ts, web/src/core/landmarks.test.ts
+- **Reads:** web/src/contracts/index.ts, web/src/scene/landmarks/index.ts, web/src/hud/card.ts
+- **Freeze-Allowed:** no
+- **Acceptance:** `LANDMARKS` pasa de 8 a 12 con Castillo de Chapultepec, Museo Nacional de Antropología, Parque México (Foro Lindbergh) y Plaza de las Tres Culturas (Tlatelolco), con lon/lat reales (marcar "unverified" si no se pudo confirmar)., Cada uno tiene ficha: título, época, resumen de 1 línea y 2–3 datos curiosos cortos, sin inventar cifras dudosas., `procedural.ts` les da modelo propio con paleta arquitectónica realista (cantera, tezontle, concreto, piedra gris; nada chillón) y la misma escala táctil que los 8 actuales., El test de `toHaveLength(8)` pasa a 12 (requiere `uak allow --tests` humano, ya pedido)., El tour y el imán recorren los 12 sin romper la navegación., No se rompen MediaPipe, teclado, ficha superior ni Atardecer↔Neón.
+- **Tests:** has_twelve_landmarks_with_unique_ids, new_landmarks_have_card_with_era_and_facts, procedural_builds_model_for_each_new_landmark
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+- **Next step:** agregar las 4 entradas en `web/src/data/landmarks.ts` y sus builders en `procedural.ts`, con tests.
+
+## TCX-029 · Fachadas más finas: entrepisos, rejilla de ventanas y envejecimiento vertical sin polígonos extra
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 60 min
+- **Rubric / Spec:** C1, C4 · `IDEA.md` §0
+- **Depends on:** None
+- **Paths:** web/src/scene/city.ts#buildingMaterial,#exaggerate, web/src/scene/city.test.ts
+- **Reads:** web/src/scene/theme.ts, web/src/scene/neon/
+- **Freeze-Allowed:** no
+- **Acceptance:** Verificar que `exaggerate` aplica `h <= 40 ? h*2.2 : 88 + (h-40)*0.65` (ya existe; solo test si falta)., En `onBeforeCompile` de `buildingMaterial`, solo caras verticales (`abs(vWorldNormal.y) < 0.5`): bandas de entrepiso cada ~3.6 m, rejilla de ventanas definida en edificios >25 m, planta baja algo más oscura y ligera cornisa superior; cero texturas externas y cero polígonos extra., Las ventanas cálidas y las aristas cian del modo Neón siguen iguales., Sin caída de FPS visible (solo aritmética en el fragment shader).
+- **Tests:** facade_shader_only_affects_vertical_faces, facade_shader_has_floor_bands_and_window_grid, tall_buildings_are_compressed_above_40m
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+- **Next step:** extender el `onBeforeCompile` de `buildingMaterial` en `web/src/scene/city.ts` y probar el texto del shader inyectado.
+
+## TCX-030 · Vegetación densa, jacarandas y agua azul-grisácea en Chapultepec y parques
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 60 min
+- **Rubric / Spec:** C1, C4 · `IDEA.md` §0
+- **Depends on:** TCX-027
+- **Paths:** web/src/scene/vegetation.ts, web/src/scene/vegetation.test.ts, web/src/scene/theme.ts, web/src/scene/theme.test.ts
+- **Reads:** web/src/scene/city.ts, web/public/data/cdmx-osm.json
+- **Freeze-Allowed:** no
+- **Acceptance:** `MAX_TREES` sube a ~18000 en un solo `InstancedMesh`., Chapultepec, Alameda, Parque México, Parque España y camellones de Reforma quedan densamente poblados con árboles redondeados en 3 tonos verde oliva/salvia y ~12 % jacarandas morado suave., El agua (lagos de Chapultepec) usa un azul-grisáceo sutil que recoge la luz cálida del atardecer, y un tono acorde en Neón; nada chillón., 60 FPS en la laptop de la proyección (reportar FPS medido o riesgo)., No se rompen MediaPipe, teclado, ficha superior ni Atardecer↔Neón; fondo `#000000`.
+- **Tests:** max_trees_is_about_18000_single_instanced_mesh, about_12_percent_of_trees_are_jacaranda, water_color_is_muted_blue_grey
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+- **Next step:** subir `MAX_TREES`, agregar el tono jacaranda en `web/src/scene/vegetation.ts` y ajustar `water` en `theme.ts`, con tests.
