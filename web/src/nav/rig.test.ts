@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { PerspectiveCamera } from 'three';
+import { PerspectiveCamera, Vector3 } from 'three';
 import { createBus } from '../core/events';
 import { LANDMARKS } from '../data/landmarks';
 import type { AppEvent } from '../contracts';
+import { ISLAND_RADIUS } from '../scene/city';
 import { FAR_DIST, NEAR_DIST, createRig } from './rig';
 
 function setup() {
@@ -68,5 +69,70 @@ describe('nav rig', () => {
     const i = rig.index;
     run(rig, 20);
     expect(rig.index).toBe(i);
+  });
+});
+
+/** Mayor |NDC| de la silueta de la isla (borde a nivel de suelo, base y techos altos). */
+function worstNdc(camera: PerspectiveCamera): number {
+  camera.updateMatrixWorld(true);
+  camera.updateProjectionMatrix();
+  let worst = 0;
+  for (let i = 0; i < 96; i++) {
+    const a = (i / 96) * Math.PI * 2;
+    for (const y of [-24, 0, 250]) {
+      const p = new Vector3(Math.cos(a) * ISLAND_RADIUS, y, Math.sin(a) * ISLAND_RADIUS).project(camera);
+      worst = Math.max(worst, Math.abs(p.x), Math.abs(p.y));
+    }
+  }
+  return worst;
+}
+// 8 % de margen por lado = 0.16 en NDC (el ancho va de -1 a 1).
+const MAX_NDC = 1 - 0.16;
+
+/** Como `setup`, con la cámara real de main.ts (45°, 16:9). */
+function setupWide() {
+  const bus = createBus();
+  const camera = new PerspectiveCamera(45, 16 / 9, 1, 100000);
+  const rig = createRig({ camera, bus, landmarks: LANDMARKS, idleTourSeconds: 10 });
+  const seen: AppEvent[] = [];
+  bus.on('focus', (e) => seen.push(e));
+  bus.on('unfocus', (e) => seen.push(e));
+  return { bus, rig, seen, camera };
+}
+
+describe('nav rig · isla completa', () => {
+  it('idle_camera_frames_whole_island_with_black_margin', () => {
+    const { rig, camera } = setupWide();
+    run(rig, 3);
+    expect(rig.state).toBe('idle');
+    const worst = worstNdc(camera);
+    expect(worst).toBeLessThanOrEqual(MAX_NDC);
+    // Y no se aleja de más: la isla ocupa la mayor parte del cuadro.
+    expect(worst).toBeGreaterThan(0.6);
+  });
+
+  it('tour_keeps_island_inside_frame', () => {
+    const { rig, camera } = setupWide();
+    run(rig, 11);
+    expect(rig.state).toBe('tour');
+    for (let t = 0; t < 30; t += 0.5) {
+      run(rig, 0.5);
+      expect(worstNdc(camera)).toBeLessThanOrEqual(MAX_NDC);
+    }
+    expect(rig.index).toBeGreaterThan(0);
+  });
+
+  it('unfocus_returns_camera_to_island_view', () => {
+    const { bus, rig, camera, seen } = setupWide();
+    run(rig, 3);
+    const islandDist = rig.distance;
+    bus.emit({ type: 'hold-open' });
+    run(rig, 4);
+    expect(rig.distance).toBeLessThan(NEAR_DIST + 5);
+    bus.emit({ type: 'swipe', direction: 'right' });
+    expect(seen[1]).toEqual({ type: 'unfocus' });
+    run(rig, 8);
+    expect(Math.abs(rig.distance - islandDist)).toBeLessThan(islandDist * 0.02);
+    expect(worstNdc(camera)).toBeLessThanOrEqual(MAX_NDC);
   });
 });

@@ -1,7 +1,7 @@
 import {
-  BoxGeometry,
   BufferGeometry,
   Color,
+  CylinderGeometry,
   Float32BufferAttribute,
   Group,
   Mesh,
@@ -27,6 +27,9 @@ const DEFAULT_HEIGHT: Record<Building['kind'], number> = {
 };
 const TALL_FROM = 60;
 const SLAB_DEPTH = 24;
+/** Isla circular: Centro → Chapultepec. Coordenadas de escena (x este, z sur). */
+export const ISLAND_CENTER = { x: -2500, z: 0 };
+export const ISLAND_RADIUS = 3200;
 
 const C = {
   base: new Color(ATARDECER.building.base),
@@ -34,6 +37,7 @@ const C = {
   tall: new Color(ATARDECER.building.tall),
   roof: new Color(ATARDECER.building.roof),
   ground: new Color(ATARDECER.ground),
+  edge: new Color(ATARDECER.ground).multiplyScalar(0.62),
 };
 
 export function buildingHeight(b: Building): number {
@@ -53,6 +57,11 @@ function shade(color: Color, seed: number, out: Color): Color {
   const r = Math.sin(seed * 12.9898) * 43758.5453;
   const k = 0.96 + 0.04 * (r - Math.floor(r));
   return out.copy(color).multiplyScalar(k);
+}
+
+/** Punto del contrato (x este, y norte) dentro de la isla. */
+export function insideIsland([x, y]: Point2): boolean {
+  return Math.hypot(x - ISLAND_CENTER.x, -y - ISLAND_CENTER.z) <= ISLAND_RADIUS;
 }
 
 function cleanRing(poly: Point2[]): Point2[] {
@@ -110,6 +119,7 @@ export function buildCityGeometry(data: OsmData): BufferGeometry {
   data.buildings.forEach((b, i) => {
     const ring = cleanRing(b.polygon);
     if (ring.length < 3 || Math.abs(area(ring)) < 1) return;
+    if (!ring.every(insideIsland)) return;
     const h = buildingHeight(b);
     const wall = shade(wallColor(b, h), i + 1, new Color());
     const roofColor =
@@ -160,7 +170,7 @@ export async function loadCityData(fetchFn: typeof fetch = fetch): Promise<OsmDa
 }
 
 /** Isla: losa de suelo con borde limpio + un solo mesh de edificios. */
-function buildIsland(data: OsmData): Group {
+export function buildIsland(data: OsmData): Group {
   const geo = buildCityGeometry(data);
   const island = new Group();
   island.name = ISLAND_NAME;
@@ -173,23 +183,25 @@ function buildIsland(data: OsmData): Group {
   buildings.receiveShadow = true;
   group.add(buildings);
 
-  const box = geo.boundingBox;
-  if (box && !box.isEmpty()) {
-    const pad = 40;
-    const w = box.max.x - box.min.x + pad * 2;
-    const d = box.max.z - box.min.z + pad * 2;
-    const slab = new Mesh(
-      new BoxGeometry(w, SLAB_DEPTH, d),
-      new MeshStandardMaterial({ color: C.ground, roughness: 1, metalness: 0 }),
-    );
-    slab.name = 'ground';
-    slab.position.set((box.max.x + box.min.x) / 2, -SLAB_DEPTH / 2 - 0.05, (box.max.z + box.min.z) / 2);
-    slab.receiveShadow = true;
-    group.add(slab);
-    // La isla gira alrededor de su centro: el contenido se desplaza, el pivote queda en el origen.
-    group.position.set(-(box.max.x + box.min.x) / 2, 0, -(box.max.z + box.min.z) / 2);
-    island.userData.radius = Math.hypot(w, d) / 2;
-  }
+  // Losa circular con canto de piedra visible; el pivote de giro es el centro de la isla.
+  const slab = new Mesh(
+    new CylinderGeometry(ISLAND_RADIUS, ISLAND_RADIUS, SLAB_DEPTH, 128),
+    new MeshStandardMaterial({ color: C.ground, roughness: 1, metalness: 0 }),
+  );
+  slab.name = 'ground';
+  slab.position.y = -SLAB_DEPTH / 2 - 0.05;
+  slab.receiveShadow = true;
+  island.add(slab);
+  const edge = new Mesh(
+    new CylinderGeometry(ISLAND_RADIUS + 0.5, ISLAND_RADIUS + 0.5, SLAB_DEPTH, 128, 1, true),
+    new MeshStandardMaterial({ color: C.edge, roughness: 0.95, metalness: 0 }),
+  );
+  edge.name = 'island-edge';
+  edge.position.copy(slab.position);
+  edge.receiveShadow = true;
+  island.add(edge);
+  group.position.set(-ISLAND_CENTER.x, 0, -ISLAND_CENTER.z);
+  island.userData.radius = ISLAND_RADIUS;
   return island;
 }
 

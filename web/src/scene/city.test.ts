@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Building, OsmData } from '../contracts';
 import { ATARDECER } from '../theme/palette';
 import fixture from '../fixtures/osm-mini.json';
-import { buildCityGeometry, loadCityData } from './city';
+import { ISLAND_CENTER, ISLAND_RADIUS, buildCityGeometry, buildIsland, loadCityData } from './city';
+import { Mesh } from 'three';
 
 const square = (x: number, y: number, s = 10): Building['polygon'] => [
   [x, y],
@@ -86,6 +87,46 @@ describe('city geometry', () => {
     const real = { buildings: [{ polygon: square(0, 0), height: 5, kind: 'house' }], parks: [], roads: [] };
     const ok = vi.fn(async () => new Response(JSON.stringify(real), { status: 200 }));
     expect((await loadCityData(ok as unknown as typeof fetch)).buildings).toHaveLength(1);
+  });
+});
+
+describe('city island', () => {
+  it('buildings_outside_island_are_clipped', () => {
+    const cx = ISLAND_CENTER.x;
+    const cy = -ISLAND_CENTER.z; // contrato: y norte
+    const geo = buildCityGeometry(
+      data([
+        { polygon: square(cx, cy), height: 10, kind: 'house' },
+        { polygon: square(cx + ISLAND_RADIUS + 200, cy), height: 10, kind: 'house' },
+        { polygon: square(cx, cy - ISLAND_RADIUS - 200), height: 10, kind: 'house' },
+        // Cruza el borde: tampoco se dibuja a medias.
+        { polygon: square(cx + ISLAND_RADIUS - 5, cy), height: 10, kind: 'house' },
+      ]),
+    );
+    expect(geo.getAttribute('position').count).toBe(1 * 10 * 3);
+  });
+
+  it('island_has_visible_base_edge', () => {
+    const island = buildIsland(data([{ polygon: square(ISLAND_CENTER.x, -ISLAND_CENTER.z), height: 10, kind: 'house' }]));
+    const ground = island.getObjectByName('ground') as Mesh;
+    const edge = island.getObjectByName('island-edge') as Mesh;
+    expect(ground).toBeDefined();
+    expect(edge).toBeDefined();
+    ground.geometry.computeBoundingBox();
+    const gb = ground.geometry.boundingBox!;
+    // Losa circular de radio ISLAND_RADIUS con canto de al menos 10 m.
+    expect(gb.max.x - gb.min.x).toBeCloseTo(ISLAND_RADIUS * 2, 0);
+    expect(gb.max.y - gb.min.y).toBeGreaterThanOrEqual(10);
+    expect(ground.position.y + gb.max.y).toBeLessThanOrEqual(0);
+    // Canto en tono piedra: ni negro ni igual al suelo.
+    const edgeColor = (edge.material as unknown as { color: { getHex(): number } }).color.getHex();
+    const groundColor = (ground.material as unknown as { color: { getHex(): number } }).color.getHex();
+    expect(edgeColor).not.toBe(0);
+    expect(edgeColor).not.toBe(groundColor);
+    // La ciudad queda centrada en el pivote de giro.
+    const buildings = island.getObjectByName('buildings')!;
+    expect(buildings.parent!.position.x).toBeCloseTo(-ISLAND_CENTER.x, 5);
+    expect(buildings.parent!.position.z).toBeCloseTo(-ISLAND_CENTER.z, 5);
   });
 });
 

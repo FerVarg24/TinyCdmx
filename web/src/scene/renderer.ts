@@ -37,7 +37,7 @@ export function init(ctx: AppContext): void {
     const dist = radius * 1.9;
     camera.position.set(0, dist * 0.55, dist * 0.85);
     camera.near = Math.max(1, radius / 200);
-    camera.far = dist * 6;
+    camera.far = radius * 20;
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
     const reach = radius * 1.1;

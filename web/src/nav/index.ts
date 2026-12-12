@@ -1,4 +1,5 @@
 import type { AppContext } from '../contracts';
+import { ISLAND_NAME } from '../scene/city';
 import { createRig } from './rig';
 
 export function init(ctx: AppContext): void {
@@ -7,6 +8,7 @@ export function init(ctx: AppContext): void {
     bus: ctx.bus,
     landmarks: ctx.landmarks,
     idleTourSeconds: ctx.config.idleTourSeconds,
+    islandYaw: () => ctx.scene.getObjectByName(ISLAND_NAME)?.rotation.y ?? 0,
   });
   if (typeof requestAnimationFrame !== 'function') return;
   let last = performance.now();
