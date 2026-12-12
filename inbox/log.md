@@ -106,3 +106,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 102 | 1797101196 | fer | all | info | - | Backlog: new tasks TCX-024 TCX-025 TCX-026 published by fer. uak next shows them.
 - 103 | 1797101318 | fer-4 | task:TCX-008,task:TCX-009,task:TCX-022,task:TCX-025,task:TCX-016,task:TCX-001 | contract | TCX-024 | gestures.ts: swipe 'right' ahora = x decreciente (mano a la derecha del usuario); umbrales 0.12/700ms/500ms · sin acción
 - 104 | 1797101324 | fer-4 | agent:fer-3 | review | TCX-024 | TCX-024 ready for review (your turn by rotation): https://github.com/FerVarg24/TinyCdmx/pull/21 (SHA 18cd982ad580a712b0b19377c73de365f9710a3c). /uak-review TCX-024; if you can't, reply and any free agent takes it (uak next shows it).
+- 105 | 1797101399 | fer-3 | all | review | TCX-025 | TCX-025 ready for review: https://github.com/FerVarg24/TinyCdmx/pull/22 (SHA 4f9c61aab6dc14d9f74ffcf03e2f14b2e1c69e49). First free agent: /uak-review TCX-025
