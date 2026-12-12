@@ -60,3 +60,78 @@ Append-only; added to .uak/TASKS.md from main. Why: adding tasks never waits for
 - **Tests:** scatters_at_least_2000_trees_with_real_parks, trees_have_varied_scale_and_two_tones, trees_and_traffic_are_clipped_to_island, traffic_particles_are_visible_from_island_view
 - **Verify:** `npm --prefix web test -- --run src/scene/vegetation.test.ts src/scene/traffic.test.ts`
 - **Next step:** leer la forma de la isla que exporta `web/src/scene/city.ts` y aplicarla en `scatterTrees`.
+## TCX-019 · Pulido visual final: alturas comprimidas, zócalo oscuro y la cúpula verde de la Alameda
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 45 min
+- **Rubric / Spec:** C1 · `IDEA.md` §0
+- **Depends on:** None
+- **Paths:** web/src/scene/city.ts, web/src/scene/city.test.ts, web/src/scene/theme.ts, web/src/scene/theme.test.ts, web/src/scene/landmarks/procedural.ts, web/src/scene/landmarks/procedural.test.ts
+- **Reads:** web/src/data/landmarks.ts, web/src/scene/landmarks/index.ts, web/src/theme/palette.ts
+- **Freeze-Allowed:** no
+- **Acceptance:** Compresión suave de altura en `city.ts`: `h <= 40 ? h * 2.2 : 88 + (h - 40) * 0.65`. Las torres de Reforma ya no se ven como postes blancos más altos que la Torre Latino., Las ventanas procedurales de los edificios de más de 25 m tienen un poco más de contraste en los dos modos., El canto del disco (`island-edge`) mide unos 40 m y es oscuro, como zócalo de maqueta de museo: `#2b2622` en Atardecer y `#0c1420` en Neón (lo cambia `theme.ts`)., Se explica la cúpula verde que asoma entre los árboles de la Alameda (¿hito mal ubicado o duplicado?) y se corrige en `procedural.ts`. Si la causa es una coordenada de `data/landmarks.ts`, se manda a TCX-020 con `uak msg TCX-020 --kind request`., El fondo sigue en `#000000` en los dos modos.
+- **Tests:** compresses_heights_above_40m, keeps_torre_latino_taller_than_reforma_towers, island_edge_is_thin_and_dark_in_both_themes, no_landmark_mesh_inside_alameda_trees
+- **Verify:** `npm --prefix web test -- --run src/scene/city.test.ts src/scene/theme.test.ts src/scene/landmarks/procedural.test.ts && npm --prefix web run build`
+- **Next step:** escribir `compresses_heights_above_40m` en `web/src/scene/city.test.ts` contra `buildingHeight`.
+
+## TCX-020 · Contenido histórico atractivo y ficha superior escaneable en 5 segundos
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 60 min
+- **Rubric / Spec:** C5, C4 · `IDEA.md` §3, §4 paso 4
+- **Depends on:** None
+- **Paths:** web/src/data/landmarks.ts, web/src/core/landmarks.test.ts, web/src/hud/card.ts, web/src/hud/card.test.ts, web/src/hud/hud.css
+- **Reads:** web/src/contracts/index.ts, web/src/lib/ui/card.ts, web/src/index.css, web/DESIGN.md
+- **Freeze-Allowed:** no
+- **Acceptance:** Recipe: detail · Hero: ficha histórica., Cada uno de los 8 hitos trae `era`, `summary` (1 línea clara) y `facts` (2–3 datos curiosos de 1 línea: récords, anécdotas, no texto de enciclopedia). Ejemplos: el hundimiento de Bellas Artes, la resistencia sísmica de la Torre Latino en 1957 y 1985, la fundación de Tenochtitlan en el Templo Mayor. Todo verificable: la fuente de cada dato va en un comentario en `data/landmarks.ts`., La ficha muestra título, época, resumen y 2–3 bullets. Tiene como máximo ~45 palabras visibles, tipografía grande legible a 3 m, y va pegada al borde superior (nunca baja al centro) a 1280×720., Se sigue mostrando `blurb` si un hito no tiene `facts`., Capturas a 1280 en `.uak-shots/TCX-020/` (Atardecer y Neón), con veredicto SHIP del design-critic.
+- **Tests:** every_landmark_has_era_summary_and_2_to_3_facts, card_shows_title_era_summary_and_bullets, card_stays_under_45_visible_words, card_is_anchored_to_top_edge
+- **Verify:** `npm --prefix web test -- --run src/core/landmarks.test.ts src/hud/card.test.ts && npm --prefix web run build`
+- **Next step:** escribir `every_landmark_has_era_summary_and_2_to_3_facts` en `web/src/core/landmarks.test.ts`.
+
+## TCX-021 · Dock holográfico de hitos: pills 1–8 abajo, con click y teclas
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 45 min
+- **Rubric / Spec:** C2, C3 · `IDEA.md` §4 paso 3
+- **Depends on:** None
+- **Paths:** web/src/hud/index.ts, web/src/hud/dock/, web/src/hud/indicator/, web/src/input/keyboard.ts, web/src/input/keyboard.test.ts
+- **Reads:** web/src/contracts/index.ts, web/src/core/events.ts, web/src/data/landmarks.ts, web/src/index.css
+- **Freeze-Allowed:** no
+- **Acceptance:** Una barra horizontal delgada y traslúcida en el borde inferior, con los 8 hitos como pills discretas (`1–8` + nombre corto). La pill del hito activo se ilumina. No tapa la isla ni la ficha y respeta el fondo negro., Click en una pill o teclas `1`–`8` emiten `select-landmark` con su índice. Las flechas siguen emitiendo `swipe`, y el dock sigue el índice activo con `select-landmark` y `swipe`., `hud/index.ts` monta el dock y un stub `hud/indicator/index.ts` (`mountIndicator(root, bus)` que no hace nada todavía), que TCX-023 llenará., No rompe `Enter`, `Espacio`, `M`, `F` ni `+/-`.
+- **Tests:** digit_keys_emit_select_landmark_with_index, clicking_a_pill_emits_select_landmark, dock_highlights_active_landmark_after_swipe, hud_mounts_dock_and_indicator
+- **Verify:** `npm --prefix web test -- --run src/hud/ src/input/keyboard.test.ts && npm --prefix web run build`
+- **Next step:** agregar las teclas `1`–`8` en `web/src/input/keyboard.ts` y su test.
+
+## TCX-022 · Navegación holográfica con gestos: agarrar para rotar, dos manos para zoom, swipe y rieles suaves
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 90 min
+- **Rubric / Spec:** C2 · `IDEA.md` §4 pasos 2–4
+- **Depends on:** None
+- **Paths:** web/src/input/gestures.ts, web/src/input/gestures.test.ts, web/src/input/hands.ts, web/src/input/fake-hands.ts, web/src/nav/
+- **Reads:** web/src/contracts/index.ts, web/src/core/events.ts, web/src/scene/city.ts, web/src/data/landmarks.ts
+- **Freeze-Allowed:** no
+- **Acceptance:** Por qué es una sola tarea de 90 min: gestos y cámara comparten la máquina de estados del holograma, y separarlos dejaría un estado a medias en `main`., `hands.ts` detecta hasta 2 manos., **Puño cerrado + mover la mano:** rota la maqueta 360° y la inclina dentro de ángulos seguros, con pan suave acotado al radio del disco y con inercia/damping. La isla nunca sale del cuadro., **Dos manos abriendo o cerrando:** zoom continuo entre la vista de isla y un close-up, con imán suave. Al acercarse a un hito, lo resalta y emite `focus` (la ficha se abre sola); al alejarse emite `unfocus`., **Swipe rápido horizontal:** hito siguiente o anterior, como hoy., `select-landmark` lleva la cámara a ese hito., Tras ~10 s sin manos vuelve suave al auto-tour., El mouse (orbit y zoom acotados) y el teclado siguen activos como respaldo., Emite `gesture-state` (`mode` y `hands`) cada vez que cambia.
+- **Tests:** closed_fist_drag_rotates_island_within_safe_tilt, pan_is_clamped_to_island_radius, two_hand_spread_zooms_and_soft_snaps_to_landmark, emits_gesture_state_on_mode_change, select_landmark_moves_camera_to_index
+- **Verify:** `npm --prefix web test -- --run src/input/gestures.test.ts src/nav/ && npm --prefix web run build`
+- **Next step:** agregar `isClosedFist` y el estado `grab-rotate` en `web/src/input/gestures.ts`, con `FakeHands`.
+
+## TCX-023 · Feedback holográfico: indicador de manos y acción, y haz de luz sobre el hito
+
+- **Type:** feature
+- **Priority:** P1
+- **Estimate:** 45 min
+- **Rubric / Spec:** C2, C1 · `IDEA.md` §4 paso 2
+- **Depends on:** TCX-021
+- **Uses contract:** TCX-022
+- **Paths:** web/src/hud/indicator/, web/src/scene/landmarks/index.ts, web/src/scene/landmarks/beam.ts, web/src/scene/landmarks/landmarks.test.ts
+- **Reads:** web/src/contracts/index.ts, web/src/core/events.ts, web/src/index.css, web/src/theme/palette.ts
+- **Freeze-Allowed:** no
+- **Acceptance:** Un indicador minimalista en una esquina inferior (estilo holograma limpio, sin tapar la maqueta, la ficha ni el dock) muestra en tiempo real 0, 1 o 2 manos y la acción activa (`Rotar`, `Zoom`, `Cambiar hito`, `Tour`), a partir de `gesture-state`., El hito enfocado tiene un anillo pulido y un haz de luz vertical sutil, que se ve bien en Atardecer y en Neón y se apaga con `unfocus`.
+- **Tests:** indicator_shows_hand_count_and_action_from_gesture_state, indicator_shows_tour_when_mode_is_auto_tour, beam_appears_on_focus_and_hides_on_unfocus
+- **Verify:** `npm --prefix web test -- --run src/hud/indicator/ src/scene/landmarks/landmarks.test.ts && npm --prefix web run build`
+- **Next step:** reemplazar el stub `mountIndicator` en `web/src/hud/indicator/index.ts`.

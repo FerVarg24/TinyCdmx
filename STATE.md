@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797096112
+Updated: 1797096181
 AVAILABLE: -
 CLAIMED: -
 BLOCKED: -
@@ -13,11 +13,11 @@ Claims (first 24; status --task ID shows detail):
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797064246 | deadline decision/TCX-010-1797063107/1797064007 | REVERSIBLE_AND_LOG | Option: scaleX(-1) en document.documentElement; brillo ±0.1; Why: cubre canvas y HUD sin toca
 - 1797065994 | deadline lease/TCX-011/1797065792 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1797077703 | deadline decision/TCX-013-1797076614/1797077514 | REVERSIBLE_AND_LOG | Option: init lee ?ws= y solo acepta ws/wss; backoff 500ms a 10s; sin cablear en main.ts; Why: 
 - 1797086503 | plan | fer/fer | tasks added: TCX-015 TCX-016 TCX-017 TCX-018 | Why: backlog without PR (Plan-Channel: claims)
 - 1797087483 | TCX-017 | anillo = max(70, half+10) | Why: cerro/basamento tapaban el anillo
+- 1797096181 | plan | fer/fer | tasks added: TCX-019 TCX-020 TCX-021 TCX-022 TCX-023 | Why: backlog without PR (Plan-Channel: claims)
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
