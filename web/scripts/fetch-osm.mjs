@@ -8,7 +8,6 @@ import { overpassQuery, toOsmData } from './osm-lib.mjs';
 const OUT = resolve(dirname(fileURLToPath(import.meta.url)), '../public/data/cdmx-osm.json');
 const ENDPOINTS = [
   'https://overpass-api.de/api/interpreter',
-  'https://overpass.kumi.systems/api/interpreter',
   'https://maps.mail.ru/osm/tools/overpass/api/interpreter',
   'https://overpass.private.coffee/api/interpreter',
 ];
@@ -20,10 +19,13 @@ async function fetchOverpass() {
       const res = await fetch(url, { method: 'POST', body: 'data=' + encodeURIComponent(overpassQuery()),
         headers: { 'content-type': 'application/x-www-form-urlencoded' } });
       const body = res.ok ? await res.json().catch(() => null) : null;
-      if (body && Array.isArray(body.elements) && body.elements.length) return body;
+      if (!body?.remark && !body?.error && body?.elements?.some(el => el.tags?.building)) return body;
       last = new Error(`${url} → HTTP ${res.status} ${body?.error ?? body?.remark ?? 'sin elementos'}`);
       console.error(String(last.message).slice(0, 200));
-    } catch (e) { last = e; }
+    } catch (e) {
+      last = e;
+      console.error(`${url} → ${e.cause?.message ?? e.message}`);
+    }
   }
   throw last;
 }
@@ -33,4 +35,4 @@ const raw = fromFile > 0 ? JSON.parse(await readFile(process.argv[fromFile + 1],
 const data = toOsmData(raw);
 await mkdir(dirname(OUT), { recursive: true });
 await writeFile(OUT, JSON.stringify(data));
-console.log(`buildings=${data.buildings.length} parks=${data.parks.length} roads=${data.roads.length} → ${OUT}`);
+console.log(`buildings=${data.buildings.length} parks=${data.parks.length} water=${data.water.length} roads=${data.roads.length} → ${OUT}`);

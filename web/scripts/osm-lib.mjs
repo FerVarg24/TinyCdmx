@@ -3,8 +3,8 @@
 /** Origen local: el Zócalo (lat, lon en grados WGS84). */
 export const ORIGIN = { lat: 19.4326, lon: -99.1332 };
 
-/** Corredor Centro Histórico → Chapultepec (grados). */
-export const BBOX = { south: 19.416, west: -99.205, north: 19.442, east: -99.123 };
+/** Extremos de la isla de radio 3200 m (grados). */
+export const BBOX = { south: 19.4038, west: -99.1876, north: 19.4614, east: -99.1265 };
 
 const EARTH_R = 6371008.8;
 const LEVEL_M = 3.2;
@@ -73,12 +73,41 @@ function geometryPoints(el, bbox) {
   return g.filter(Boolean).map((p) => project(p.lon, p.lat));
 }
 
+const leisure = /^(park|garden|pitch|playground|recreation_ground)$/;
+const landuse = /^(grass|forest|recreation_ground)$/;
+const same = (a, b) => a.lon === b.lon && a.lat === b.lat;
+
+// Unir antes de proyectar o filtrar: un tramo completo puede quedar fuera de la caja.
+function* outerRings(members) {
+  const parts = members
+    .filter(m => m.type === 'way' && m.role === 'outer' && m.geometry?.length >= 2 && m.geometry.every(Boolean))
+    .map(m => m.geometry);
+  while (parts.length) {
+    const ring = parts.pop().slice();
+    while (!same(ring[0], ring.at(-1))) {
+      const end = ring.at(-1);
+      const i = parts.findIndex(p => same(end, p[0]) || same(end, p.at(-1)));
+      if (i < 0) break;
+      const [part] = parts.splice(i, 1);
+      const next = same(end, part[0]) ? part : part.slice().reverse();
+      for (let j = 1; j < next.length; j++) ring.push(next[j]);
+    }
+    if (ring.length >= 4 && same(ring[0], ring.at(-1))) yield ring;
+  }
+}
+
 /** Convierte la respuesta de Overpass (`out geom`) a `OsmData`. */
 export function toOsmData(overpass, bbox = BBOX) {
-  const data = { buildings: [], parks: [], roads: [] };
+  const data = { buildings: [], parks: [], water: [], roads: [] };
   for (const el of overpass?.elements ?? []) {
-    if (el.type !== 'way') continue;
     const tags = el.tags ?? {};
+    if (el.type === 'relation' && tags.leisure === 'park') {
+      for (const geometry of outerRings(el.members ?? [])) {
+        const pts = geometryPoints({ geometry }, bbox);
+        if (pts) data.parks.push({ polygon: pts.slice(0, -1), name: tags.name });
+      }
+    }
+    if (el.type !== 'way') continue;
     const pts = geometryPoints(el, bbox);
     if (!pts) continue;
     if (tags.building && pts.length >= 4) {
@@ -87,10 +116,11 @@ export function toOsmData(overpass, bbox = BBOX) {
       const levels = num(tags['building:levels']);
       if (levels) b.levels = levels;
       data.buildings.push(b);
-    } else if ((tags.leisure === 'park' || tags.leisure === 'garden' || tags.landuse === 'grass') && pts.length >= 4) {
+    } else if ((leisure.test(tags.leisure) || landuse.test(tags.landuse) || ['wood', 'water'].includes(tags.natural))
+      && pts.length >= 4 && same(el.geometry[0], el.geometry.at(-1))) {
       const p = { polygon: pts.slice(0, -1) };
       if (tags.name) p.name = tags.name;
-      data.parks.push(p);
+      (tags.natural === 'water' ? data.water : data.parks).push(p);
     } else if (tags.highway && tags.name) {
       data.roads.push({ polyline: pts, highway: tags.highway, name: tags.name });
     }
@@ -103,8 +133,11 @@ export function overpassQuery(bbox = BBOX) {
   return `[out:json][timeout:180];
 (
   way["building"](${b});
-  way["leisure"~"^(park|garden)$"](${b});
-  way["landuse"="grass"](${b});
+  way["natural"="water"](${b});
+  way["leisure"~"${leisure.source}"](${b});
+  way["landuse"~"${landuse.source}"](${b});
+  way["natural"="wood"](${b});
+  relation["leisure"="park"](${b});
   way["highway"]["name"](${b});
 );
 out geom;`;

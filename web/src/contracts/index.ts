@@ -39,6 +39,7 @@ export interface Road {
 export interface OsmData {
   buildings: Building[];
   parks: Park[];
+  water?: Park[];
   roads: Road[];
 }
 
