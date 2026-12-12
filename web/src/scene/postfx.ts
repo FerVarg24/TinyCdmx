@@ -66,15 +66,16 @@ export function createComposer(renderer: WebGLRenderer, scene: Scene, camera: Pe
   const composer = new EffectComposer(renderer, { frameBufferType: HalfFloatType });
   composer.addPass(new RenderPass(scene, camera));
   const ao = new N8AOPostPass(scene, camera, renderer.domElement.width, renderer.domElement.height);
-  ao.configuration.aoRadius = 8;
+  ao.configuration.aoRadius = 30;
   ao.configuration.distanceFalloff = 1;
-  ao.configuration.intensity = 2.5;
+  ao.configuration.intensity = 3.2;
   composer.addPass(ao);
 
   const bloom = new BloomEffect({ intensity: PRESETS.atardecer.bloom, luminanceThreshold: 0.75, mipmapBlur: true });
   const exposure = new ExposureEffect();
   const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
-  composer.addPass(new EffectPass(camera, bloom, exposure, tone, new TiltShiftEffect()));
+  composer.addPass(new EffectPass(camera, bloom, exposure, tone));
+  composer.addPass(new EffectPass(camera, new TiltShiftEffect()));
 
   const controller = createPostfxController((s) => {
     bloom.intensity = s.bloom;

@@ -1,30 +1,19 @@
-import { Box3, CylinderGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Object3D, Vector3 } from 'three';
+import { Box3, RingGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Object3D, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { AppContext, Landmark } from '../../contracts';
 import { ATARDECER } from '../../theme/palette';
+import { projectLonLat } from '../city';
 import { CLAY_COLOR, buildProcedural, clayMaterial } from './procedural';
 
-export { CLAY_COLOR };
+export { CLAY_COLOR, projectLonLat };
 
 export interface GlbLoader {
   loadAsync(url: string): Promise<{ scene: Object3D }>;
 }
 
-/** Origen local: el Zócalo (igual que web/scripts/osm-lib.mjs). */
-const ORIGIN = { lat: 19.4326, lon: -99.1332 };
-const EARTH_R = 6371008.8;
 const RING_RADIUS = 70;
-const RING_HEIGHT = 3;
+const RING_WIDTH = 6;
 const RING_MARGIN = 10;
-
-/** lon/lat → metros locales (x este, y norte), origen en el Zócalo. */
-export function projectLonLat(lon: number, lat: number): [number, number] {
-  const rad = Math.PI / 180;
-  return [
-    (lon - ORIGIN.lon) * rad * EARTH_R * Math.cos(ORIGIN.lat * rad),
-    (lat - ORIGIN.lat) * rad * EARTH_R,
-  ];
-}
 
 function glbUrl(l: Landmark): string {
   return l.glb ?? `/models/landmarks/${l.id}.glb`;
@@ -57,17 +46,23 @@ async function buildOne(l: Landmark, loader: GlbLoader): Promise<Group> {
     model = buildProcedural(l.id);
     g.userData.source = 'procedural';
   }
+  model.scale.multiplyScalar(1.5);
+  // Límites locales ya escalados, sin el anillo ni la traslación de la isla.
+  const b = new Box3().setFromObject(model);
+  if (!b.isEmpty()) g.userData.bounds = b;
   g.add(model);
   // El anillo rodea la base del modelo: si fuera menor, el cerro o el basamento lo taparían.
-  const b = new Box3().setFromObject(model);
   const half = Math.max(-b.min.x, b.max.x, -b.min.z, b.max.z);
   const radius = Number.isFinite(half) ? Math.max(RING_RADIUS, half + RING_MARGIN) : RING_RADIUS;
   const ring = new Mesh(
-    new CylinderGeometry(radius, radius, RING_HEIGHT, 48, 1, true),
-    new MeshBasicMaterial({ color: ATARDECER.ring, side: DoubleSide, transparent: true, opacity: 0.85 }),
+    new RingGeometry(radius - RING_WIDTH, radius, 96),
+    new MeshBasicMaterial({ color: ATARDECER.ring, side: DoubleSide, transparent: true, opacity: 0.85,
+      depthTest: false, depthWrite: false }),
   );
   ring.name = `ring:${l.id}`;
-  ring.position.y = RING_HEIGHT / 2;
+  ring.rotation.x = -Math.PI / 2;
+  ring.position.y = 1;
+  ring.renderOrder = 1000;
   ring.visible = false;
   g.add(ring);
   return g;

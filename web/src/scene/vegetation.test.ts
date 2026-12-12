@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { InstancedMesh, Matrix4, Vector3 } from 'three';
-import type { Park } from '../contracts';
+import { Color, InstancedMesh, Matrix4, Vector3 } from 'three';
+import type { Park, Road } from '../contracts';
 import realData from '../../public/data/cdmx-osm.json';
 import { buildTreeMesh, pointInPolygon, scatterTrees, treeTones } from './vegetation';
 import { insideIsland } from './city';
 
-const real = realData as unknown as { parks: Park[] };
+const real = realData as unknown as { parks: Park[]; roads: Road[] };
 
 const parks: Park[] = [
   { name: 'Alameda', polygon: [[0, 0], [100, 0], [100, 100], [0, 100]] },
@@ -38,8 +38,8 @@ describe('vegetación', () => {
     expect(mesh.count).toBe(trees.length);
   });
 
-  it('trees_have_varied_scale_and_two_tones', () => {
-    const mesh = buildTreeMesh(scatterTrees(real.parks));
+  it('trees_have_varied_scale_three_greens_and_local_jacarandas', () => {
+    const mesh = buildTreeMesh(scatterTrees(real.parks), 'atardecer', real.roads);
     const scales = new Set<number>();
     for (let i = 0; i < mesh.count; i += 7) {
       const m = new Matrix4();
@@ -48,7 +48,19 @@ describe('vegetación', () => {
     }
     expect(scales.size).toBeGreaterThanOrEqual(4);
     expect(mesh.instanceColor).not.toBeNull();
-    expect(treeTones(mesh).length).toBe(2);
+    expect(treeTones(mesh)).toEqual(['#5f7a43', '#4d6938', '#728c52', '#7b6594']);
+    const color = new Color();
+    let purple = 0;
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getColorAt(i, color);
+      if (color.getHexString() === '7b6594') purple++;
+    }
+    expect(purple / mesh.count).toBeCloseTo(0.12, 2);
+    const remote = buildTreeMesh(Array.from({ length: 50 }, () => [0, -900]));
+    for (let i = 0; i < remote.count; i++) {
+      remote.getColorAt(i, color);
+      expect(color.getHexString()).not.toBe('7b6594');
+    }
   });
 
   it('trees_and_traffic_are_clipped_to_island', () => {

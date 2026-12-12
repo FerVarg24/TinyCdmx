@@ -1,9 +1,13 @@
 import {
+  BoxGeometry,
   BufferGeometry,
   Color,
   CylinderGeometry,
   Float32BufferAttribute,
   Group,
+  InstancedMesh,
+  LineSegments,
+  Matrix4,
   Mesh,
   Material,
   MeshStandardMaterial,
@@ -11,35 +15,39 @@ import {
   Scene,
   ShapeUtils,
   Vector2,
+  Vector3,
 } from 'three';
-import type { AppContext, Building, OsmData, Point2 } from '../contracts';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import type { AppContext, Building, OsmData, Park, Point2, Road } from '../contracts';
 import osmMini from '../fixtures/osm-mini.json';
-import { ATARDECER } from '../theme/palette';
+import KIND_HEIGHT from '../data/kind-height.json';
+import { LANDMARKS } from '../data/landmarks';
+import { ATARDECER, ROOF_TONES, WALL_TONES } from '../theme/palette';
 
 export const ISLAND_NAME = 'island';
 const DATA_URL = '/data/cdmx-osm.json';
 const METERS_PER_LEVEL = 3;
-const DEFAULT_HEIGHT: Record<Building['kind'], number> = {
-  house: 7,
-  apartments: 18,
-  commercial: 14,
-  civic: 16,
-  religious: 18,
-  industrial: 9,
-  other: 9,
-};
-const TALL_FROM = 60;
+const VERT_EXAG = 2.2;
 /** Canto de la losa: lo bastante alto para leerse como borde de piedra a 1280×720. */
 export const SLAB_DEPTH = 140;
-/** Isla circular: Centro → Chapultepec. Coordenadas de escena (x este, z sur). */
-export const ISLAND_CENTER = { x: -2500, z: 0 };
-export const ISLAND_RADIUS = 3200;
+/** Núcleo urbano continuo del JSON local. Coordenadas de escena (x este, z sur). */
+export const ISLAND_CENTER = { x: -1070, z: 390 };
+export const ISLAND_RADIUS = 1550;
+
+/** Solo para hitos: conserva el rumbo de los exteriores, no desplaza el tejido OSM. */
+export function projectLonLat(lon: number, lat: number): Point2 {
+  const meters = Math.PI / 180 * 6371008.8;
+  const x = (lon + 99.1332) * meters * Math.cos(19.4326 * Math.PI / 180);
+  const y = (lat - 19.4326) * meters;
+  const dx = x - ISLAND_CENTER.x, dy = y + ISLAND_CENTER.z;
+  const distance = Math.hypot(dx, dy);
+  if (distance <= ISLAND_RADIUS) return [x, y];
+  // Ángel y Castillo tienen rumbos cercanos: escalonarlos para separar sus bases.
+  const radius = ISLAND_RADIUS - (distance > 3500 ? 170 : 360);
+  return [ISLAND_CENTER.x + dx * radius / distance, -ISLAND_CENTER.z + dy * radius / distance];
+}
 
 const C = {
-  base: new Color(ATARDECER.building.base),
-  civic: new Color(ATARDECER.building.civic),
-  tall: new Color(ATARDECER.building.tall),
-  roof: new Color(ATARDECER.building.roof),
   ground: new Color(ATARDECER.ground),
   edge: new Color(ATARDECER.ground).multiplyScalar(0.78),
 };
@@ -47,20 +55,17 @@ const C = {
 export function buildingHeight(b: Building): number {
   if (b.height !== undefined && b.height > 0) return b.height;
   if (b.levels !== undefined && b.levels > 0) return b.levels * METERS_PER_LEVEL;
-  return DEFAULT_HEIGHT[b.kind];
+  return KIND_HEIGHT[b.kind];
 }
 
-function wallColor(b: Building, h: number): Color {
-  if (h >= TALL_FROM) return C.tall;
-  if (b.kind === 'civic' || b.kind === 'religious') return C.civic;
-  return C.base;
+function rand(seed: number): number {
+  let h = Math.imul(seed ^ (seed >>> 16), 0x7feb352d);
+  h = Math.imul(h ^ (h >>> 15), 0x846ca68b);
+  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-/** Variación sutil y determinista por edificio (±4 % de luminosidad). */
-function shade(color: Color, seed: number, out: Color): Color {
-  const r = Math.sin(seed * 12.9898) * 43758.5453;
-  const k = 0.96 + 0.04 * (r - Math.floor(r));
-  return out.copy(color).multiplyScalar(k);
+function shade(tones: string[], seed: number, out: Color): Color {
+  return out.set(tones[Math.floor(rand(seed) * tones.length)]).multiplyScalar(0.9 + 0.2 * rand(seed + 1));
 }
 
 /** Punto del contrato (x este, y norte) dentro de la isla. */
@@ -76,25 +81,78 @@ function cleanRing(poly: Point2[]): Point2[] {
   return ring;
 }
 
-function area(ring: Point2[]): number {
-  let a = 0;
+const landmarkCenters = LANDMARKS.map(l => projectLonLat(l.lon, l.lat));
+
+/** Área y centroide ponderado por área en una pasada; cero si hay que omitir el edificio. */
+function visibleArea(ring: Point2[]): number {
+  let a = 0, sx = 0, sy = 0;
   for (let i = 0; i < ring.length; i++) {
     const [x1, y1] = ring[i];
     const [x2, y2] = ring[(i + 1) % ring.length];
-    a += x1 * y2 - x2 * y1;
+    const cross = x1 * y2 - x2 * y1;
+    a += cross;
+    sx += (x1 + x2) * cross;
+    sy += (y1 + y2) * cross;
   }
+  if (Math.abs(a) < 2) return 0;
+  const x = sx / (3 * a), y = sy / (3 * a);
+  if (landmarkCenters.some(([lx, ly]) => (lx - x) ** 2 + (ly - y) ** 2 < 90 ** 2)) return 0;
   return a / 2;
+}
+
+const MAX_ROOFTOPS = 4000;
+
+/** Incentro del triángulo más holgado: la caseta cabe incluso en una azotea cóncava. */
+function rooftopSite(contour: Vector2[], faces: number[][], height: number, seed: number): Matrix4 | null {
+  let radius = 0, x = 0, y = 0;
+  for (const [i, j, k] of faces) {
+    const a = contour[i], b = contour[j], c = contour[k];
+    const u = b.distanceTo(c), v = c.distanceTo(a), w = a.distanceTo(b);
+    const perimeter = u + v + w;
+    const r = Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) / perimeter;
+    if (r <= radius) continue;
+    radius = r;
+    x = (a.x * u + b.x * v + c.x * w) / perimeter;
+    y = (a.y * u + b.y * v + c.y * w) / perimeter;
+  }
+  if (radius < 0.65) return null;
+  const scale = Math.min(radius / 2.5, 0.85 + 0.35 * rand(seed + 7));
+  return new Matrix4().makeRotationY(Math.floor(rand(seed + 8) * 2) * Math.PI / 2)
+    .scale(new Vector3(scale, scale, scale)).setPosition(x, height, -y);
+}
+
+export function tintGeometry(geo: BufferGeometry, color: Color): BufferGeometry {
+  const colors = new Float32Array(geo.getAttribute('position').count * 3);
+  for (let i = 0; i < colors.length; i += 3) color.toArray(colors, i);
+  geo.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  return geo;
+}
+
+function buildRooftops(sites: Matrix4[]): InstancedMesh {
+  const cabin = new BoxGeometry(4, 2.5, 3).translate(0, 1.25, 0);
+  const tank = new CylinderGeometry(0.85, 0.95, 1.8, 10).translate(0.7, 3.4, 0);
+  const geo = mergeGeometries([
+    tintGeometry(cabin, new Color(0xc8c0b4)), tintGeometry(tank, new Color(0x323439)),
+  ])!;
+  const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  clipToIsland(mat);
+  const mesh = new InstancedMesh(geo, mat, sites.length);
+  mesh.name = 'rooftop-props';
+  mesh.receiveShadow = true;
+  sites.forEach((site, i) => mesh.setMatrixAt(i, site));
+  return mesh;
 }
 
 /**
  * Todos los edificios en un solo BufferGeometry (muros + techo) con color por vértice.
  * Coordenadas del contrato (x este, y norte) → three (x, z = -y, y arriba).
  */
-export function buildCityGeometry(data: OsmData): BufferGeometry {
+export function buildCityGeometry(data: OsmData, rooftops?: Matrix4[]): BufferGeometry {
   const pos: number[] = [];
   const nor: number[] = [];
   const col: number[] = [];
-  const tmp = new Color();
+  const facade: number[] = [];
+  const wall = new Color(), roofColor = new Color();
 
   const tri = (
     a: [number, number, number],
@@ -116,25 +174,31 @@ export function buildCityGeometry(data: OsmData): BufferGeometry {
     for (const v of [p, q, r]) {
       pos.push(v[0], v[1], v[2]);
       nor.push(nx / len, ny / len, nz / len);
-      col.push(color.r, color.g, color.b);
+      const light = v[1] === 0 ? 0.78 : 1;
+      col.push(color.r * light, color.g * light, color.b * light);
     }
   };
 
-  data.buildings.forEach((b, i) => {
+  data.buildings.forEach((b) => {
     const ring = cleanRing(b.polygon);
-    if (ring.length < 3 || Math.abs(area(ring)) < 1) return;
-    if (!ring.every(insideIsland)) return;
-    const h = buildingHeight(b);
-    const wall = shade(wallColor(b, h), i + 1, new Color());
-    const roofColor =
-      b.kind === 'house' || b.kind === 'apartments' ? shade(C.roof, i + 7, tmp).clone() : wall.clone().multiplyScalar(0.92);
+    if (ring.length < 3 || !ring.every(insideIsland)) return;
+    const signedArea = visibleArea(ring);
+    if (!signedArea) return;
+    const sign = Math.sign(signedArea);
+    // Coordenadas en decímetros: no cambia si Overpass reordena los edificios.
+    const seed = Math.imul(Math.round(ring[0][0] * 10), 73856093) ^ Math.imul(Math.round(ring[0][1] * 10), 19349663);
+    const height = buildingHeight(b);
+    const inferred = !b.levels && height === KIND_HEIGHT[b.kind];
+    const h = height * VERT_EXAG * (inferred ? 0.65 + 1.5 * rand(seed) : 1);
+    shade(WALL_TONES[b.kind], seed + 1, wall);
+    shade(ROOF_TONES, seed + 3, roofColor);
+    const variation = rand(seed + 5);
 
     for (let k = 0; k < ring.length; k++) {
       const [x1, y1] = ring[k];
       const [x2, y2] = ring[(k + 1) % ring.length];
       const dx = x2 - x1, dy = y2 - y1;
       // Normal exterior si el anillo es antihorario; `tri` corrige el giro según `want`.
-      const sign = area(ring) > 0 ? 1 : -1;
       const want: [number, number, number] = [dy * sign, 0, dx * sign];
       const A: [number, number, number] = [x1, 0, -y1];
       const B: [number, number, number] = [x2, 0, -y2];
@@ -145,16 +209,23 @@ export function buildCityGeometry(data: OsmData): BufferGeometry {
     }
 
     const contour = ring.map(([x, y]) => new Vector2(x, y));
-    for (const [i0, i1, i2] of ShapeUtils.triangulateShape(contour, [])) {
+    const faces = ShapeUtils.triangulateShape(contour, []);
+    if (rooftops && rooftops.length < MAX_ROOFTOPS && rand(seed + 6) < 0.35) {
+      const site = rooftopSite(contour, faces, h, seed);
+      if (site) rooftops.push(site);
+    }
+    for (const [i0, i1, i2] of faces) {
       const p = (j: number): [number, number, number] => [ring[j][0], h, -ring[j][1]];
       tri(p(i0), p(i1), p(i2), [0, 1, 0], roofColor);
     }
+    while (facade.length / 2 < pos.length / 3) facade.push(h, variation);
   });
 
   const geo = new BufferGeometry();
   geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
   geo.setAttribute('normal', new Float32BufferAttribute(nor, 3));
   geo.setAttribute('color', new Float32BufferAttribute(col, 3));
+  geo.setAttribute('facade', new Float32BufferAttribute(facade, 2));
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   return geo;
@@ -173,19 +244,145 @@ export async function loadCityData(fetchFn: typeof fetch = fetch): Promise<OsmDa
   }
 }
 
-/** Isla: losa de suelo con borde limpio + un solo mesh de edificios. */
+function groundMesh(name: string, color: string, positions: number[], indices: number[], offset: number) {
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mat = new MeshStandardMaterial({
+    color, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -offset,
+  });
+  clipToIsland(mat);
+  const mesh = new Mesh(geo, mat);
+  mesh.name = name;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function polygonLayer(name: 'parks' | 'water', polygons: Park[]) {
+  const positions: number[] = [], indices: number[] = [];
+  for (const { polygon } of polygons) {
+    const contour = cleanRing(polygon).map(([x, y]) => new Vector2(x, y));
+    if (contour.length < 3) continue;
+    const base = positions.length / 3;
+    const triangles = ShapeUtils.triangulateShape(contour, []);
+    for (const p of contour) positions.push(p.x, 0.15, -p.y);
+    for (const [a, b, c] of triangles) indices.push(base + a, base + b, base + c);
+  }
+  return name === 'parks'
+    ? groundMesh(name, ATARDECER.park, positions, indices, 1)
+    : groundMesh(name, ATARDECER.water, positions, indices, 3);
+}
+
+const ROAD_WIDTH: Record<string, number> = {
+  motorway: 26, trunk: 26, primary: 20, secondary: 15, tertiary: 11,
+  residential: 7, unclassified: 7, living_street: 7, pedestrian: 5, service: 5,
+};
+const OMIT_ROADS = new Set(['footway', 'path', 'cycleway', 'platform']);
+
+/** Recorta incluso si ambos extremos quedan fuera del círculo. */
+export function clipSegment(a: Point2, b: Point2): [Point2, Point2] | null {
+  const [x, y] = a;
+  const length = Math.hypot(b[0] - x, b[1] - y);
+  if (!length) return null;
+  const dx = (b[0] - x) / length, dy = (b[1] - y) / length;
+  const cx = ISLAND_CENTER.x - x, cy = -ISLAND_CENTER.z - y;
+  const along = cx * dx + cy * dy, across = cx * dy - cy * dx;
+  const chordSq = ISLAND_RADIUS ** 2 - across ** 2;
+  if (chordSq <= 0) return null;
+  const span = Math.sqrt(chordSq);
+  const start = Math.max(0, along - span), end = Math.min(length, along + span);
+  if (start >= end) return null;
+  return [
+    start === 0 ? a : [x + dx * start, y + dy * start],
+    end === length ? b : [x + dx * end, y + dy * end],
+  ];
+}
+
+export function buildRoads(roads: Road[]) {
+  const positions: number[] = [], indices: number[] = [];
+  for (const { highway, polyline } of roads) {
+    if (OMIT_ROADS.has(highway)) continue;
+    const half = (ROAD_WIDTH[highway.replace(/_link$/, '')] ?? 5) / 2;
+    for (let i = 1; i < polyline.length; i++) {
+      const segment = clipSegment(polyline[i - 1], polyline[i]);
+      if (!segment) continue;
+      const [[x, y], [endX, endY]] = segment;
+      const length = Math.hypot(endX - x, endY - y);
+      const dx = (endX - x) / length, dy = (endY - y) / length;
+      const base = positions.length / 3;
+      for (const [px, py] of segment) {
+        positions.push(px - dy * half, 0.3, -py - dx * half, px + dy * half, 0.3, -py + dx * half);
+      }
+      indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    }
+  }
+  return groundMesh('roads', ATARDECER.road, positions, indices, 5);
+}
+
+function buildGroundLayers(data: OsmData) {
+  return [polygonLayer('parks', data.parks), polygonLayer('water', data.water ?? []), buildRoads(data.roads)];
+}
+
+/** Una misma máscara para el vidrio diurno y las ventanas encendidas de Neón. */
+function buildingMaterial(): MeshStandardMaterial {
+  const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  const varyings = `
+    varying vec3 vWorldPos;
+    varying vec3 vWorldNormal;
+    varying vec3 vFacade;
+  `;
+  mat.onBeforeCompile = shader => {
+    shader.vertexShader = `attribute vec2 facade;\n${varyings}` + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+       vWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+       vWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
+       // x + z sobre los ejes de la isla en mundo: la rejilla gira con el edificio.
+       float horizontal = dot(vWorldPos, modelMatrix[0].xyz + modelMatrix[2].xyz);
+       vFacade = vec3(facade, horizontal);`,
+    );
+    shader.fragmentShader = varyings + shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+       float windowLight = 0.0;
+       if (abs(vWorldNormal.y) < 0.5) {
+         float y = vWorldPos.y;
+         vec2 cell = vec2(vFacade.z / 3.0 + vFacade.y, y / 3.8);
+         vec2 d = abs(fract(cell) - 0.5);
+         vec2 aa = clamp(fwidth(cell) * 0.5, 0.015, 0.5);
+         vec2 size = vec2(0.23 + 0.06 * vFacade.y, 0.21);
+         vec2 pane = 1.0 - smoothstep(size - aa, size + aa, d);
+         float detail = 1.0 - smoothstep(0.18, 0.5, max(aa.x, aa.y));
+         float glass = pane.x * pane.y * detail;
+         float band = smoothstep(0.465 - aa.y, 0.465 + aa.y, d.y) * detail;
+         float cornice = 1.0 - smoothstep(0.16, 0.38 + fwidth(y), vFacade.x - y);
+         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.78, 0.82, 0.86), glass);
+         diffuseColor.rgb *= (1.0 - 0.08 * band) * (1.0 - 0.12 * cornice);
+         diffuseColor.rgb *= mix(0.85, 1.0, smoothstep(0.0, 6.0, y));
+         float lit = fract(sin(dot(floor(cell), vec2(12.9898, 78.233)) + vFacade.y) * 43758.5453);
+         windowLight = glass * step(0.55, lit) + (1.0 - detail) * 0.09;
+       }
+       totalEmissiveRadiance *= windowLight;`,
+    );
+  };
+  return mat;
+}
+
+/** Isla: losa de suelo, capas planas y un solo mesh de edificios. */
 export function buildIsland(data: OsmData): Group {
-  const geo = buildCityGeometry(data);
+  const rooftops: Matrix4[] = [];
+  const geo = buildCityGeometry(data, rooftops);
   const island = new Group();
   island.name = ISLAND_NAME;
   const group = new Group();
   island.add(group);
 
-  const buildings = new Mesh(geo, new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }));
+  const buildings = new Mesh(geo, buildingMaterial());
   buildings.name = 'buildings';
   buildings.castShadow = true;
   buildings.receiveShadow = true;
-  group.add(buildings);
+  group.add(buildings, buildRooftops(rooftops), ...buildGroundLayers(data));
 
   // Losa circular con canto de piedra visible; el pivote de giro es el centro de la isla.
   const slab = new Mesh(
@@ -213,24 +410,27 @@ export function buildIsland(data: OsmData): Group {
 const isWorldContent = (name: string): boolean => name === 'trees' || name === 'landmarks' || name.startsWith('traffic:');
 
 /** Descarta en el shader todo fragmento fuera de la losa (en el espacio local del grupo de la ciudad). */
-function clipToIsland(material: Material): void {
+export function clipToIsland(material: Material): void {
   if (material.userData.islandClip) return;
   material.userData.islandClip = true;
   const prev = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
     prev?.call(material, shader, renderer);
-    shader.vertexShader = 'varying float vIslandDist;\n' + shader.vertexShader.replace(
+    // Interpolar la posición, no la distancia: las cuerdas largas cruzan el interior.
+    shader.vertexShader = 'varying vec2 vIslandOffset;\n' + shader.vertexShader.replace(
       '#include <project_vertex>',
       `#include <project_vertex>
       vec4 islandLocal = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         islandLocal = instanceMatrix * islandLocal;
       #endif
-      vIslandDist = length(islandLocal.xz - vec2(${ISLAND_CENTER.x.toFixed(1)}, ${(-ISLAND_CENTER.z).toFixed(1)}));`,
+      vIslandOffset = islandLocal.xz - vec2(${ISLAND_CENTER.x.toFixed(1)}, ${ISLAND_CENTER.z.toFixed(1)});`,
     );
     shader.fragmentShader =
-      'varying float vIslandDist;\n' +
-      shader.fragmentShader.replace('void main() {', `void main() {\n  if (vIslandDist > ${ISLAND_RADIUS.toFixed(1)}) discard;`);
+      'varying vec2 vIslandOffset;\n' +
+      shader.fragmentShader.replace('void main() {', `void main() {
+  float vIslandDist = length(vIslandOffset);
+  if (vIslandDist > ${ISLAND_RADIUS.toFixed(1)}) discard;`);
   };
   material.needsUpdate = true;
 }
@@ -256,9 +456,10 @@ function swap(ctx: AppContext, data: OsmData): void {
     adopted.forEach((o) => o.removeFromParent());
     ctx.scene.remove(old);
     old.traverse((o) => {
-      if (o instanceof Mesh) {
+      if (o instanceof Mesh || o instanceof LineSegments) {
+        if (o instanceof InstancedMesh) o.dispose();
         o.geometry.dispose();
-        (o.material as MeshStandardMaterial).dispose();
+        (o.material as Material).dispose();
       }
     });
   }
@@ -268,12 +469,16 @@ function swap(ctx: AppContext, data: OsmData): void {
   ctx.scene.add(island);
 }
 
+// Los módulos que arrancan con el fixture pueden esperar al único intercambio de isla.
+const loading = new WeakMap<AppContext, Promise<void>>();
+export const cityReady = (ctx: AppContext) => loading.get(ctx) ?? Promise.resolve();
+
 export function init(ctx: AppContext): void {
   swap(ctx, ctx.data);
   if (typeof fetch !== 'function') return;
-  void loadCityData().then((data) => {
+  loading.set(ctx, loadCityData().then((data) => {
     if (data === (osmMini as unknown as OsmData)) return;
     ctx.data = data;
     swap(ctx, data);
-  });
+  }));
 }

@@ -2,6 +2,25 @@
 // Paletas de Tiny CDMX. Fuente de verdad: web/DESIGN.md.
 // Las tareas de escena leen estas constantes; no hardcodear colores en otro lado.
 
+import type { BuildingKind } from '../contracts';
+
+export const WALL_TONES = {
+  house:      ['#ffe4ba', '#f6ceae', '#f5e4cf', '#fcd7b4', '#ead0ac', '#f0d9ca'],
+  apartments: ['#efe4cf', '#f9debb', '#eed3bd', '#e9d9c2', '#f0dbc3', '#f8eada'],
+  commercial: ['#e5ded4', '#f1dac2', '#ddd4c8', '#f3e5d6', '#e3dbd6', '#f7e1cb'],
+  civic:      ['#ffdaa9', '#f3c4a3', '#ffe2c0', '#efcfac', '#f5e0be', '#f6d1ae'],
+  religious:  ['#ffe5b8', '#fad399', '#ffe6ca', '#f2cda5', '#fbd8a6', '#f9e7cc'],
+  industrial: ['#e3d9c9', '#dfdad4', '#d7d4cb', '#e3d7cd', '#e8d2b8', '#dcd3c3'],
+  other:      ['#e8dcc4', '#f2decc', '#e9d2b2', '#ecdacb', '#f4e1c0', '#eedec4'],
+} satisfies Record<BuildingKind, string[]>;
+export const ROOF_TONES = ['#c4623f', '#ce984b', '#99958c', '#879279'];
+
+export const LANDMARK_TONES = {
+  stone: '#dfd3be', volcanic: '#7a463b', concrete: '#c8c0b4', glass: '#5f788a',
+  copper: '#5e857a', bronze: '#b89352', marble: '#eee8db', metal: '#b6b9ba',
+  ochre: '#c48b3b', gold: '#c9a24b', forest: '#687454',
+};
+
 export interface Palette {
   /** Fondo alrededor de la isla: siempre negro puro para que flote en la pared. */
   background: string
@@ -28,9 +47,9 @@ export interface Palette {
 export const ATARDECER: Palette = {
   background: '#000000', // design-lint: ok
   building: { base: '#e8dcc4', civic: '#d9a98a', tall: '#b9b3a6', roof: '#c4623f' }, // design-lint: ok
-  ground: '#cfc6b4', // design-lint: ok
-  park: '#8a9a6b', // design-lint: ok
-  road: '#9b968c', // design-lint: ok
+  ground: '#b9ad95', // design-lint: ok
+  park: '#7d9a55', // design-lint: ok
+  road: '#8c867a', // design-lint: ok
   water: '#7f9aa3', // design-lint: ok
   tree: '#6f8a55', // design-lint: ok
   sun: '#ffb877', // design-lint: ok

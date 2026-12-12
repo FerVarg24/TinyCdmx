@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { PerspectiveCamera, Vector3 } from 'three';
+import { Box3, PerspectiveCamera, Vector3 } from 'three';
+import { buildLandmarkGroup } from '../scene/landmarks';
 import { createBus } from '../core/events';
 import { LANDMARKS } from '../data/landmarks';
 import type { AppEvent } from '../contracts';
-import { ISLAND_RADIUS, SLAB_DEPTH } from '../scene/city';
-import { FAR_DIST, NEAR_DIST, createRig } from './rig';
+import { ISLAND_CENTER, ISLAND_RADIUS, SLAB_DEPTH } from '../scene/city';
+import { FAR_DIST, NEAR_DIST, createRig, landmarkPosition } from './rig';
 
 function setup() {
   const bus = createBus();
@@ -86,8 +87,18 @@ function worstNdc(camera: PerspectiveCamera): number {
   }
   return worst;
 }
-// 8 % de margen por lado = 0.16 en NDC (el ancho va de -1 a 1).
-const MAX_NDC = 1 - 0.16;
+const MAX_NDC = 1 - 2 * 0.05;
+
+function expectLandmarkView(camera: PerspectiveCamera, index: number, distance: number) {
+  expect(distance).toBeCloseTo(1400, 0);
+  const target = landmarkPosition(LANDMARKS[index]);
+  target.x -= ISLAND_CENTER.x;
+  target.z -= ISLAND_CENTER.z;
+  camera.updateMatrixWorld(true);
+  const ndc = target.project(camera);
+  expect(ndc.x).toBeCloseTo(0, 3);
+  expect(ndc.y).toBeCloseTo(0, 3);
+}
 
 /** Como `setup`, con la cámara real de main.ts (45°, 16:9). */
 function setupWide() {
@@ -101,6 +112,51 @@ function setupWide() {
 }
 
 describe('nav rig · isla completa', () => {
+  it('fits_each_scaled_landmark_during_rotation_including_the_tower_antenna', async () => {
+    const models = await buildLandmarkGroup(LANDMARKS, { loadAsync: async () => { throw Error('sin GLB'); } });
+    models.updateMatrixWorld(true);
+    const camera = new PerspectiveCamera(45, 16 / 9, 1, 100000);
+    const bus = createBus();
+    let yaw = 0;
+    const rig = createRig({
+      camera, bus, landmarks: LANDMARKS, idleTourSeconds: 10, islandYaw: () => yaw,
+      landmarkBounds: id => models.getObjectByName(`landmark:${id}`)?.userData.bounds,
+    });
+    for (const landmark of LANDMARKS) {
+      bus.emit({ type: 'hold-open' });
+      run(rig, 5);
+      const body = models.getObjectByName(`procedural:${landmark.id}`)!;
+      const bounds = new Box3().setFromObject(body);
+      const center = landmarkPosition(landmark);
+      const height = bounds.max.y - bounds.min.y;
+      expect(rig.distance).toBeGreaterThanOrEqual(260 - 0.01);
+      if (landmark.id === 'torre-latino') {
+        expect(rig.distance).toBeGreaterThan(380);
+        expect(rig.distance).toBeLessThan(421);
+      }
+      const axis = new Vector3(0, 1, 0);
+      for (let i = 0; i < 12; i++) {
+        yaw += Math.PI / 6;
+        rig.update(0.1);
+        camera.updateMatrixWorld(true);
+        const project = (p: Vector3) => p.sub(new Vector3(ISLAND_CENTER.x, 0, ISLAND_CENTER.z))
+          .applyAxisAngle(axis, yaw).project(camera);
+        const target = center.clone().setY(height * 0.45)
+          .sub(new Vector3(ISLAND_CENTER.x, 0, ISLAND_CENTER.z)).applyAxisAngle(axis, yaw);
+        const axisError = target.sub(camera.position).normalize().distanceTo(camera.getWorldDirection(new Vector3()));
+        expect(axisError, landmark.id).toBeLessThan(0.001);
+        for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y])
+          for (const z of [bounds.min.z, bounds.max.z]) {
+            const p = project(new Vector3(x, y, z));
+            expect(Math.max(Math.abs(p.x), Math.abs(p.y)), landmark.id).toBeLessThan(0.95);
+            // El primer 30 % de pantalla queda libre para la ficha.
+            expect(p.y, landmark.id).toBeLessThan(0.401);
+          }
+      }
+      bus.emit({ type: 'swipe', direction: 'right' });
+    }
+  });
+
   it('idle_camera_frames_whole_island_with_black_margin', () => {
     const { rig, camera } = setupWide();
     run(rig, 3);
@@ -111,28 +167,27 @@ describe('nav rig · isla completa', () => {
     expect(worst).toBeGreaterThan(0.6);
   });
 
-  it('tour_keeps_island_inside_frame', () => {
+  it('tour_centers_each_landmark', () => {
     const { rig, camera } = setupWide();
-    run(rig, 11);
+    run(rig, 14);
     expect(rig.state).toBe('tour');
-    for (let t = 0; t < 30; t += 0.5) {
-      run(rig, 0.5);
-      expect(worstNdc(camera)).toBeLessThanOrEqual(MAX_NDC);
+    for (let i = 0; i < 5; i++) {
+      expectLandmarkView(camera, rig.index, rig.distance);
+      run(rig, 6);
     }
     expect(rig.index).toBeGreaterThan(0);
   });
 
-  it('unfocus_returns_camera_to_island_view', () => {
+  it('unfocus_returns_camera_to_snapped_landmark', () => {
     const { bus, rig, camera, seen } = setupWide();
     run(rig, 3);
-    const islandDist = rig.distance;
     bus.emit({ type: 'hold-open' });
     run(rig, 4);
-    expect(rig.distance).toBeLessThan(NEAR_DIST + 5);
+    expect(rig.distance).toBeCloseTo(260, 0);
     bus.emit({ type: 'swipe', direction: 'right' });
     expect(seen[1]).toEqual({ type: 'unfocus' });
     run(rig, 8);
-    expect(Math.abs(rig.distance - islandDist)).toBeLessThan(islandDist * 0.02);
-    expect(worstNdc(camera)).toBeLessThanOrEqual(MAX_NDC);
+    expect(rig.state).toBe('snapped');
+    expectLandmarkView(camera, rig.index, rig.distance);
   });
 });

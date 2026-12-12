@@ -3,6 +3,7 @@ import { BoxGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Pers
 import type { AppContext, AppEvent, Landmark } from '../../contracts';
 import { createBus } from '../../core/events';
 import { LANDMARKS } from '../../data/landmarks';
+import { ISLAND_CENTER, ISLAND_RADIUS } from '../city';
 import { buildProcedural } from './procedural';
 import { CLAY_COLOR, buildLandmarkGroup, init, projectLonLat, type GlbLoader } from './index';
 
@@ -38,11 +39,17 @@ describe('hitos', () => {
       expect(g.position.z).toBeCloseTo(-y, 3);
       expect(g.position.y).toBe(0);
     }
-    // El Zócalo es el origen: la Catedral queda a menos de 250 m; el Ángel, a más de 3 km.
+    // La Catedral se conserva en su sitio y los dos hitos exteriores se separan al oeste.
     const cat = root.getObjectByName('landmark:zocalo-catedral') as Group;
     expect(Math.hypot(cat.position.x, cat.position.z)).toBeLessThan(250);
     const angel = root.getObjectByName('landmark:angel-independencia') as Group;
-    expect(Math.hypot(angel.position.x, angel.position.z)).toBeGreaterThan(3000);
+    const castle = root.getObjectByName('landmark:castillo-chapultepec') as Group;
+    expect(angel.position.x).toBeLessThan(ISLAND_CENTER.x - 1000);
+    expect(castle.position.x).toBeLessThan(angel.position.x);
+    expect(angel.position.distanceTo(castle.position)).toBeGreaterThan(200);
+    for (const { position } of [angel, castle]) {
+      expect(Math.hypot(position.x - ISLAND_CENTER.x, position.z - ISLAND_CENTER.z)).toBeLessThan(ISLAND_RADIUS - 150);
+    }
   });
 
   it('loads_glb_and_overrides_material_with_clay', async () => {

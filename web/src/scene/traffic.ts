@@ -1,7 +1,7 @@
 import { BufferAttribute, BufferGeometry, Points, PointsMaterial } from 'three';
 import type { AppContext, Point2, Road } from '../contracts';
 import { ATARDECER, type ThemeName } from '../theme/palette';
-import { insideIsland } from './city';
+import { clipSegment } from './city';
 
 export const TRAFFIC_ROADS = ['Reforma', 'Juárez'];
 const SPEED = 25; // m/s
@@ -15,15 +15,13 @@ export const TRAFFIC_SIZE = 3;
 /** Tramos continuos de la polilínea que quedan dentro de la isla. */
 export function clipLine(line: Point2[]): Point2[][] {
   const runs: Point2[][] = [];
-  let cur: Point2[] = [];
-  for (const p of line) {
-    if (insideIsland(p)) cur.push(p);
-    else {
-      if (cur.length >= 2) runs.push(cur);
-      cur = [];
-    }
+  for (let i = 1; i < line.length; i++) {
+    const part = clipSegment(line[i - 1], line[i]);
+    if (!part) continue;
+    const last = runs.at(-1);
+    if (last && last.at(-1) === part[0]) last.push(part[1]);
+    else runs.push(part);
   }
-  if (cur.length >= 2) runs.push(cur);
   return runs;
 }
 

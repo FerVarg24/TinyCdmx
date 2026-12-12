@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { Box3, Color, CylinderGeometry, Group, Mesh, MeshStandardMaterial, Object3D, SRGBColorSpace } from 'three';
+import { Box3, BufferGeometry, Color, RingGeometry, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Object3D, SRGBColorSpace } from 'three';
 import { LANDMARKS } from '../../data/landmarks';
-import { ATARDECER } from '../../theme/palette';
 import { buildLandmarkGroup, type GlbLoader } from './index';
 import { buildProcedural } from './procedural';
 
@@ -63,24 +62,40 @@ describe('hitos procedurales', () => {
     expect(count(utopia, 'orbe')).toBe(1);
   });
 
-  it('landmark_materials_use_clay_palette', () => {
-    const allowed = new Set(Object.values(ATARDECER.building).map((c) => new Color(c).getHexString()));
+  it('landmark_materials_use_muted_architectural_finishes', () => {
     for (const l of LANDMARKS) {
       const used = new Set<string>();
+      let maxSaturation = 0;
+      let lightest = 0;
       for (const m of meshesOf(buildProcedural(l.id))) {
         const mat = m.material as MeshStandardMaterial;
         expect(mat.isMeshStandardMaterial, `${l.id} ${m.name}`).toBe(true);
-        expect(allowed.has(mat.color.getHexString()), `${l.id} ${m.name} fuera de paleta`).toBe(true);
         expect(mat.roughness).toBeGreaterThanOrEqual(0.85);
         expect(mat.metalness).toBe(0);
         expect(m.name, `${l.id}: pieza sin nombre`).not.toBe('');
         const hsl = { h: 0, s: 0, l: 0 };
         mat.color.getHSL(hsl, SRGBColorSpace);
-        expect(hsl.s).toBeLessThanOrEqual(0.6); // nada de rojo saturado
+        maxSaturation = Math.max(maxSaturation, hsl.s);
+        lightest = Math.max(lightest, hsl.l);
         used.add(mat.color.getHexString());
       }
       expect(used.size, `${l.id} monocromo`).toBeGreaterThanOrEqual(2);
+      expect(maxSaturation, l.id).toBeLessThan(0.6);
+      expect(lightest, l.id).toBeGreaterThan(0.7);
     }
+    const finish = (id: string, part: string) =>
+      (buildProcedural(id).getObjectByName(part) as Mesh<BufferGeometry, MeshStandardMaterial>).material.color.getHexString();
+    expect(finish('monumento-revolucion', 'cupula')).toBe('5e857a');
+    expect(finish('bellas-artes', 'cupula')).toBe('c48b3b');
+    expect(finish('angel-independencia', 'victoria')).toBe('c9a24b');
+    for (let i = 1; i <= 3; i++) expect(finish('torre-latino', `prisma-${i}`)).toBe('5f788a');
+    expect(count(buildProcedural('torre-latino'), 'entrepisos')).toBe(1);
+    const templo = buildProcedural('templo-mayor');
+    expect(count(templo, 'nivel-')).toBe(5);
+    expect(count(templo, 'escalon-')).toBe(12);
+    const color = (name: string): Color => (templo.getObjectByName(name) as Mesh<BufferGeometry, MeshStandardMaterial>).material.color;
+    expect(color('templo-tlaloc').b).toBeGreaterThan(color('templo-tlaloc').r);
+    expect(color('templo-huitzilopochtli').r).toBeGreaterThan(color('templo-huitzilopochtli').b);
   });
 
   it('landmarks_stand_above_neighbor_buildings', () => {
@@ -97,13 +112,17 @@ describe('hitos procedurales', () => {
     for (const l of LANDMARKS) {
       const g = root.getObjectByName(`landmark:${l.id}`) as Group;
       const ring = g.getObjectByName(`ring:${l.id}`) as Mesh;
-      const geo = ring.geometry as CylinderGeometry;
-      const body = box(g.getObjectByName(`procedural:${l.id}`) as Group);
+      const geo = ring.geometry as RingGeometry;
+      const model = g.getObjectByName(`procedural:${l.id}`) as Group;
+      expect(model.scale.toArray()).toEqual([1.5, 1.5, 1.5]);
+      const body = box(model);
       const half = Math.max(-body.min.x, body.max.x, -body.min.z, body.max.z);
-      // El anillo rodea la base (si no, el cerro o el basamento lo tapan) y tiene altura legible.
-      expect(geo.parameters.radiusTop, `${l.id} radio`).toBeGreaterThanOrEqual(half + 6);
-      expect(geo.parameters.height, `${l.id} alto del anillo`).toBeGreaterThanOrEqual(3);
-      expect(ring.position.y).toBeGreaterThanOrEqual(geo.parameters.height / 2 - 0.01);
+      expect(geo).toBeInstanceOf(RingGeometry);
+      expect(geo.parameters.outerRadius).toBeCloseTo(Math.max(70, half + 10));
+      expect(ring.rotation.x).toBeCloseTo(-Math.PI / 2);
+      expect(ring.position.y).toBe(1);
+      expect((ring.material as MeshBasicMaterial).depthTest).toBe(false);
+      expect(ring.renderOrder).toBeGreaterThan(0);
     }
   });
 });

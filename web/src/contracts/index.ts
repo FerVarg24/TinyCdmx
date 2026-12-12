@@ -10,7 +10,16 @@ export interface Landmark {
   /** Texto de la ficha, ≤ 2 líneas. */
   blurb: string;
   glb?: string;
+  /** Época corta para la ficha (p. ej. "Mexica · 1325–1521"). */
+  era?: string;
+  /** Resumen de 1 línea. */
+  summary?: string;
+  /** 2–3 datos curiosos de 1 línea cada uno. */
+  facts?: string[];
 }
+
+/** Estado del gesto activo, para el HUD. */
+export type GestureMode = 'idle' | 'grab-rotate' | 'two-hand-zoom' | 'swipe' | 'auto-tour';
 
 export type BuildingKind = 'house' | 'apartments' | 'commercial' | 'civic' | 'religious' | 'industrial' | 'other';
 
@@ -39,6 +48,7 @@ export interface Road {
 export interface OsmData {
   buildings: Building[];
   parks: Park[];
+  water?: Park[];
   roads: Road[];
 }
 
@@ -52,7 +62,11 @@ export type AppEvent =
   | { type: 'theme-toggle' }
   | { type: 'mirror-toggle' }
   | { type: 'brightness'; delta: number }
-  | { type: 'demo-toggle' };
+  | { type: 'demo-toggle' }
+  /** Saltar directo a un hito por índice (dock, teclas 1–8). */
+  | { type: 'select-landmark'; index: number }
+  /** Estado del gesto activo y número de manos detectadas. */
+  | { type: 'gesture-state'; mode: GestureMode; hands: 0 | 1 | 2 };
 
 export type AppEventType = AppEvent['type'];
 

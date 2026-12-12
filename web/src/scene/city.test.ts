@@ -1,9 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Building, OsmData } from '../contracts';
-import { ATARDECER } from '../theme/palette';
+import type { AppContext, Building, OsmData } from '../contracts';
+import { ATARDECER, PALETTES } from '../theme/palette';
+import { applyTheme } from './theme';
+import { LANDMARKS } from '../data/landmarks';
+import { projectLonLat } from './landmarks';
 import fixture from '../fixtures/osm-mini.json';
-import { ISLAND_CENTER, ISLAND_RADIUS, ISLAND_NAME, adoptIntoIsland, buildCityGeometry, buildIsland, loadCityData } from './city';
-import { BufferGeometry, Group, Mesh, MeshBasicMaterial, Points, PointsMaterial, Scene } from 'three';
+import { ISLAND_CENTER, ISLAND_RADIUS, ISLAND_NAME, adoptIntoIsland, buildCityGeometry, buildIsland, clipToIsland, loadCityData } from './city';
+import { InstancedMesh, Matrix4, ShaderLib } from 'three';
+import { BufferGeometry, Color, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, Points, PointsMaterial, Scene } from 'three';
 
 const square = (x: number, y: number, s = 10): Building['polygon'] => [
   [x, y],
@@ -15,6 +19,57 @@ const square = (x: number, y: number, s = 10): Building['polygon'] => [
 const data = (buildings: Building[]): OsmData => ({ buildings, parks: [], roads: [] });
 
 describe('city geometry', () => {
+  it('places_a_single_clipped_repeatable_rooftop_batch_on_about_one_third_of_roofs', () => {
+    const osm = data(Array.from({ length: 400 }, (_, i) => ({
+      polygon: square(-1500 + (i % 20) * 15, -950 + Math.floor(i / 20) * 15), kind: 'house', height: 12,
+    })));
+    const island = buildIsland(osm);
+    const props = island.getObjectByName('rooftop-props') as InstancedMesh;
+    expect(props).toBeInstanceOf(InstancedMesh);
+    expect(island.getObjectsByProperty('name', 'rooftop-props')).toHaveLength(1);
+    expect(props.count).toBeGreaterThan(110);
+    expect(props.count).toBeLessThan(170);
+    expect((props.material as MeshStandardMaterial).userData.islandClip).toBe(true);
+    const other = buildIsland(osm).getObjectByName('rooftop-props') as InstancedMesh;
+    expect(props.instanceMatrix.array).toEqual(other.instanceMatrix.array);
+    const matrix = new Matrix4();
+    for (let i = 0; i < props.count; i++) {
+      props.getMatrixAt(i, matrix);
+      expect(matrix.elements[13]).toBeCloseTo(12 * 2.2);
+    }
+  });
+
+  it('keeps_wall_detail_and_neon_emission_when_clipped_without_extra_triangles', () => {
+    const scene = new Scene();
+    const osm = data([{ polygon: square(0, 0), kind: 'house', height: 12 }]);
+    scene.add(buildIsland(osm));
+    const mesh = scene.getObjectByName('buildings') as Mesh<BufferGeometry, MeshStandardMaterial>;
+    const facade = mesh.geometry.getAttribute('facade');
+    expect(facade?.count).toBe(30);
+    expect(facade.getX(0)).toBeCloseTo(12 * 2.2);
+    expect(facade.getY(0)).toBe(facade.getY(23));
+    clipToIsland(mesh.material);
+    for (const theme of ['atardecer', 'neon', 'atardecer'] as const) {
+      applyTheme(theme, { scene, data: osm } as AppContext);
+      const shader = { ...ShaderLib.standard };
+      mesh.material.onBeforeCompile(shader as never, undefined as never);
+      expect(shader.vertexShader).toContain('vWorldPos');
+      expect(shader.fragmentShader).toContain('abs(vWorldNormal.y) < 0.5');
+      expect(shader.fragmentShader).toContain('totalEmissiveRadiance *=');
+      expect(shader.fragmentShader).toContain('vIslandDist');
+    }
+  });
+
+  it('clears_building_centroids_within_90m_of_a_landmark', () => {
+    const [x, y] = projectLonLat(LANDMARKS[0].lon, LANDMARKS[0].lat);
+    const geo = buildCityGeometry(data([
+      { polygon: square(x + 84, y - 5), kind: 'house' },
+      { polygon: square(x + 86, y - 5), kind: 'house' },
+    ]));
+    expect(geo.getAttribute('position').count).toBe(30);
+    expect(geo.boundingBox!.min.x).toBeCloseTo(x + 86, 3);
+  });
+
   it('merges_all_buildings_into_one_geometry', () => {
     const geo = buildCityGeometry(
       data([
@@ -30,47 +85,40 @@ describe('city geometry', () => {
     expect(geo.getAttribute('normal').count).toBe(pos.count);
   });
 
-  it('assigns_warm_palette_vertex_colors', () => {
-    const geo = buildCityGeometry(
-      data([
-        { polygon: square(0, 0), height: 10, kind: 'house' },
-        { polygon: square(50, 0), height: 120, kind: 'commercial' },
-      ]),
-    );
-    const col = geo.getAttribute('color');
-    const allowed = [
-      ATARDECER.building.base,
-      ATARDECER.building.civic,
-      ATARDECER.building.tall,
-      ATARDECER.building.roof,
-    ].map((hex) => {
-      const n = parseInt(hex.slice(1), 16);
-      return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
-    });
-    for (let i = 0; i < col.count; i++) {
-      const c = [col.getX(i), col.getY(i), col.getZ(i)];
-      // Tolerancia por la variación sutil por edificio y la conversión sRGB→lineal.
-      const near = allowed.some((a) => a.every((v, k) => Math.abs(srgb(v) - Math.abs(c[k])) < 0.2 || Math.abs(v - c[k]) < 0.2));
-      expect(near).toBe(true);
-      // Cálidos: rojo >= azul.
-      expect(c[0]).toBeGreaterThanOrEqual(c[2] - 1e-6);
+  it('shades_wall_bases_and_gives_every_kind_a_distinct_roof', () => {
+    const kinds: Building['kind'][] = ['house', 'apartments', 'commercial', 'civic', 'religious', 'industrial', 'other'];
+    for (const kind of kinds) {
+      const geo = buildCityGeometry(data([{ polygon: square(0, 0), height: 15, kind }]));
+      const col = geo.getAttribute('color');
+      const base = new Color().fromBufferAttribute(col, 0);
+      const top = new Color().fromBufferAttribute(col, 2);
+      const roof = new Color().fromBufferAttribute(col, 24);
+      for (const ch of ['r', 'g', 'b'] as const) expect(base[ch]).toBeCloseTo(top[ch] * 0.78, 5);
+      expect(top.r).toBeGreaterThanOrEqual(top.b);
+      expect(top.r + top.g + top.b).toBeGreaterThan(roof.r + roof.g + roof.b);
     }
   });
 
-  it('extrudes_buildings_to_contract_height', () => {
+  it('exaggerates_height_and_varies_only_unleveled_defaults_deterministically', () => {
     const geo = buildCityGeometry(
       data([
         { polygon: square(0, 0), height: 37, kind: 'commercial' },
         { polygon: square(50, 0), levels: 4, kind: 'apartments' },
+        { polygon: square(100, 0), height: 22, levels: 7, kind: 'apartments' },
       ]),
     );
     const pos = geo.getAttribute('position');
     const ys = Array.from({ length: pos.count }, (_, i) => pos.getY(i));
     expect(Math.min(...ys)).toBeCloseTo(0, 5);
-    expect(ys.some((y) => Math.abs(y - 37) < 1e-4)).toBe(true);
-    // levels → 3 m por piso.
-    expect(ys.some((y) => Math.abs(y - 12) < 1e-4)).toBe(true);
-    expect(Math.max(...ys)).toBeCloseTo(37, 4);
+    for (const h of [37, 12, 22]) expect(ys.some(y => Math.abs(y - h * 2.2) < 1e-4)).toBe(true);
+    expect(Math.max(...ys)).toBeCloseTo(37 * 2.2, 4);
+    const height = (x: number) => buildCityGeometry(data([
+      { polygon: square(x, 0), height: 22, kind: 'apartments' },
+    ])).boundingBox!.max.y;
+    expect(height(0)).toBe(height(0));
+    expect(height(0)).not.toBe(height(50));
+    expect(height(0)).toBeGreaterThanOrEqual(Math.fround(22 * 2.2 * 0.65));
+    expect(height(0)).toBeLessThanOrEqual(Math.fround(22 * 2.2 * 2.15));
   });
 
   it('falls_back_to_fixture_when_osm_json_missing', async () => {
@@ -91,6 +139,98 @@ describe('city geometry', () => {
 });
 
 describe('city island', () => {
+  it('keeps_all_landmarks_inside_the_compact_disk_with_room_for_their_models', () => {
+    expect(ISLAND_RADIUS).toBeLessThanOrEqual(1600);
+    for (const l of LANDMARKS) {
+      const [x, y] = projectLonLat(l.lon, l.lat);
+      expect(Math.hypot(x - ISLAND_CENTER.x, -y - ISLAND_CENTER.z), l.id).toBeLessThan(ISLAND_RADIUS - 100);
+    }
+  });
+
+  it('keeps_the_projection_background_pure_black_in_both_palettes', () => {
+    expect(ATARDECER.background).toBe('#000000');
+    expect(PALETTES.neon.background).toBe('#000000');
+  });
+
+  it('reuses_cyan_building_edges_only_in_neon', () => {
+    const scene = new Scene();
+    const osm = data([{ polygon: square(0, 0), kind: 'commercial' }]);
+    scene.add(buildIsland(osm));
+    const ctx = { scene, data: osm } as AppContext;
+    const buildings = scene.getObjectByName('buildings') as Mesh<BufferGeometry, MeshStandardMaterial>;
+    applyTheme('neon', ctx);
+    expect(buildings.material.color.getHexString()).toBe('7aa8d0');
+    const edges = buildings.getObjectByName('building-edges') as LineSegments<EdgesGeometry, LineBasicMaterial>;
+    expect(edges).toBeInstanceOf(LineSegments);
+    expect(edges.geometry).toBeInstanceOf(EdgesGeometry);
+    expect(edges.geometry.parameters.thresholdAngle).toBe(30);
+    expect(edges.material.color).toEqual(new Color(PALETTES.neon.building.roof));
+    expect(edges.visible).toBe(true);
+    applyTheme('atardecer', ctx);
+    expect(edges.visible).toBe(false);
+    applyTheme('neon', ctx);
+    expect(buildings.getObjectByName('building-edges') === edges).toBe(true);
+    expect(edges.visible).toBe(true);
+  });
+
+  it('clips_neon_avenues_and_recolors_the_edge', () => {
+    const scene = new Scene();
+    const osm = data([]);
+    osm.roads.push({ highway: 'primary', polyline: [[0, 0], [900, 0]] });
+    const island = buildIsland(osm);
+    // Escena antigua sin capa de calles.
+    island.getObjectByName('roads')?.removeFromParent();
+    scene.add(island);
+    applyTheme('neon', { scene, data: osm } as AppContext);
+    const av = scene.getObjectByName('avenues') as Mesh;
+    const shader = { vertexShader: '#include <project_vertex>', fragmentShader: 'void main() {' };
+    (av.material as MeshStandardMaterial).onBeforeCompile(shader as never, undefined as never);
+    expect(shader.fragmentShader).toContain(`if (vIslandDist > ${ISLAND_RADIUS.toFixed(1)}) discard;`);
+    const edge = scene.getObjectByName('island-edge') as Mesh;
+    expect((edge.material as MeshStandardMaterial).color).toEqual(new Color(PALETTES.neon.ground).multiplyScalar(0.78));
+  });
+
+  it('clips_three_ground_layers_and_reuses_roads_for_neon', () => {
+    const scene = new Scene();
+    const osm: OsmData = {
+      buildings: [], parks: [{ polygon: square(-200, 100) }], water: [{ polygon: square(-50, 50) }],
+      roads: [
+        { highway: 'primary', polyline: [[-6000, -ISLAND_CENTER.z], [1000, -ISLAND_CENTER.z]] },
+        { highway: 'path', polyline: [[-20, 0], [30, 0]] },
+        { highway: 'service', polyline: [[800, 0], [950, 0]] },
+      ],
+    };
+    const island = buildIsland(osm);
+    scene.add(island);
+    const ctx = { scene, data: osm } as AppContext;
+    for (const name of ['parks', 'water', 'roads']) {
+      const layer = island.getObjectByName(name) as Mesh;
+      expect(layer?.parent === island.children[0]).toBe(true);
+      const mat = layer.material as MeshStandardMaterial;
+      expect(mat.roughness).toBe(1);
+      expect(mat.polygonOffset).toBe(true);
+      const shader = { vertexShader: '#include <project_vertex>', fragmentShader: 'void main() {' };
+      mat.onBeforeCompile(shader as never, undefined as never);
+      expect(shader.fragmentShader).toContain(`if (vIslandDist > ${ISLAND_RADIUS.toFixed(1)}) discard;`);
+      const pos = layer.geometry.getAttribute('position');
+      expect(pos.count).toBe(4);
+      expect(pos.getY(0)).toBeCloseTo(name === 'roads' ? 0.3 : 0.15);
+    }
+    const roads = island.getObjectByName('roads') as Mesh<BufferGeometry, MeshStandardMaterial>;
+    roads.geometry.computeBoundingBox();
+    expect(roads.geometry.boundingBox!.min.x).toBe(ISLAND_CENTER.x - ISLAND_RADIUS);
+    expect(roads.geometry.boundingBox!.max.x).toBe(ISLAND_CENTER.x + ISLAND_RADIUS);
+    expect(roads.geometry.boundingBox!.max.z).toBe(ISLAND_CENTER.z + 10);
+    applyTheme('neon', ctx);
+    expect(island.getObjectByName('avenues')).toBeUndefined();
+    expect(roads.material.color.getHex()).toBe(0);
+    expect(roads.material.emissive).toEqual(new Color(PALETTES.neon.road));
+    expect(roads.material.emissiveIntensity).toBe(1.5);
+    applyTheme('atardecer', ctx);
+    expect(roads.material.emissiveIntensity).toBe(0);
+    expect(roads.material.color).toEqual(new Color(ATARDECER.road));
+  });
+
   it('buildings_outside_island_are_clipped', () => {
     const cx = ISLAND_CENTER.x;
     const cy = -ISLAND_CENTER.z; // contrato: y norte
@@ -164,12 +304,9 @@ describe('world content follows the island', () => {
     adoptIntoIsland(scene);
     const shader = { vertexShader: '#include <project_vertex>\n', fragmentShader: 'void main() {\n', uniforms: {} as Record<string, unknown> };
     (traffic.material as PointsMaterial).onBeforeCompile!(shader as never, undefined as never);
-    expect(shader.vertexShader).toContain('vIslandDist');
+    expect(shader.vertexShader).toContain('vIslandOffset');
+    expect(shader.fragmentShader).toContain('vIslandDist = length(vIslandOffset)');
     expect(shader.fragmentShader).toContain('discard');
     expect(JSON.stringify(shader)).toContain(String(ISLAND_RADIUS));
   });
 });
-
-function srgb(v: number): number {
-  return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
-}
