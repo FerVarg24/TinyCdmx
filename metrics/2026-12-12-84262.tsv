@@ -1,5 +1,5 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-#sum		fail	45
+#sum		fail	46
 #sum	start	fail	1
 #sum	clock	ok	1
 #sum	register-reviewer	ok	1
@@ -8,9 +8,9 @@
 #sum	plan	fail	2
 #sum	plan	ok	3
 #sum	next	ok	60
-#sum	hook-next	ok	218
-#sum	hook-inbox	ok	322
-#sum	hook-away	ok	232
+#sum	hook-next	ok	226
+#sum	hook-inbox	ok	329
+#sum	hook-away	ok	245
 #sum	start	ok	2
 #sum	status	ok	50
 #sum	next	fail	2
@@ -41,34 +41,6 @@
 #sum	review	fail	9
 #sum	red	fail	4
 #sum	done	fail	2
-1797064580	hook-inbox	-	0	-	2000	fer-4	claude-code
-1797064582	hook-away	-	0	-	3000	fer-1	claude-code
-1797064600	hook-next	-	0	-	0	fer-3	claude-code
-1797064601	hook-inbox	-	0	-	1000	fer-3	claude-code
-1797064606	hook-next	-	0	-	1000	fer-1	claude-code
-1797064606	hook-away	-	0	-	3000	fer-3	claude-code
-1797064611	hook-away	-	0	-	7000	fer-4	claude-code
-1797064615	hook-away	-	0	-	5000	fer-1	claude-code
-1797064630	hook-next	-	0	-	0	fer-3	claude-code
-1797064631	hook-inbox	-	0	-	1000	fer-3	claude-code
-1797064633	hook-away	-	0	-	3000	fer-3	claude-code
-1797064634	hook-next	-	0	-	2000	fer-4	claude-code
-1797064635	hook-away	-	0	-	3000	fer-4	claude-code
-1797064637	hook-inbox	-	0	-	1000	fer-4	claude-code
-1797064639	hook-away	-	0	-	2000	fer-1	claude-code
-1797064659	hook-next	-	0	-	1000	fer-3	claude-code
-1797064660	hook-away	-	0	-	3000	fer-3	claude-code
-1797064661	hook-inbox	-	0	-	3000	fer-3	claude-code
-1797064663	hook-away	-	0	-	3000	fer-1	claude-code
-1797064667	hook-away	-	0	-	10000	fer-4	claude-code
-1797064684	hook-next	-	0	-	1000	fer-3	claude-code
-1797064684	hook-inbox	-	0	-	1000	fer-3	claude-code
-1797064684	hook-away	-	0	-	3000	fer-3	claude-code
-1797064687	hook-next	-	0	-	1000	fer-1	claude-code
-1797064688	hook-away	-	0	-	2000	fer-1	claude-code
-1797064688	hook-inbox	-	0	-	2000	fer-1	claude-code
-1797064691	hook-away	-	0	-	2000	fer-4	claude-code
-1797064708	hook-next	-	0	-	0	fer-3	claude-code
 1797064709	hook-inbox	-	0	-	1000	fer-3	claude-code
 1797064708	hook-away	-	0	-	3000	fer-3	claude-code
 1797064711	hook-next	-	0	-	0	fer-1	claude-code
@@ -5041,3 +5013,31 @@
 1797090005	hook-away	-	0	-	3000	fer-4	claude-code
 1797090011	hook-next	-	0	-	0	fer-3	claude-code
 1797090012	hook-inbox	-	0	-	1000	fer-3	claude-code
+1797090018	hook-next	-	0	-	2000	fer-1	claude-code
+1797090021	hook-inbox	-	0	-	2000	fer-1	claude-code
+1797090023	hook-away	-	0	-	8000	fer-1	claude-code
+1797090029	hook-next	-	0	-	1000	fer-4	claude-code
+1797090028	hook-away	-	0	-	20000	fer-3	claude-code
+1797090030	hook-inbox	-	0	-	3000	fer-4	claude-code
+1797090030	hook-away	-	0	-	5000	fer-4	claude-code
+1797090047	hook-next	-	0	-	0	fer-1	claude-code
+1797090048	hook-inbox	-	0	-	2000	fer-1	claude-code
+1797090047	hook-away	-	0	-	4000	fer-1	claude-code
+1797090052	hook-next	-	0	-	1000	fer-3	claude-code
+1797090053	hook-inbox	-	0	-	2000	fer-3	claude-code
+1797090053	hook-away	-	0	-	3000	fer-3	claude-code
+1797090056	hook-next	-	0	-	2000	fer-4	claude-code
+1797090056	hook-away	-	0	-	4000	fer-4	claude-code
+1797090058	hook-inbox	-	0	-	3000	fer-4	claude-code
+1797090072	hook-next	-	0	-	0	fer-1	claude-code
+1797090073	hook-inbox	-	0	-	1000	fer-1	claude-code
+1797090072	hook-away	-	0	-	4000	fer-1	claude-code
+1797090077	hook-next	-	0	-	0	fer-3	claude-code
+1797090078	hook-inbox	-	0	-	2000	fer-3	claude-code
+1797090078	hook-away	-	0	-	3000	fer-3	claude-code
+1797090081	hook-next	-	0	-	2000	fer-4	claude-code
+1797090081	hook-away	-	0	-	3000	fer-4	claude-code
+1797090084	hook-inbox	-	0	-	2000	fer-4	claude-code
+1797090097	hook-next	-	0	-	0	fer-1	claude-code
+1797090097	hook-inbox	-	0	-	2000	fer-1	claude-code
+1797090097	hook-away	-	0	-	4000	fer-1	claude-code
