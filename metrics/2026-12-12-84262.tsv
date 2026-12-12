@@ -1,5 +1,5 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-#sum		fail	64
+#sum		fail	65
 #sum	start	fail	1
 #sum	clock	ok	1
 #sum	register-reviewer	ok	1
@@ -8,9 +8,9 @@
 #sum	plan	fail	2
 #sum	plan	ok	3
 #sum	next	ok	60
-#sum	hook-next	ok	436
-#sum	hook-inbox	ok	535
-#sum	hook-away	ok	471
+#sum	hook-next	ok	453
+#sum	hook-inbox	ok	552
+#sum	hook-away	ok	487
 #sum	start	ok	2
 #sum	status	ok	50
 #sum	next	fail	2
@@ -41,56 +41,6 @@
 #sum	review	fail	9
 #sum	red	fail	4
 #sum	done	fail	2
-1797066529	hook-next	-	0	-	0	fer-4	claude-code
-1797066530	hook-inbox	-	0	-	1000	fer-4	claude-code
-1797066530	hook-away	-	0	-	3000	fer-4	claude-code
-1797066544	hook-next	-	0	-	0	fer-1	claude-code
-1797066545	hook-inbox	-	0	-	1000	fer-1	claude-code
-1797066544	hook-away	-	0	-	3000	fer-1	claude-code
-1797066548	hook-next	-	0	-	0	fer-3	claude-code
-1797066549	hook-inbox	-	0	-	1000	fer-3	claude-code
-1797066549	hook-away	-	0	-	2000	fer-3	claude-code
-1797066554	hook-next	-	0	-	0	fer-4	claude-code
-1797066554	hook-inbox	-	0	-	1000	fer-4	claude-code
-1797066554	hook-away	-	0	-	3000	fer-4	claude-code
-1797066568	hook-next	-	0	-	0	fer-1	claude-code
-1797066568	hook-inbox	-	0	-	2000	fer-1	claude-code
-1797066568	hook-away	-	0	-	3000	fer-1	claude-code
-1797066572	hook-next	-	0	-	1000	fer-3	claude-code
-1797066573	hook-inbox	-	0	-	1000	fer-3	claude-code
-1797066573	hook-away	-	0	-	2000	fer-3	claude-code
-1797066578	hook-next	-	0	-	1000	fer-4	claude-code
-1797066578	hook-inbox	-	0	-	1000	fer-4	claude-code
-1797066578	hook-away	-	0	-	2000	fer-4	claude-code
-1797066592	hook-next	-	0	-	0	fer-1	claude-code
-1797066592	hook-inbox	-	0	-	2000	fer-1	claude-code
-1797066592	hook-away	-	0	-	3000	fer-1	claude-code
-1797066596	hook-next	-	0	-	0	fer-3	claude-code
-1797066597	hook-inbox	-	0	-	1000	fer-3	claude-code
-1797066597	hook-away	-	0	-	2000	fer-3	claude-code
-1797066601	hook-next	-	0	-	0	fer-4	claude-code
-1797066602	hook-inbox	-	0	-	1000	fer-4	claude-code
-1797066602	hook-away	-	0	-	2000	fer-4	claude-code
-1797066616	hook-next	-	0	-	1000	fer-1	claude-code
-1797066616	hook-inbox	-	0	-	1000	fer-1	claude-code
-1797066616	hook-away	-	0	-	2000	fer-1	claude-code
-1797066620	hook-next	-	0	-	0	fer-3	claude-code
-1797066621	hook-inbox	-	0	-	1000	fer-3	claude-code
-1797066621	hook-away	-	0	-	3000	fer-3	claude-code
-1797066625	hook-next	-	0	-	0	fer-4	claude-code
-1797066626	hook-inbox	-	0	-	1000	fer-4	claude-code
-1797066626	hook-away	-	0	-	3000	fer-4	claude-code
-1797066639	hook-next	-	0	-	0	fer-1	claude-code
-1797066640	hook-inbox	-	0	-	1000	fer-1	claude-code
-1797066640	hook-away	-	0	-	2000	fer-1	claude-code
-1797066644	hook-next	-	0	-	1000	fer-3	claude-code
-1797066645	hook-inbox	-	0	-	1000	fer-3	claude-code
-1797066645	hook-away	-	0	-	2000	fer-3	claude-code
-1797066649	hook-next	-	0	-	0	fer-4	claude-code
-1797066649	hook-inbox	-	0	-	2000	fer-4	claude-code
-1797066649	hook-away	-	0	-	3000	fer-4	claude-code
-1797066663	hook-next	-	0	-	0	fer-1	claude-code
-1797066664	hook-inbox	-	0	-	1000	fer-1	claude-code
 1797066664	hook-away	-	0	-	3000	fer-1	claude-code
 1797066668	hook-next	-	0	-	0	fer-3	claude-code
 1797066669	hook-inbox	-	0	-	1000	fer-3	claude-code
@@ -5041,3 +4991,53 @@
 1797101596	inbox	-	0	-	4000	fer-4	claude-code
 1797101600	status	TCX-026	0	-	1000	fer-4	claude-code
 1797101602	wait	-	0	-	55000	fer-3	other
+1797101604	hook-next	-	0	-	0	fer-3	claude-code
+1797101603	hook-pr-sync	TCX-026	0	-	2000	fer-4	claude-code
+1797101605	hook-status	-	0	-	1000	fer-4	claude-code
+1797101603	hook-inbox	-	0	-	3000	fer-4	claude-code
+1797101603	hook-heartbeat	TCX-026	0	-	4000	fer-4	claude-code
+1797101605	hook-inbox	-	0	-	2000	fer-3	claude-code
+1797101607	hook-status	-	0	-	0	fer-4	claude-code
+1797101708
+1797101609	status	TCX-026	1	-	0	fer-4	claude-code
+1797101611	hook-next	-	0	-	0	fer-1	claude-code
+1797101613	next	-	0	-	0	fer-1	claude-code
+1797101708
+1797101612	status	TCX-025	1	-	1000	fer-4	claude-code
+1797101611	hook-inbox	-	0	-	3000	fer-1	claude-code
+1797101708
+1797101613	next	-	1	-	1000	fer-4	claude-code
+1797101615	hook-away	-	0	-	3000	fer-1	claude-code
+1797101616	hook-pr-sync	TCX-025	0	-	2000	fer-3	claude-code
+1797101618	hook-status	-	0	-	1000	fer-3	claude-code
+1797101616	hook-inbox	-	0	-	3000	fer-3	claude-code
+1797101618	status	TCX-026	0	-	1000	fer-4	claude-code
+1797101708	red	TCX-026	1	-	1000	fer-4	claude-code
+1797101613	hook-inbox	-	0	-	10000	fer-1	claude-code
+1797101623	status	TCX-026	0	-	1000	fer-4	claude-code
+1797101708	red	TCX-026	2	-	1000	fer-4	claude-code
+1797101625	hook-inbox	-	0	-	1000	fer-4	claude-code
+1797101708	red	TCX-026	0	-	0	fer-4	claude-code
+1797101637	hook-inbox	-	0	-	2000	fer-3	claude-code
+1797101650	msg	-	0	-	4000	fer-4	claude-code
+1797101654	done	TCX-026	0	-	8000	fer-4	claude-code
+1797101663	hook-inbox	-	0	-	6000	fer-4	claude-code
+1797101660	done	TCX-025	0	-	9000	fer-3	claude-code
+1797101668	wait	-	0	-	52000	fer-1	other
+1797101669	hook-away	-	0	-	4000	fer-4	claude-code
+1797101670	hook-next	-	0	-	8000	fer-1	claude-code
+1797101679	hook-inbox	-	0	-	2000	fer-1	claude-code
+1797101672	next	-	0	-	11000	fer-1	claude-code
+1797101680	inbox	-	0	-	15000	fer-3	claude-code
+1797101684	hook-next	-	0	-	1000	fer-4	claude-code
+1797101685	hook-inbox	-	0	-	2000	fer-4	claude-code
+1797101686	hook-inbox	-	0	-	2000	fer-3	claude-code
+1797101685	hook-inbox	-	0	-	4000	fer-3	claude-code
+1797101685	review	TCX-025	0	-	6000	fer-1	claude-code
+1797101695	status	TCX-025	0	-	1000	fer-1	claude-code
+1797101693	hook-away	-	0	-	9000	fer-3	claude-code
+1797101695	hook-inbox	-	0	-	3000	fer-1	claude-code
+1797101694	review	TCX-025	3	review-locked	12000	fer-4	claude-code
+1797101701	status	TCX-025	0	-	2000	fer-1	claude-code
+1797101701	msg	-	0	-	4000	fer-1	claude-code
+1797101701	next	-	0	-	4000	fer-4	claude-code
