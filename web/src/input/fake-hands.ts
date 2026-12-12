@@ -2,7 +2,7 @@ import type { HandFrame, HandSource } from './hands';
 
 /** Fuente de manos para tests: el test empuja los frames a mano. */
 export class FakeHands implements HandSource {
-  private listener: ((frame: HandFrame, t: number) => void) | null = null;
+  private listener: ((frame: HandFrame, t: number, second?: HandFrame) => void) | null = null;
   started = false;
 
   async start(): Promise<void> {
@@ -13,12 +13,12 @@ export class FakeHands implements HandSource {
     this.started = false;
   }
 
-  onFrame(cb: (frame: HandFrame, t: number) => void): void {
+  onFrame(cb: (frame: HandFrame, t: number, second?: HandFrame) => void): void {
     this.listener = cb;
   }
 
-  push(frame: HandFrame, t: number): void {
-    this.listener?.(frame, t);
+  push(frame: HandFrame, t: number, second: HandFrame = null): void {
+    this.listener?.(frame, t, second);
   }
 }
 

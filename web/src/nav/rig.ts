@@ -1,5 +1,7 @@
 import { type Box3, PerspectiveCamera, Vector3 } from 'three';
+import type { Object3D } from 'three';
 import type { EventBus, Landmark } from '../contracts';
+import { type NavControl, setNavControl } from './control';
 import { ISLAND_CENTER, ISLAND_RADIUS, SLAB_DEPTH, projectLonLat } from '../scene/city';
 
 export type NavState = 'idle' | 'tour' | 'snapped' | 'focused';
@@ -12,9 +14,17 @@ export interface RigOptions {
   /** Giro actual de la isla (rad); los hitos giran con ella. */
   islandYaw?: () => number;
   landmarkBounds?: (id: string) => Box3 | undefined;
+  /** Isla que gira con el puño. */
+  island?: () => Object3D | undefined;
 }
 
-export interface Rig {
+export interface Rig extends NavControl {
+  /** Inclinación extra de la cámara (rad), siempre dentro de TILT_RANGE. */
+  readonly tilt: number;
+  /** Desplazamiento de la vista respecto al centro (m). */
+  readonly panOffset: Vector3;
+  /** Zoom del usuario: 0 vista de isla, 1 close-up. */
+  readonly zoomLevel: number;
   readonly state: NavState;
   readonly index: number;
   /** Distancia actual cámara-hito (m). */
@@ -27,6 +37,13 @@ export const FAR_DIST = 1400;
 export const NEAR_DIST = 260;
 const TOUR_DWELL = 6;
 const SMOOTH = 3.2;
+/** Inclinación extra de cámara permitida (rad): sin ir bajo el suelo ni a cenital. */
+export const TILT_RANGE = { min: -0.2, max: 0.45 };
+const SPIN_DECAY = 3;
+const MAX_SPIN = 4;
+const FOCUS_ZOOM = 0.7;
+const UNFOCUS_ZOOM = 0.5;
+const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** lon/lat → posición de escena (x este, z sur), y = 0. */
 export function landmarkPosition(l: Landmark): Vector3 {
@@ -121,6 +138,33 @@ export function createRig(opts: RigOptions): Rig {
   const Y = new Vector3(0, 1, 0);
   const worldLook = new Vector3();
   let scale = 1, shift = 0, orbit = 0;
+  let tilt = 0, tiltView = 0, zoomT = 0, spinVel = 0;
+  let userZoom = false, grabbing = false, gestureFocus = false;
+  const panOffset = new Vector3();
+  const panView = new Vector3();
+  const tilted = Math.atan2(PITCH.up, PITCH.back);
+  const pitchNorm = Math.hypot(PITCH.up, PITCH.back);
+
+  const clearUser = (): void => {
+    userZoom = false;
+    zoomT = 0;
+    panOffset.set(0, 0, 0);
+  };
+  const engage = (): void => {
+    idleFor = 0;
+    userZoom = true;
+    if (state === 'tour' || state === 'idle') state = 'snapped';
+  };
+  const nearest = (): number => {
+    const yaw = opts.islandYaw?.() ?? 0;
+    const c = panOffset.clone().applyAxisAngle(Y, -yaw);
+    let best = index, bestD = Infinity;
+    targets.forEach((t, i) => {
+      const d = Math.hypot(t.x - c.x, t.z - c.z);
+      if (d < bestD) { bestD = d; best = i; }
+    });
+    return best;
+  };
 
   const goTo = (i: number): void => {
     const n = landmarks.length;
@@ -144,12 +188,23 @@ export function createRig(opts: RigOptions): Rig {
     bus.on('swipe', (e) => {
       idleFor = 0;
       unfocusIfNeeded();
+      clearUser();
+      gestureFocus = false;
       goTo(index + (e.direction === 'right' ? 1 : -1));
+      state = 'snapped';
+    }),
+    bus.on('select-landmark', (e) => {
+      idleFor = 0;
+      unfocusIfNeeded();
+      clearUser();
+      gestureFocus = false;
+      goTo(e.index);
       state = 'snapped';
     }),
     bus.on('hold-open', () => {
       idleFor = 0;
       if (state === 'focused' || landmarks.length === 0) return;
+      clearUser();
       state = 'focused';
       bus.emit({ type: 'focus', landmarkId: landmarks[index].id });
     }),
@@ -159,12 +214,16 @@ export function createRig(opts: RigOptions): Rig {
       if (tourOn) {
         state = 'tour';
         tourClock = 0;
-      } else if (state === 'tour') state = 'idle';
+        bus.emit({ type: 'gesture-state', mode: 'auto-tour', hands: 0 });
+      } else if (state === 'tour') {
+        state = 'idle';
+        bus.emit({ type: 'gesture-state', mode: 'idle', hands: 0 });
+      }
       if (!tourOn) idleFor = 0;
     }),
   ];
 
-  return {
+  const rig: Rig = {
     get state() {
       return state;
     },
@@ -175,12 +234,22 @@ export function createRig(opts: RigOptions): Rig {
       return distance;
     },
     update(dt) {
-      if (state !== 'tour' && state !== 'focused' && tourOn && !handPresent) {
+      if (state !== 'tour' && (state !== 'focused' || gestureFocus) && tourOn && !handPresent) {
         idleFor += dt;
         if (idleFor > opts.idleTourSeconds) {
+          unfocusIfNeeded();
+          clearUser();
+          gestureFocus = false;
+          tilt = 0;
           state = 'tour';
           tourClock = 0;
+          bus.emit({ type: 'gesture-state', mode: 'auto-tour', hands: 0 });
         }
+      }
+      if (!grabbing && Math.abs(spinVel) > 1e-3) {
+        const island = opts.island?.();
+        if (island) island.rotation.y += spinVel * dt;
+        spinVel *= Math.exp(-SPIN_DECAY * dt);
       }
       if (state === 'tour') {
         tourClock += dt;
@@ -193,7 +262,14 @@ export function createRig(opts: RigOptions): Rig {
       let scaleGoal = 1, shiftGoal = 0;
       const yaw = opts.islandYaw?.() ?? 0;
       let orbitGoal = 0;
-      if (state !== 'idle' && landmarks.length > 0) {
+      const freeView = userZoom && state !== 'focused';
+      if (freeView) {
+        // Vista libre: de la isla completa (zoom 0) al hito imantado (zoom 1).
+        const eff = panOffset.clone().applyAxisAngle(Y, -yaw).multiplyScalar(zoomT);
+        lookGoal.copy(eff);
+        if (landmarks.length > 0) lookGoal.lerp(targets[index], zoomT * zoomT);
+        distGoal = islandDist * Math.pow((NEAR_DIST * 1.6) / islandDist, zoomT);
+      } else if (state !== 'idle' && landmarks.length > 0) {
         lookGoal.copy(targets[index]);
         distGoal = state === 'focused' ? NEAR_DIST : FAR_DIST;
         if (state === 'focused') {
@@ -218,7 +294,9 @@ export function createRig(opts: RigOptions): Rig {
       // Interpolar en la isla para no arrastrar la mirada detrás del hito al girar.
       worldLook.copy(look).applyAxisAngle(Y, yaw);
       orbit += Math.atan2(Math.sin(orbitGoal - orbit), Math.cos(orbitGoal - orbit)) * k;
-      camera.position.set(0, distance * PITCH.up, distance * PITCH.back).applyAxisAngle(Y, orbit).add(worldLook);
+      tiltView += (tilt - tiltView) * k;
+      const a = tilted + tiltView;
+      camera.position.set(0, distance * Math.sin(a) * pitchNorm, distance * Math.cos(a) * pitchNorm).applyAxisAngle(Y, orbit).add(worldLook);
       camera.lookAt(worldLook);
       if (Math.abs(scaleGoal - scale) + Math.abs(shiftGoal - shift) > 1e-6) {
         scale += (scaleGoal - scale) * k;
@@ -231,8 +309,51 @@ export function createRig(opts: RigOptions): Rig {
         camera.clearViewOffset();
       }
     },
+    get tilt() {
+      return tilt;
+    },
+    get panOffset() {
+      return panOffset;
+    },
+    get zoomLevel() {
+      return zoomT;
+    },
+    drag(dyaw, dtilt) {
+      engage();
+      grabbing = true;
+      const island = opts.island?.();
+      if (island) island.rotation.y += dyaw;
+      spinVel = clamp(spinVel * 0.5 + dyaw * 30, -MAX_SPIN, MAX_SPIN);
+      tilt = clamp(tilt + dtilt, TILT_RANGE.min, TILT_RANGE.max);
+    },
+    release() {
+      grabbing = false;
+    },
+    pan(dx, dz) {
+      engage();
+      panOffset.x += dx;
+      panOffset.z += dz;
+      const len = Math.hypot(panOffset.x, panOffset.z);
+      if (len > ISLAND_RADIUS) panOffset.multiplyScalar(ISLAND_RADIUS / len);
+    },
+    zoom(delta) {
+      engage();
+      zoomT = clamp(zoomT + delta, 0, 1);
+      if (state !== 'focused' && landmarks.length > 0) index = nearest();
+      if (state !== 'focused' && zoomT >= FOCUS_ZOOM && landmarks.length > 0) {
+        state = 'focused';
+        gestureFocus = true;
+        bus.emit({ type: 'focus', landmarkId: landmarks[index].id });
+      } else if (state === 'focused' && gestureFocus && zoomT < UNFOCUS_ZOOM) {
+        gestureFocus = false;
+        state = 'snapped';
+        bus.emit({ type: 'unfocus' });
+      }
+    },
     dispose() {
       offs.forEach((off) => off());
     },
   };
+  setNavControl(rig);
+  return rig;
 }
