@@ -1,5 +1,5 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-#sum		fail	76
+#sum		fail	77
 #sum	start	fail	1
 #sum	clock	ok	1
 #sum	register-reviewer	ok	1
@@ -8,9 +8,9 @@
 #sum	plan	fail	2
 #sum	plan	ok	3
 #sum	next	ok	60
-#sum	hook-next	ok	1067
-#sum	hook-inbox	ok	1165
-#sum	hook-away	ok	1247
+#sum	hook-next	ok	1070
+#sum	hook-inbox	ok	1169
+#sum	hook-away	ok	1251
 #sum	start	ok	2
 #sum	status	ok	50
 #sum	next	fail	2
@@ -41,17 +41,6 @@
 #sum	review	fail	9
 #sum	red	fail	4
 #sum	done	fail	2
-1797072756	hook-away	-	0	-	2000	fer-4	claude-code
-1797072757	hook-inbox	-	0	-	2000	fer-4	claude-code
-1797072760	hook-next	-	0	-	0	fer-1	claude-code
-1797072760	hook-inbox	-	0	-	1000	fer-1	claude-code
-1797072760	hook-away	-	0	-	3000	fer-1	claude-code
-1797072776	hook-next	-	0	-	1000	fer-3	claude-code
-1797072777	hook-inbox	-	0	-	1000	fer-3	claude-code
-1797072777	hook-away	-	0	-	3000	fer-3	claude-code
-1797072779	hook-next	-	0	-	2000	fer-4	claude-code
-1797072780	hook-away	-	0	-	3000	fer-4	claude-code
-1797072781	hook-inbox	-	0	-	2000	fer-4	claude-code
 1797072784	hook-next	-	0	-	0	fer-1	claude-code
 1797072784	hook-inbox	-	0	-	2000	fer-1	claude-code
 1797072784	hook-away	-	0	-	3000	fer-1	claude-code
@@ -5041,3 +5030,14 @@
 1797116737	hook-inbox	-	0	-	1000	fer-3	claude-code
 1797116739	msg	-	0	-	4000	fer-3	claude-code
 1797116743	log	TCX-027	0	-	4000	fer-3	claude-code
+1797116750	hook-inbox	-	0	-	1000	fer-3	claude-code
+1797116755	hook-away	-	0	-	12000	fer-3	claude-code
+1797116775	hook-next	-	0	-	4000	fer-3	claude-code
+1797116778	status	TCX-027	0	-	3000	fer-3	claude-code
+1797116782	hook-inbox	-	0	-	1000	fer-3	claude-code
+1797116784	done	TCX-027	3	tests-weakened	4000	fer-3	claude-code
+1797116791	msg	-	0	-	3000	fer-3	claude-code
+1797116780	hook-inbox	-	0	-	24000	fer-3	claude-code
+1797116796	hook-inbox	-	0	-	10000	fer-3	claude-code
+1797116806	hook-away	-	0	-	5000	fer-3	claude-code
+1797116820	wait	-	4	-	601000	fer-1	claude-code
