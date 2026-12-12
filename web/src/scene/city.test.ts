@@ -1,0 +1,94 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { Building, OsmData } from '../contracts';
+import { ATARDECER } from '../theme/palette';
+import fixture from '../fixtures/osm-mini.json';
+import { buildCityGeometry, loadCityData } from './city';
+
+const square = (x: number, y: number, s = 10): Building['polygon'] => [
+  [x, y],
+  [x + s, y],
+  [x + s, y + s],
+  [x, y + s],
+];
+
+const data = (buildings: Building[]): OsmData => ({ buildings, parks: [], roads: [] });
+
+describe('city geometry', () => {
+  it('merges_all_buildings_into_one_geometry', () => {
+    const geo = buildCityGeometry(
+      data([
+        { polygon: square(0, 0), height: 10, kind: 'house' },
+        { polygon: square(50, 0), height: 20, kind: 'commercial' },
+        { polygon: square(100, 0), height: 30, kind: 'civic' },
+      ]),
+    );
+    const pos = geo.getAttribute('position');
+    // Cada edificio: 4 muros (8 triángulos) + techo (2 triángulos) = 10 triángulos.
+    expect(pos.count).toBe(3 * 10 * 3);
+    expect(geo.getAttribute('color').count).toBe(pos.count);
+    expect(geo.getAttribute('normal').count).toBe(pos.count);
+  });
+
+  it('assigns_warm_palette_vertex_colors', () => {
+    const geo = buildCityGeometry(
+      data([
+        { polygon: square(0, 0), height: 10, kind: 'house' },
+        { polygon: square(50, 0), height: 120, kind: 'commercial' },
+      ]),
+    );
+    const col = geo.getAttribute('color');
+    const allowed = [
+      ATARDECER.building.base,
+      ATARDECER.building.civic,
+      ATARDECER.building.tall,
+      ATARDECER.building.roof,
+    ].map((hex) => {
+      const n = parseInt(hex.slice(1), 16);
+      return [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => v / 255);
+    });
+    for (let i = 0; i < col.count; i++) {
+      const c = [col.getX(i), col.getY(i), col.getZ(i)];
+      // Tolerancia por la variación sutil por edificio y la conversión sRGB→lineal.
+      const near = allowed.some((a) => a.every((v, k) => Math.abs(srgb(v) - Math.abs(c[k])) < 0.2 || Math.abs(v - c[k]) < 0.2));
+      expect(near).toBe(true);
+      // Cálidos: rojo >= azul.
+      expect(c[0]).toBeGreaterThanOrEqual(c[2] - 1e-6);
+    }
+  });
+
+  it('extrudes_buildings_to_contract_height', () => {
+    const geo = buildCityGeometry(
+      data([
+        { polygon: square(0, 0), height: 37, kind: 'commercial' },
+        { polygon: square(50, 0), levels: 4, kind: 'apartments' },
+      ]),
+    );
+    const pos = geo.getAttribute('position');
+    const ys = Array.from({ length: pos.count }, (_, i) => pos.getY(i));
+    expect(Math.min(...ys)).toBeCloseTo(0, 5);
+    expect(ys.some((y) => Math.abs(y - 37) < 1e-4)).toBe(true);
+    // levels → 3 m por piso.
+    expect(ys.some((y) => Math.abs(y - 12) < 1e-4)).toBe(true);
+    expect(Math.max(...ys)).toBeCloseTo(37, 4);
+  });
+
+  it('falls_back_to_fixture_when_osm_json_missing', async () => {
+    const missing = vi.fn(async () => new Response('nope', { status: 404 }));
+    const fromMissing = await loadCityData(missing as unknown as typeof fetch);
+    expect(fromMissing.buildings.length).toBe((fixture as unknown as OsmData).buildings.length);
+
+    const boom = vi.fn(async () => {
+      throw new Error('network');
+    });
+    const fromError = await loadCityData(boom as unknown as typeof fetch);
+    expect(fromError.buildings.length).toBe((fixture as unknown as OsmData).buildings.length);
+
+    const real = { buildings: [{ polygon: square(0, 0), height: 5, kind: 'house' }], parks: [], roads: [] };
+    const ok = vi.fn(async () => new Response(JSON.stringify(real), { status: 200 }));
+    expect((await loadCityData(ok as unknown as typeof fetch)).buildings).toHaveLength(1);
+  });
+});
+
+function srgb(v: number): number {
+  return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+}

@@ -1,3 +1,221 @@
-import type { AppContext } from '../contracts';
+import {
+  BoxGeometry,
+  BufferGeometry,
+  Color,
+  Float32BufferAttribute,
+  Group,
+  Mesh,
+  MeshStandardMaterial,
+  ShapeUtils,
+  Vector2,
+} from 'three';
+import type { AppContext, Building, OsmData, Point2 } from '../contracts';
+import osmMini from '../fixtures/osm-mini.json';
+import { ATARDECER } from '../theme/palette';
 
-export function init(_ctx: AppContext): void {}
+export const ISLAND_NAME = 'island';
+const DATA_URL = '/data/cdmx-osm.json';
+const METERS_PER_LEVEL = 3;
+const DEFAULT_HEIGHT: Record<Building['kind'], number> = {
+  house: 7,
+  apartments: 18,
+  commercial: 14,
+  civic: 16,
+  religious: 18,
+  industrial: 9,
+  other: 9,
+};
+const TALL_FROM = 60;
+const SLAB_DEPTH = 24;
+
+const C = {
+  base: new Color(ATARDECER.building.base),
+  civic: new Color(ATARDECER.building.civic),
+  tall: new Color(ATARDECER.building.tall),
+  roof: new Color(ATARDECER.building.roof),
+  ground: new Color(ATARDECER.ground),
+};
+
+export function buildingHeight(b: Building): number {
+  if (b.height !== undefined && b.height > 0) return b.height;
+  if (b.levels !== undefined && b.levels > 0) return b.levels * METERS_PER_LEVEL;
+  return DEFAULT_HEIGHT[b.kind];
+}
+
+function wallColor(b: Building, h: number): Color {
+  if (h >= TALL_FROM) return C.tall;
+  if (b.kind === 'civic' || b.kind === 'religious') return C.civic;
+  return C.base;
+}
+
+/** Variación sutil y determinista por edificio (±4 % de luminosidad). */
+function shade(color: Color, seed: number, out: Color): Color {
+  const r = Math.sin(seed * 12.9898) * 43758.5453;
+  const k = 0.96 + 0.04 * (r - Math.floor(r));
+  return out.copy(color).multiplyScalar(k);
+}
+
+function cleanRing(poly: Point2[]): Point2[] {
+  const ring = poly.slice();
+  const f = ring[0];
+  const l = ring[ring.length - 1];
+  if (ring.length > 1 && f[0] === l[0] && f[1] === l[1]) ring.pop();
+  return ring;
+}
+
+function area(ring: Point2[]): number {
+  let a = 0;
+  for (let i = 0; i < ring.length; i++) {
+    const [x1, y1] = ring[i];
+    const [x2, y2] = ring[(i + 1) % ring.length];
+    a += x1 * y2 - x2 * y1;
+  }
+  return a / 2;
+}
+
+/**
+ * Todos los edificios en un solo BufferGeometry (muros + techo) con color por vértice.
+ * Coordenadas del contrato (x este, y norte) → three (x, z = -y, y arriba).
+ */
+export function buildCityGeometry(data: OsmData): BufferGeometry {
+  const pos: number[] = [];
+  const nor: number[] = [];
+  const col: number[] = [];
+  const tmp = new Color();
+
+  const tri = (
+    a: [number, number, number],
+    b: [number, number, number],
+    c: [number, number, number],
+    want: [number, number, number],
+    color: Color,
+  ): void => {
+    const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2];
+    const vx = c[0] - a[0], vy = c[1] - a[1], vz = c[2] - a[2];
+    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    const len = Math.hypot(nx, ny, nz);
+    if (len < 1e-9) return;
+    let [p, q, r] = [a, b, c];
+    if (nx * want[0] + ny * want[1] + nz * want[2] < 0) {
+      [q, r] = [r, q];
+      nx = -nx; ny = -ny; nz = -nz;
+    }
+    for (const v of [p, q, r]) {
+      pos.push(v[0], v[1], v[2]);
+      nor.push(nx / len, ny / len, nz / len);
+      col.push(color.r, color.g, color.b);
+    }
+  };
+
+  data.buildings.forEach((b, i) => {
+    const ring = cleanRing(b.polygon);
+    if (ring.length < 3 || Math.abs(area(ring)) < 1) return;
+    const h = buildingHeight(b);
+    const wall = shade(wallColor(b, h), i + 1, new Color());
+    const roofColor =
+      b.kind === 'house' || b.kind === 'apartments' ? shade(C.roof, i + 7, tmp).clone() : wall.clone().multiplyScalar(0.92);
+
+    for (let k = 0; k < ring.length; k++) {
+      const [x1, y1] = ring[k];
+      const [x2, y2] = ring[(k + 1) % ring.length];
+      const dx = x2 - x1, dy = y2 - y1;
+      // Normal exterior si el anillo es antihorario; `tri` corrige el giro según `want`.
+      const sign = area(ring) > 0 ? 1 : -1;
+      const want: [number, number, number] = [dy * sign, 0, dx * sign];
+      const A: [number, number, number] = [x1, 0, -y1];
+      const B: [number, number, number] = [x2, 0, -y2];
+      const A2: [number, number, number] = [x1, h, -y1];
+      const B2: [number, number, number] = [x2, h, -y2];
+      tri(A, B, B2, want, wall);
+      tri(A, B2, A2, want, wall);
+    }
+
+    const contour = ring.map(([x, y]) => new Vector2(x, y));
+    for (const [i0, i1, i2] of ShapeUtils.triangulateShape(contour, [])) {
+      const p = (j: number): [number, number, number] => [ring[j][0], h, -ring[j][1]];
+      tri(p(i0), p(i1), p(i2), [0, 1, 0], roofColor);
+    }
+  });
+
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
+  geo.setAttribute('normal', new Float32BufferAttribute(nor, 3));
+  geo.setAttribute('color', new Float32BufferAttribute(col, 3));
+  geo.computeBoundingBox();
+  geo.computeBoundingSphere();
+  return geo;
+}
+
+/** Carga el JSON real; si falta o falla, usa el fixture. */
+export async function loadCityData(fetchFn: typeof fetch = fetch): Promise<OsmData> {
+  try {
+    const res = await fetchFn(DATA_URL);
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const json = (await res.json()) as OsmData;
+    if (!Array.isArray(json.buildings) || json.buildings.length === 0) throw new Error('vacío');
+    return json;
+  } catch {
+    return osmMini as unknown as OsmData;
+  }
+}
+
+/** Isla: losa de suelo con borde limpio + un solo mesh de edificios. */
+function buildIsland(data: OsmData): Group {
+  const geo = buildCityGeometry(data);
+  const island = new Group();
+  island.name = ISLAND_NAME;
+  const group = new Group();
+  island.add(group);
+
+  const buildings = new Mesh(geo, new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }));
+  buildings.name = 'buildings';
+  buildings.castShadow = true;
+  buildings.receiveShadow = true;
+  group.add(buildings);
+
+  const box = geo.boundingBox;
+  if (box && !box.isEmpty()) {
+    const pad = 40;
+    const w = box.max.x - box.min.x + pad * 2;
+    const d = box.max.z - box.min.z + pad * 2;
+    const slab = new Mesh(
+      new BoxGeometry(w, SLAB_DEPTH, d),
+      new MeshStandardMaterial({ color: C.ground, roughness: 1, metalness: 0 }),
+    );
+    slab.name = 'ground';
+    slab.position.set((box.max.x + box.min.x) / 2, -SLAB_DEPTH / 2 - 0.05, (box.max.z + box.min.z) / 2);
+    slab.receiveShadow = true;
+    group.add(slab);
+    // La isla gira alrededor de su centro: el contenido se desplaza, el pivote queda en el origen.
+    group.position.set(-(box.max.x + box.min.x) / 2, 0, -(box.max.z + box.min.z) / 2);
+    island.userData.radius = Math.hypot(w, d) / 2;
+  }
+  return island;
+}
+
+function swap(ctx: AppContext, data: OsmData): void {
+  const old = ctx.scene.getObjectByName(ISLAND_NAME);
+  const prevRot = old?.rotation.y ?? 0;
+  if (old) {
+    ctx.scene.remove(old);
+    old.traverse((o) => {
+      if (o instanceof Mesh) {
+        o.geometry.dispose();
+        (o.material as MeshStandardMaterial).dispose();
+      }
+    });
+  }
+  const island = buildIsland(data);
+  island.rotation.y = prevRot;
+  ctx.scene.add(island);
+}
+
+export function init(ctx: AppContext): void {
+  swap(ctx, ctx.data);
+  if (typeof fetch !== 'function') return;
+  void loadCityData().then((data) => {
+    if (data === (osmMini as unknown as OsmData)) return;
+    ctx.data = data;
+    swap(ctx, data);
+  });
+}
