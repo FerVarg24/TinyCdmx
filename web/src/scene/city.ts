@@ -1,10 +1,13 @@
 import {
+  BoxGeometry,
   BufferGeometry,
   Color,
   CylinderGeometry,
   Float32BufferAttribute,
   Group,
+  InstancedMesh,
   LineSegments,
+  Matrix4,
   Mesh,
   Material,
   MeshStandardMaterial,
@@ -12,7 +15,9 @@ import {
   Scene,
   ShapeUtils,
   Vector2,
+  Vector3,
 } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { AppContext, Building, OsmData, Park, Point2, Road } from '../contracts';
 import osmMini from '../fixtures/osm-mini.json';
 import KIND_HEIGHT from '../data/kind-height.json';
@@ -95,11 +100,54 @@ function visibleArea(ring: Point2[]): number {
   return a / 2;
 }
 
+const MAX_ROOFTOPS = 4000;
+
+/** Incentro del triángulo más holgado: la caseta cabe incluso en una azotea cóncava. */
+function rooftopSite(contour: Vector2[], faces: number[][], height: number, seed: number): Matrix4 | null {
+  let radius = 0, x = 0, y = 0;
+  for (const [i, j, k] of faces) {
+    const a = contour[i], b = contour[j], c = contour[k];
+    const u = b.distanceTo(c), v = c.distanceTo(a), w = a.distanceTo(b);
+    const perimeter = u + v + w;
+    const r = Math.abs((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x)) / perimeter;
+    if (r <= radius) continue;
+    radius = r;
+    x = (a.x * u + b.x * v + c.x * w) / perimeter;
+    y = (a.y * u + b.y * v + c.y * w) / perimeter;
+  }
+  if (radius < 0.65) return null;
+  const scale = Math.min(radius / 2.5, 0.85 + 0.35 * rand(seed + 7));
+  return new Matrix4().makeRotationY(Math.floor(rand(seed + 8) * 2) * Math.PI / 2)
+    .scale(new Vector3(scale, scale, scale)).setPosition(x, height, -y);
+}
+
+export function tintGeometry(geo: BufferGeometry, color: Color): BufferGeometry {
+  const colors = new Float32Array(geo.getAttribute('position').count * 3);
+  for (let i = 0; i < colors.length; i += 3) color.toArray(colors, i);
+  geo.setAttribute('color', new Float32BufferAttribute(colors, 3));
+  return geo;
+}
+
+function buildRooftops(sites: Matrix4[]): InstancedMesh {
+  const cabin = new BoxGeometry(4, 2.5, 3).translate(0, 1.25, 0);
+  const tank = new CylinderGeometry(0.85, 0.95, 1.8, 10).translate(0.7, 3.4, 0);
+  const geo = mergeGeometries([
+    tintGeometry(cabin, new Color(0xc8c0b4)), tintGeometry(tank, new Color(0x323439)),
+  ])!;
+  const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 1 });
+  clipToIsland(mat);
+  const mesh = new InstancedMesh(geo, mat, sites.length);
+  mesh.name = 'rooftop-props';
+  mesh.receiveShadow = true;
+  sites.forEach((site, i) => mesh.setMatrixAt(i, site));
+  return mesh;
+}
+
 /**
  * Todos los edificios en un solo BufferGeometry (muros + techo) con color por vértice.
  * Coordenadas del contrato (x este, y norte) → three (x, z = -y, y arriba).
  */
-export function buildCityGeometry(data: OsmData): BufferGeometry {
+export function buildCityGeometry(data: OsmData, rooftops?: Matrix4[]): BufferGeometry {
   const pos: number[] = [];
   const nor: number[] = [];
   const col: number[] = [];
@@ -161,7 +209,12 @@ export function buildCityGeometry(data: OsmData): BufferGeometry {
     }
 
     const contour = ring.map(([x, y]) => new Vector2(x, y));
-    for (const [i0, i1, i2] of ShapeUtils.triangulateShape(contour, [])) {
+    const faces = ShapeUtils.triangulateShape(contour, []);
+    if (rooftops && rooftops.length < MAX_ROOFTOPS && rand(seed + 6) < 0.35) {
+      const site = rooftopSite(contour, faces, h, seed);
+      if (site) rooftops.push(site);
+    }
+    for (const [i0, i1, i2] of faces) {
       const p = (j: number): [number, number, number] => [ring[j][0], h, -ring[j][1]];
       tri(p(i0), p(i1), p(i2), [0, 1, 0], roofColor);
     }
@@ -318,7 +371,8 @@ function buildingMaterial(): MeshStandardMaterial {
 
 /** Isla: losa de suelo, capas planas y un solo mesh de edificios. */
 export function buildIsland(data: OsmData): Group {
-  const geo = buildCityGeometry(data);
+  const rooftops: Matrix4[] = [];
+  const geo = buildCityGeometry(data, rooftops);
   const island = new Group();
   island.name = ISLAND_NAME;
   const group = new Group();
@@ -328,7 +382,7 @@ export function buildIsland(data: OsmData): Group {
   buildings.name = 'buildings';
   buildings.castShadow = true;
   buildings.receiveShadow = true;
-  group.add(buildings, ...buildGroundLayers(data));
+  group.add(buildings, buildRooftops(rooftops), ...buildGroundLayers(data));
 
   // Losa circular con canto de piedra visible; el pivote de giro es el centro de la isla.
   const slab = new Mesh(
@@ -403,6 +457,7 @@ function swap(ctx: AppContext, data: OsmData): void {
     ctx.scene.remove(old);
     old.traverse((o) => {
       if (o instanceof Mesh || o instanceof LineSegments) {
+        if (o instanceof InstancedMesh) o.dispose();
         o.geometry.dispose();
         (o.material as Material).dispose();
       }

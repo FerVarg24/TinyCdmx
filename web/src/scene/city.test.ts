@@ -6,7 +6,7 @@ import { LANDMARKS } from '../data/landmarks';
 import { projectLonLat } from './landmarks';
 import fixture from '../fixtures/osm-mini.json';
 import { ISLAND_CENTER, ISLAND_RADIUS, ISLAND_NAME, adoptIntoIsland, buildCityGeometry, buildIsland, clipToIsland, loadCityData } from './city';
-import { ShaderLib } from 'three';
+import { InstancedMesh, Matrix4, ShaderLib } from 'three';
 import { BufferGeometry, Color, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, Points, PointsMaterial, Scene } from 'three';
 
 const square = (x: number, y: number, s = 10): Building['polygon'] => [
@@ -19,6 +19,26 @@ const square = (x: number, y: number, s = 10): Building['polygon'] => [
 const data = (buildings: Building[]): OsmData => ({ buildings, parks: [], roads: [] });
 
 describe('city geometry', () => {
+  it('places_a_single_clipped_repeatable_rooftop_batch_on_about_one_third_of_roofs', () => {
+    const osm = data(Array.from({ length: 400 }, (_, i) => ({
+      polygon: square(-1500 + (i % 20) * 15, -950 + Math.floor(i / 20) * 15), kind: 'house', height: 12,
+    })));
+    const island = buildIsland(osm);
+    const props = island.getObjectByName('rooftop-props') as InstancedMesh;
+    expect(props).toBeInstanceOf(InstancedMesh);
+    expect(island.getObjectsByProperty('name', 'rooftop-props')).toHaveLength(1);
+    expect(props.count).toBeGreaterThan(110);
+    expect(props.count).toBeLessThan(170);
+    expect((props.material as MeshStandardMaterial).userData.islandClip).toBe(true);
+    const other = buildIsland(osm).getObjectByName('rooftop-props') as InstancedMesh;
+    expect(props.instanceMatrix.array).toEqual(other.instanceMatrix.array);
+    const matrix = new Matrix4();
+    for (let i = 0; i < props.count; i++) {
+      props.getMatrixAt(i, matrix);
+      expect(matrix.elements[13]).toBeCloseTo(12 * 2.2);
+    }
+  });
+
   it('keeps_wall_detail_and_neon_emission_when_clipped_without_extra_triangles', () => {
     const scene = new Scene();
     const osm = data([{ polygon: square(0, 0), kind: 'house', height: 12 }]);
