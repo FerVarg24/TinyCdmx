@@ -4,3 +4,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 
 - TCX-019 | 1797097727 | fer | El canto Neón cambia a #0c1420 por pedido explícito; la aserción vieja ground*0.78 queda obsoleta
 - TCX-028 | 1797112044 | fer | 4 hitos nuevos: LANDMARKS pasa de 8 a 12
+- TCX-027 | 1797118480 | fer | radio de isla pasa a 4600 m; límite del test sube de 1600 a 5000
