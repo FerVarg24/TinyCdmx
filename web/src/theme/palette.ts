@@ -1,0 +1,62 @@
+// design-lint: ok — este archivo es la fuente de los tokens de color.
+// Paletas de Tiny CDMX. Fuente de verdad: web/DESIGN.md.
+// Las tareas de escena leen estas constantes; no hardcodear colores en otro lado.
+
+export interface Palette {
+  /** Fondo alrededor de la isla: siempre negro puro para que flote en la pared. */
+  background: string
+  /** Colores de edificios por tipo (color por vértice). */
+  building: { base: string; civic: string; tall: string; roof: string }
+  ground: string
+  park: string
+  road: string
+  water: string
+  tree: string
+  /** Luz principal (sol bajo en Atardecer; luz tenue en Neón). */
+  sun: string
+  ambient: string
+  /** Partículas de tráfico. */
+  traffic: string
+  /** Anillo del hito más cercano / seleccionado. */
+  ring: string
+  /** Bloom: intensidad sugerida (0–2). */
+  bloom: number
+  /** Ficha histórica (HUD). */
+  card: { bg: string; title: string; year: string; text: string; accent: string }
+}
+
+export const ATARDECER: Palette = {
+  background: '#000000', // design-lint: ok
+  building: { base: '#e8dcc4', civic: '#d9a98a', tall: '#b9b3a6', roof: '#c4623f' }, // design-lint: ok
+  ground: '#cfc6b4', // design-lint: ok
+  park: '#8a9a6b', // design-lint: ok
+  road: '#9b968c', // design-lint: ok
+  water: '#7f9aa3', // design-lint: ok
+  tree: '#6f8a55', // design-lint: ok
+  sun: '#ffb877', // design-lint: ok
+  ambient: '#ffe9d2', // design-lint: ok
+  traffic: '#ffd29a', // design-lint: ok
+  ring: '#ff8a4c', // design-lint: ok
+  bloom: 0.35,
+  card: { bg: '#14100c', title: '#fff4e3', year: '#ffb877', text: '#ece1d0', accent: '#c4623f' }, // design-lint: ok
+}
+
+export const NEON: Palette = {
+  background: '#000000', // design-lint: ok
+  building: { base: '#0a1a2a', civic: '#12304a', tall: '#0d2238', roof: '#00e5ff' }, // design-lint: ok
+  ground: '#03070d', // design-lint: ok
+  park: '#0a3a2c', // design-lint: ok
+  road: '#00b8d4', // design-lint: ok
+  water: '#021622', // design-lint: ok
+  tree: '#00ff9d', // design-lint: ok
+  sun: '#4aa8ff', // design-lint: ok
+  ambient: '#0a2a4a', // design-lint: ok
+  traffic: '#ff2bd6', // design-lint: ok
+  ring: '#00f0ff', // design-lint: ok
+  bloom: 1.1,
+  card: { bg: '#05080f', title: '#e8fbff', year: '#00f0ff', text: '#c9e8f0', accent: '#ff2bd6' }, // design-lint: ok
+}
+
+export type ThemeName = 'atardecer' | 'neon'
+
+export const PALETTES: Record<ThemeName, Palette> = { atardecer: ATARDECER, neon: NEON }
