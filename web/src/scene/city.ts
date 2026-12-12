@@ -15,6 +15,8 @@ import {
 import type { AppContext, Building, OsmData, Park, Point2, Road } from '../contracts';
 import osmMini from '../fixtures/osm-mini.json';
 import KIND_HEIGHT from '../data/kind-height.json';
+import { LANDMARKS } from '../data/landmarks';
+import { projectLonLat } from './landmarks';
 import { ATARDECER, ROOF_TONES, WALL_TONES } from '../theme/palette';
 
 export const ISLAND_NAME = 'island';
@@ -61,13 +63,22 @@ function cleanRing(poly: Point2[]): Point2[] {
   return ring;
 }
 
-function area(ring: Point2[]): number {
-  let a = 0;
+const landmarkCenters = LANDMARKS.map(l => projectLonLat(l.lon, l.lat));
+
+/** Área y centroide ponderado por área en una pasada; cero si hay que omitir el edificio. */
+function visibleArea(ring: Point2[]): number {
+  let a = 0, sx = 0, sy = 0;
   for (let i = 0; i < ring.length; i++) {
     const [x1, y1] = ring[i];
     const [x2, y2] = ring[(i + 1) % ring.length];
-    a += x1 * y2 - x2 * y1;
+    const cross = x1 * y2 - x2 * y1;
+    a += cross;
+    sx += (x1 + x2) * cross;
+    sy += (y1 + y2) * cross;
   }
+  if (Math.abs(a) < 2) return 0;
+  const x = sx / (3 * a), y = sy / (3 * a);
+  if (landmarkCenters.some(([lx, ly]) => (lx - x) ** 2 + (ly - y) ** 2 < 90 ** 2)) return 0;
   return a / 2;
 }
 
@@ -108,8 +119,9 @@ export function buildCityGeometry(data: OsmData): BufferGeometry {
 
   data.buildings.forEach((b) => {
     const ring = cleanRing(b.polygon);
-    const signedArea = area(ring);
-    if (ring.length < 3 || Math.abs(signedArea) < 1 || !ring.every(insideIsland)) return;
+    if (ring.length < 3 || !ring.every(insideIsland)) return;
+    const signedArea = visibleArea(ring);
+    if (!signedArea) return;
     const sign = Math.sign(signedArea);
     // Coordenadas en decímetros: no cambia si Overpass reordena los edificios.
     const seed = Math.imul(Math.round(ring[0][0] * 10), 73856093) ^ Math.imul(Math.round(ring[0][1] * 10), 19349663);

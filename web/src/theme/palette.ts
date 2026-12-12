@@ -15,6 +15,12 @@ export const WALL_TONES = {
 } satisfies Record<BuildingKind, string[]>;
 export const ROOF_TONES = ['#c4623f', '#ce984b', '#99958c', '#879279'];
 
+export const LANDMARK_TONES = {
+  stone: '#ffe5bb', marble: '#fff7e9', ochre: '#df8930', gold: '#ffba13',
+  terracotta: '#cb4c28', red: '#da3022', blue: '#137ac8', glass: '#52b6d9',
+  turquoise: '#14b8a5', copper: '#dc672f', forest: '#507733',
+};
+
 export interface Palette {
   /** Fondo alrededor de la isla: siempre negro puro para que flote en la pared. */
   background: string

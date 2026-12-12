@@ -2,6 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { AppContext, Building, OsmData } from '../contracts';
 import { ATARDECER, PALETTES } from '../theme/palette';
 import { applyTheme } from './theme';
+import { LANDMARKS } from '../data/landmarks';
+import { projectLonLat } from './landmarks';
 import fixture from '../fixtures/osm-mini.json';
 import { ISLAND_CENTER, ISLAND_RADIUS, ISLAND_NAME, adoptIntoIsland, buildCityGeometry, buildIsland, loadCityData } from './city';
 import { BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Points, PointsMaterial, Scene } from 'three';
@@ -16,6 +18,16 @@ const square = (x: number, y: number, s = 10): Building['polygon'] => [
 const data = (buildings: Building[]): OsmData => ({ buildings, parks: [], roads: [] });
 
 describe('city geometry', () => {
+  it('clears_building_centroids_within_90m_of_a_landmark', () => {
+    const [x, y] = projectLonLat(LANDMARKS[0].lon, LANDMARKS[0].lat);
+    const geo = buildCityGeometry(data([
+      { polygon: square(x + 84, y - 5), kind: 'house' },
+      { polygon: square(x + 86, y - 5), kind: 'house' },
+    ]));
+    expect(geo.getAttribute('position').count).toBe(30);
+    expect(geo.boundingBox!.min.x).toBeCloseTo(x + 86, 3);
+  });
+
   it('merges_all_buildings_into_one_geometry', () => {
     const geo = buildCityGeometry(
       data([
