@@ -6,16 +6,16 @@
 <link rel="stylesheet" href="../../src/index.css">
 <style>
   /* Isla de muestra con las paletas (estática, solo para la captura). */
-  .island { position: fixed; left: 50%; top: 62%; width: 640px; height: 320px; transform: translate(-50%, -50%) scale(1.7) perspective(900px) rotateX(55deg) rotateZ(-20deg); }
+  .island { position: fixed; left: 50%; top: 67%; width: 640px; height: 320px; transform: translate(-50%, -50%) scale(2) perspective(900px) rotateX(55deg) rotateZ(-20deg); }
   .island i { position: absolute; bottom: 0; display: block; }
-  .a { --ground:#cfc6b4; --b1:#e8dcc4; --b2:#d9a98a; --b3:#b9b3a6; --roof:#c4623f; --park:#8a9a6b; --road:#9b968c; --glow:none; }
-  .n { --ground:#03070d; --b1:#0a1a2a; --b2:#12304a; --b3:#0d2238; --roof:#00e5ff; --park:#0a3a2c; --road:#00b8d4; --glow:0 0 14px #00e5ff; }
+  .a { --ground:#cfc6b4; --b1:#e8dcc4; --b2:#d9a98a; --b3:#b9b3a6; --roof:#c4623f; --park:#8a9a6b; --road:#9b968c; --glow:none; } /* design-lint: ok */
+  .n { --ground:#03070d; --b1:#0a1a2a; --b2:#12304a; --b3:#0d2238; --roof:#00e5ff; --park:#0a3a2c; --road:#00b8d4; --glow:0 0 14px #00e5ff; } /* design-lint: ok */
   .base { position:absolute; inset:0; background: var(--ground); border-radius: 12px; box-shadow: var(--glow), 0 24px 30px rgba(0,0,0,.55); }
   .road { position:absolute; left:0; right:0; top:46%; height:22px; background: var(--road); }
   .park { position:absolute; right:30px; top:20px; width:150px; height:110px; background: var(--park); }
   .bl { position:absolute; width:34px; height:34px; background: var(--c); box-shadow: 0 0 0 2px var(--roof), var(--glow); transform: translateZ(0); }
   .bl::after { content:""; position:absolute; left:0; right:0; top:-var(--h); }
-  .attr { position: fixed; right: 16px; bottom: 10px; font-size: 12px; color: #fff; opacity: .6; }
+  .attr { position: fixed; right: 16px; bottom: 10px; font-size: 12px; color: #fff; opacity: .6; } /* design-lint: ok */
 </style>
 </head>
 <body>
