@@ -47,7 +47,7 @@ function syncEdges(buildings: Mesh, neon: boolean, color: string): void {
   buildings.add(edges);
 }
 
-function syncIsland(name: ThemeName, ctx: AppContext): void {
+export function syncIsland(name: ThemeName, ctx: AppContext): void {
   const pal = PALETTES[name];
   const neon = name === 'neon';
 
@@ -65,7 +65,7 @@ function syncIsland(name: ThemeName, ctx: AppContext): void {
     if (mesh instanceof Mesh) (mesh.material as MeshStandardMaterial).color.set(color);
   }
   const edge = ctx.scene.getObjectByName('island-edge');
-  if (edge instanceof Mesh) (edge.material as MeshStandardMaterial).color.set(pal.ground).multiplyScalar(0.78);
+  if (edge instanceof Mesh) (edge.material as MeshStandardMaterial).color.set(neon ? '#0c1420' : '#2b2622'); // zócalo oscuro
 }
 
 /** Cambia en vivo la ciudad, las luces y el postproceso al tema pedido; sin recargar nada. */

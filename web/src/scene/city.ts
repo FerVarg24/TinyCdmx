@@ -28,6 +28,9 @@ export const ISLAND_NAME = 'island';
 const DATA_URL = '/data/cdmx-osm.json';
 const METERS_PER_LEVEL = 3;
 const VERT_EXAG = 2.2;
+/** Realce vertical de maqueta: x2.2 hasta 40 m y compresión suave por encima. */
+const exaggerate = (m: number): number => (m <= 40 ? m * VERT_EXAG : 88 + (m - 40) * 0.65);
+const EDGE_HEIGHT = 40;
 /** Canto de la losa: lo bastante alto para leerse como borde de piedra a 1280×720. */
 export const SLAB_DEPTH = 140;
 /** Núcleo urbano continuo del JSON local. Coordenadas de escena (x este, z sur). */
@@ -49,7 +52,7 @@ export function projectLonLat(lon: number, lat: number): Point2 {
 
 const C = {
   ground: new Color(ATARDECER.ground),
-  edge: new Color(ATARDECER.ground).multiplyScalar(0.78),
+  edge: new Color('#2b2622'), // zócalo de maqueta; Neón: #0c1420 en theme.ts
 };
 
 export function buildingHeight(b: Building): number {
@@ -189,7 +192,7 @@ export function buildCityGeometry(data: OsmData, rooftops?: Matrix4[]): BufferGe
     const seed = Math.imul(Math.round(ring[0][0] * 10), 73856093) ^ Math.imul(Math.round(ring[0][1] * 10), 19349663);
     const height = buildingHeight(b);
     const inferred = !b.levels && height === KIND_HEIGHT[b.kind];
-    const h = height * VERT_EXAG * (inferred ? 0.65 + 1.5 * rand(seed) : 1);
+    const h = exaggerate(height) * (inferred ? 0.65 + 1.5 * rand(seed) : 1);
     shade(WALL_TONES[b.kind], seed + 1, wall);
     shade(ROOF_TONES, seed + 3, roofColor);
     const variation = rand(seed + 5);
@@ -357,7 +360,8 @@ function buildingMaterial(): MeshStandardMaterial {
          float glass = pane.x * pane.y * detail;
          float band = smoothstep(0.465 - aa.y, 0.465 + aa.y, d.y) * detail;
          float cornice = 1.0 - smoothstep(0.16, 0.38 + fwidth(y), vFacade.x - y);
-         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.78, 0.82, 0.86), glass);
+         float tall = smoothstep(25.0, 40.0, vFacade.x);
+         diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.78, 0.82, 0.86), vec3(0.66, 0.71, 0.78), tall), glass);
          diffuseColor.rgb *= (1.0 - 0.08 * band) * (1.0 - 0.12 * cornice);
          diffuseColor.rgb *= mix(0.85, 1.0, smoothstep(0.0, 6.0, y));
          float lit = fract(sin(dot(floor(cell), vec2(12.9898, 78.233)) + vFacade.y) * 43758.5453);
@@ -394,11 +398,11 @@ export function buildIsland(data: OsmData): Group {
   slab.receiveShadow = true;
   island.add(slab);
   const edge = new Mesh(
-    new CylinderGeometry(ISLAND_RADIUS + 0.5, ISLAND_RADIUS + 0.5, SLAB_DEPTH, 128, 1, true),
+    new CylinderGeometry(ISLAND_RADIUS + 0.5, ISLAND_RADIUS + 0.5, EDGE_HEIGHT, 128, 1, true),
     new MeshStandardMaterial({ color: C.edge, roughness: 0.95, metalness: 0 }),
   );
   edge.name = 'island-edge';
-  edge.position.copy(slab.position);
+  edge.position.set(0, -EDGE_HEIGHT / 2 - 0.05, 0);
   edge.receiveShadow = true;
   island.add(edge);
   group.position.set(-ISLAND_CENTER.x, 0, -ISLAND_CENTER.z);

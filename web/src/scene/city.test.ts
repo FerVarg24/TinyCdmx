@@ -1,12 +1,13 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { AppContext, Building, OsmData } from '../contracts';
 import { ATARDECER, PALETTES } from '../theme/palette';
-import { applyTheme } from './theme';
+import { applyTheme, syncIsland } from './theme';
+import { buildProcedural } from './landmarks/procedural';
 import { LANDMARKS } from '../data/landmarks';
 import { projectLonLat } from './landmarks';
 import fixture from '../fixtures/osm-mini.json';
 import { ISLAND_CENTER, ISLAND_RADIUS, ISLAND_NAME, adoptIntoIsland, buildCityGeometry, buildIsland, clipToIsland, loadCityData } from './city';
-import { InstancedMesh, Matrix4, ShaderLib } from 'three';
+import { Box3, InstancedMesh, Matrix4, ShaderLib } from 'three';
 import { BufferGeometry, Color, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, Points, PointsMaterial, Scene } from 'three';
 
 const square = (x: number, y: number, s = 10): Building['polygon'] => [
@@ -187,7 +188,7 @@ describe('city island', () => {
     (av.material as MeshStandardMaterial).onBeforeCompile(shader as never, undefined as never);
     expect(shader.fragmentShader).toContain(`if (vIslandDist > ${ISLAND_RADIUS.toFixed(1)}) discard;`);
     const edge = scene.getObjectByName('island-edge') as Mesh;
-    expect((edge.material as MeshStandardMaterial).color).toEqual(new Color(PALETTES.neon.ground).multiplyScalar(0.78));
+    expect((edge.material as MeshStandardMaterial).color.getHexString()).toBe('0c1420');
   });
 
   it('clips_three_ground_layers_and_reuses_roads_for_neon', () => {
@@ -308,5 +309,43 @@ describe('world content follows the island', () => {
     expect(shader.fragmentShader).toContain('vIslandDist = length(vIslandOffset)');
     expect(shader.fragmentShader).toContain('discard');
     expect(JSON.stringify(shader)).toContain(String(ISLAND_RADIUS));
+  });
+});
+
+describe('altura y canto (TCX-019)', () => {
+  const topOf = (height: number) => {
+    const geo = buildCityGeometry(data([{ polygon: square(0, 0), height, kind: 'commercial', levels: 1 }]));
+    geo.computeBoundingBox();
+    return geo.boundingBox!.max.y;
+  };
+
+  it('compresses_heights_above_40m', () => {
+    expect(topOf(30)).toBeCloseTo(30 * 2.2, 3);
+    expect(topOf(40)).toBeCloseTo(88, 3);
+    expect(topOf(200)).toBeCloseTo(88 + 160 * 0.65, 3);
+  });
+
+  it('keeps_torre_latino_taller_than_reforma_towers', () => {
+    const latino = buildProcedural('torre-latino');
+    const bounds = new Box3().setFromObject(latino);
+    const reformaTower = topOf(250);
+    // Los hitos se escalan x1.5 al colocarse.
+    expect(bounds.max.y * 1.5).toBeGreaterThan(reformaTower);
+  });
+
+  it('island_edge_is_thin_and_dark_in_both_themes', () => {
+    const island = buildIsland(data([]));
+    const edge = island.getObjectByName('island-edge') as Mesh;
+    edge.geometry.computeBoundingBox();
+    const depth = edge.geometry.boundingBox!.max.y - edge.geometry.boundingBox!.min.y;
+    expect(depth).toBeGreaterThanOrEqual(35);
+    expect(depth).toBeLessThanOrEqual(45);
+    expect((edge.material as MeshStandardMaterial).color.getHexString()).toBe('2b2622');
+    const ctx = { scene: new Scene() } as unknown as AppContext;
+    ctx.scene.add(island);
+    syncIsland('neon', ctx);
+    expect((edge.material as MeshStandardMaterial).color.getHexString()).toBe('0c1420');
+    syncIsland('atardecer', ctx);
+    expect((edge.material as MeshStandardMaterial).color.getHexString()).toBe('2b2622');
   });
 });

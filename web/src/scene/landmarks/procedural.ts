@@ -148,7 +148,8 @@ const BUILDERS: Record<string, (g: Group) => void> = {
   // Pieza distintiva: plataforma octagonal, cúpula, aguja y orbe.
   'la-utopia': (g) => {
     g.add(part(cyl(34, 38, 12, 8), 0, paint.marble, 0, 0, 'plataforma'));
-    g.add(part(dome(28), 12, paint.copper, 0, 0, 'cupula'));
+    // Dorada y no verde cobre: en la Alameda se confundía con las copas de los árboles.
+    g.add(part(dome(28), 12, paint.gold, 0, 0, 'cupula'));
     g.add(part(cyl(0.8, 2, 22, 8), 39.9, paint.metal, 0, 0, 'aguja'));
     g.add(part(new SphereGeometry(2.5, 14, 10), 61.9, paint.bronze, 0, 0, 'orbe'));
   },
