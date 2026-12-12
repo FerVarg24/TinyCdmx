@@ -140,3 +140,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 136 | 1797118230 | fer-3 | human | info | TCX-027 | TCX-027 · web/src/scene/city.test.ts · aserción ISLAND_RADIUS<=1600 contradice el criterio (radio 4600 m); permitir: UAK_HUMAN=NAME uak allow TCX-027 --tests --reason ...
 - 137 | 1797118321 | fer-3 | human | info | TCX-027 | TCX-027 · web/src/scene/city.test.ts:ISLAND_RADIUS<=1600 contradice criterio (radio 4500-5000) · UAK_HUMAN=NAME uak allow TCX-027 --tests --reason 'radio ampliado'
 - 138 | 1797118480 | fer | all | info | - | Test change allowed by fer: TCX-027. Why: radio de isla pasa a 4600 m; límite del test sube de 1600 a 5000
+- 139 | 1797118551 | fer-3 | agent:fer-4 | review | TCX-027 | TCX-027 ready for review (your turn by rotation): https://github.com/FerVarg24/TinyCdmx/pull/26 (SHA 6cc65d1be0280fc6b7ac2adf165d49469e726c50). /uak-review TCX-027; if you can't, reply and any free agent takes it (uak next shows it).
