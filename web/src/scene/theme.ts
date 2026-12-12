@@ -1,7 +1,8 @@
-import { Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial } from 'three';
+import { Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import type { AppContext } from '../contracts';
 import { PALETTES, type ThemeName } from '../theme/palette';
 import { getPostfx } from './postfx';
+import { AVENUES_NAME, createAvenues } from './neon/avenues';
 
 /** Los vertex colors de la ciudad son de Atardecer; en Neón se multiplican por este tinte oscuro. */
 const NEON_TINT = new Color('#3a5a7a'); // design-lint: ok
@@ -35,6 +36,19 @@ function addWindowShader(mat: MeshStandardMaterial): void {
   mat.needsUpdate = true;
 }
 
+/** Avenidas luminosas: se crean una vez dentro del grupo de la ciudad y solo se muestran en Neón. */
+function syncAvenues(ctx: AppContext, neon: boolean, color: string): void {
+  let av = ctx.scene.getObjectByName(AVENUES_NAME) as Mesh | undefined;
+  if (!av) {
+    const parent = ctx.scene.getObjectByName('buildings')?.parent;
+    if (!neon || !parent) return;
+    av = createAvenues(ctx.data?.roads ?? [], color);
+    parent.add(av);
+  }
+  (av.material as MeshBasicMaterial).color.set(color);
+  av.visible = neon;
+}
+
 /** Cambia en vivo la ciudad, las luces y el postproceso al tema pedido; sin recargar nada. */
 export function applyTheme(name: ThemeName, ctx: AppContext): void {
   const pal = PALETTES[name];
@@ -48,6 +62,7 @@ export function applyTheme(name: ThemeName, ctx: AppContext): void {
     mat.emissiveIntensity = neon ? NEON_EMISSIVE_INTENSITY : 0;
     if (neon) addWindowShader(mat);
   }
+  syncAvenues(ctx, neon, pal.road);
   const ground = ctx.scene.getObjectByName('ground');
   if (ground instanceof Mesh) (ground.material as MeshStandardMaterial).color.set(pal.ground);
 

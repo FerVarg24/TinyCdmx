@@ -18,7 +18,8 @@ function makeCtx(): AppContext {
   ground.name = 'ground';
   island.add(buildings, ground);
   scene.add(island, new DirectionalLight('#ffb877', 3.2), new HemisphereLight('#ffe9d2', '#cfc6b4', 0.9));
-  return { scene, camera: new PerspectiveCamera(), bus: createBus() } as unknown as AppContext;
+  const data = { buildings: [], parks: [], roads: [{ highway: 'primary', polyline: [[0, 0], [100, 0]] }, { highway: 'footway', polyline: [[0, 5], [50, 5]] }] };
+  return { scene, camera: new PerspectiveCamera(), bus: createBus(), data } as unknown as AppContext;
 }
 
 const mat = (ctx: AppContext) => (ctx.scene.getObjectByName('buildings') as Mesh).material as MeshStandardMaterial;
@@ -54,5 +55,15 @@ describe('tema', () => {
     expect(setPreset).toHaveBeenLastCalledWith('neon');
     applyTheme('atardecer', ctx);
     expect(setPreset).toHaveBeenLastCalledWith('atardecer');
+  });
+
+  it('neon_lights_up_avenues_and_hides_them_in_sunset', () => {
+    const ctx = makeCtx();
+    applyTheme('neon', ctx);
+    const av = ctx.scene.getObjectByName('avenues') as Mesh;
+    expect(av.visible).toBe(true);
+    expect(av.geometry.getAttribute('position').count).toBe(4); // solo la vía principal, no el footway
+    applyTheme('atardecer', ctx);
+    expect(av.visible).toBe(false);
   });
 });
