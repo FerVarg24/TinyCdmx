@@ -2,8 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Building, OsmData } from '../contracts';
 import { ATARDECER } from '../theme/palette';
 import fixture from '../fixtures/osm-mini.json';
-import { ISLAND_CENTER, ISLAND_RADIUS, buildCityGeometry, buildIsland, loadCityData } from './city';
-import { Mesh } from 'three';
+import { ISLAND_CENTER, ISLAND_RADIUS, ISLAND_NAME, adoptIntoIsland, buildCityGeometry, buildIsland, loadCityData } from './city';
+import { BufferGeometry, Group, Mesh, MeshBasicMaterial, Points, PointsMaterial, Scene } from 'three';
 
 const square = (x: number, y: number, s = 10): Building['polygon'] => [
   [x, y],
@@ -127,6 +127,46 @@ describe('city island', () => {
     const buildings = island.getObjectByName('buildings')!;
     expect(buildings.parent!.position.x).toBeCloseTo(-ISLAND_CENTER.x, 5);
     expect(buildings.parent!.position.z).toBeCloseTo(-ISLAND_CENTER.z, 5);
+  });
+});
+
+describe('world content follows the island', () => {
+  const sceneWithIsland = (): Scene => {
+    const scene = new Scene();
+    scene.add(buildIsland(data([])));
+    return scene;
+  };
+
+  it('trees_and_traffic_are_adopted_by_the_island_group', () => {
+    const scene = sceneWithIsland();
+    const trees = new Mesh(new BufferGeometry(), new MeshBasicMaterial());
+    trees.name = 'trees';
+    const traffic = new Points(new BufferGeometry(), new PointsMaterial());
+    traffic.name = 'traffic:Reforma';
+    const landmarks = new Group();
+    landmarks.name = 'landmarks';
+    scene.add(trees, traffic, landmarks);
+    adoptIntoIsland(scene);
+    const inner = scene.getObjectByName(ISLAND_NAME)!.children[0];
+    expect(trees.parent).toBe(inner);
+    expect(traffic.parent).toBe(inner);
+    expect(landmarks.parent).toBe(inner);
+    // Idempotente: una segunda pasada no mueve nada.
+    adoptIntoIsland(scene);
+    expect(trees.parent).toBe(inner);
+  });
+
+  it('adopted_materials_discard_fragments_outside_island_radius', () => {
+    const scene = sceneWithIsland();
+    const traffic = new Points(new BufferGeometry(), new PointsMaterial());
+    traffic.name = 'traffic:Reforma';
+    scene.add(traffic);
+    adoptIntoIsland(scene);
+    const shader = { vertexShader: '#include <project_vertex>\n', fragmentShader: 'void main() {\n', uniforms: {} as Record<string, unknown> };
+    (traffic.material as PointsMaterial).onBeforeCompile!(shader as never, undefined as never);
+    expect(shader.vertexShader).toContain('vIslandDist');
+    expect(shader.fragmentShader).toContain('discard');
+    expect(JSON.stringify(shader)).toContain(String(ISLAND_RADIUS));
   });
 });
 

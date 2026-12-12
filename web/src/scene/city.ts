@@ -5,7 +5,10 @@ import {
   Float32BufferAttribute,
   Group,
   Mesh,
+  Material,
   MeshStandardMaterial,
+  Object3D,
+  Scene,
   ShapeUtils,
   Vector2,
 } from 'three';
@@ -206,10 +209,51 @@ export function buildIsland(data: OsmData): Group {
   return island;
 }
 
+/** Objetos del mundo (coordenadas OSM) que deben girar y recortarse con la isla. */
+const isWorldContent = (name: string): boolean => name === 'trees' || name === 'landmarks' || name.startsWith('traffic:');
+
+/** Descarta en el shader todo fragmento fuera de la losa (en el espacio local del grupo de la ciudad). */
+function clipToIsland(material: Material): void {
+  if (material.userData.islandClip) return;
+  material.userData.islandClip = true;
+  const prev = material.onBeforeCompile;
+  material.onBeforeCompile = (shader, renderer) => {
+    prev?.call(material, shader, renderer);
+    shader.vertexShader = 'varying float vIslandDist;\n' + shader.vertexShader.replace(
+      '#include <project_vertex>',
+      `#include <project_vertex>
+      vec4 islandLocal = vec4(transformed, 1.0);
+      #ifdef USE_INSTANCING
+        islandLocal = instanceMatrix * islandLocal;
+      #endif
+      vIslandDist = length(islandLocal.xz - vec2(${ISLAND_CENTER.x.toFixed(1)}, ${(-ISLAND_CENTER.z).toFixed(1)}));`,
+    );
+    shader.fragmentShader =
+      'varying float vIslandDist;\n' +
+      shader.fragmentShader.replace('void main() {', `void main() {\n  if (vIslandDist > ${ISLAND_RADIUS.toFixed(1)}) discard;`);
+  };
+  material.needsUpdate = true;
+}
+
+/** Mueve árboles, tráfico e hitos al grupo de la isla (mismo desplazamiento y giro) y los recorta por su radio. */
+export function adoptIntoIsland(scene: Scene): void {
+  const inner = scene.getObjectByName(ISLAND_NAME)?.children[0];
+  if (!inner) return;
+  for (const obj of [...scene.children]) {
+    if (!isWorldContent(obj.name)) continue;
+    inner.add(obj);
+    if (obj.name === 'landmarks') continue;
+    const mat = (obj as Object3D & { material?: Material | Material[] }).material;
+    for (const m of Array.isArray(mat) ? mat : mat ? [mat] : []) clipToIsland(m);
+  }
+}
+
 function swap(ctx: AppContext, data: OsmData): void {
   const old = ctx.scene.getObjectByName(ISLAND_NAME);
   const prevRot = old?.rotation.y ?? 0;
+  const adopted = old ? [...old.children[0].children].filter((o) => isWorldContent(o.name)) : [];
   if (old) {
+    adopted.forEach((o) => o.removeFromParent());
     ctx.scene.remove(old);
     old.traverse((o) => {
       if (o instanceof Mesh) {
@@ -220,6 +264,7 @@ function swap(ctx: AppContext, data: OsmData): void {
   }
   const island = buildIsland(data);
   island.rotation.y = prevRot;
+  adopted.forEach((o) => island.children[0].add(o));
   ctx.scene.add(island);
 }
 
