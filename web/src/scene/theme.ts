@@ -1,3 +1,89 @@
+import { Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
 import type { AppContext } from '../contracts';
+import { PALETTES, type ThemeName } from '../theme/palette';
+import { getPostfx } from './postfx';
+import { AVENUES_NAME, createAvenues } from './neon/avenues';
 
-export function init(_ctx: AppContext): void {}
+/** Los vertex colors de la ciudad son de Atardecer; en Neón se multiplican por este tinte oscuro. */
+const NEON_TINT = new Color('#3a5a7a'); // design-lint: ok
+const NEON_EMISSIVE = new Color('#ffd27a'); // design-lint: ok
+const NEON_EMISSIVE_INTENSITY = 1.6;
+
+/** Ventanas: rejilla en coordenadas de mundo sobre las paredes (normal casi horizontal). */
+const WINDOW_GLSL = /* glsl */ `
+  float wall = 1.0 - smoothstep(0.2, 0.5, abs(vNormalW.y));
+  vec2 cell = vec2((vWorld.x + vWorld.z) / 5.0, vWorld.y / 3.2);
+  vec2 f = fract(cell);
+  float lit = step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.7);
+  float on = step(0.55, fract(sin(dot(floor(cell), vec2(12.9898, 78.233))) * 43758.5453));
+  totalEmissiveRadiance *= wall * lit * on;
+`;
+
+function addWindowShader(mat: MeshStandardMaterial): void {
+  if (mat.userData.windows) return;
+  mat.userData.windows = true;
+  mat.onBeforeCompile = (shader) => {
+    shader.vertexShader = shader.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;\nvarying vec3 vNormalW;')
+      .replace(
+        '#include <begin_vertex>',
+        '#include <begin_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvNormalW = normalize(mat3(modelMatrix) * objectNormal);',
+      );
+    shader.fragmentShader = shader.fragmentShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;\nvarying vec3 vNormalW;')
+      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${WINDOW_GLSL}`);
+  };
+  mat.needsUpdate = true;
+}
+
+/** Avenidas luminosas: se crean una vez dentro del grupo de la ciudad y solo se muestran en Neón. */
+function syncAvenues(ctx: AppContext, neon: boolean, color: string): void {
+  let av = ctx.scene.getObjectByName(AVENUES_NAME) as Mesh | undefined;
+  if (!av) {
+    const parent = ctx.scene.getObjectByName('buildings')?.parent;
+    if (!neon || !parent) return;
+    av = createAvenues(ctx.data?.roads ?? [], color);
+    parent.add(av);
+  }
+  (av.material as MeshBasicMaterial).color.set(color);
+  av.visible = neon;
+}
+
+/** Cambia en vivo la ciudad, las luces y el postproceso al tema pedido; sin recargar nada. */
+export function applyTheme(name: ThemeName, ctx: AppContext): void {
+  const pal = PALETTES[name];
+  const neon = name === 'neon';
+
+  const buildings = ctx.scene.getObjectByName('buildings');
+  if (buildings instanceof Mesh) {
+    const mat = buildings.material as MeshStandardMaterial;
+    mat.color.set(neon ? NEON_TINT : '#ffffff'); // design-lint: ok
+    mat.emissive.copy(NEON_EMISSIVE);
+    mat.emissiveIntensity = neon ? NEON_EMISSIVE_INTENSITY : 0;
+    if (neon) addWindowShader(mat);
+  }
+  syncAvenues(ctx, neon, pal.road);
+  const ground = ctx.scene.getObjectByName('ground');
+  if (ground instanceof Mesh) (ground.material as MeshStandardMaterial).color.set(pal.ground);
+
+  ctx.scene.traverse((o) => {
+    if (o instanceof DirectionalLight) {
+      o.color.set(pal.sun);
+      o.intensity = neon ? 0.9 : 3.2;
+    } else if (o instanceof HemisphereLight) {
+      o.color.set(pal.ambient);
+      o.groundColor.set(pal.ground);
+      o.intensity = neon ? 0.7 : 0.9;
+    }
+  });
+
+  getPostfx()?.setPreset(name);
+}
+
+export function init(ctx: AppContext): void {
+  let current: ThemeName = 'atardecer';
+  ctx.bus.on('theme-toggle', () => {
+    current = current === 'atardecer' ? 'neon' : 'atardecer';
+    applyTheme(current, ctx);
+  });
+}
