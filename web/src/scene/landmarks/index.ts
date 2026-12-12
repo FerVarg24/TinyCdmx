@@ -46,7 +46,7 @@ async function buildOne(l: Landmark, loader: GlbLoader): Promise<Group> {
     model = buildProcedural(l.id);
     g.userData.source = 'procedural';
   }
-  model.scale.multiplyScalar(2.5);
+  model.scale.multiplyScalar(1.5);
   g.add(model);
   // El anillo rodea la base del modelo: si fuera menor, el cerro o el basamento lo taparían.
   const b = new Box3().setFromObject(model);

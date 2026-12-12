@@ -62,8 +62,7 @@ describe('hitos procedurales', () => {
     expect(count(utopia, 'orbe')).toBe(1);
   });
 
-  it('landmark_materials_use_distinct_stone_and_saturated_accents', () => {
-    const palettes = new Set<string>();
+  it('landmark_materials_use_muted_architectural_finishes', () => {
     for (const l of LANDMARKS) {
       const used = new Set<string>();
       let maxSaturation = 0;
@@ -81,11 +80,16 @@ describe('hitos procedurales', () => {
         used.add(mat.color.getHexString());
       }
       expect(used.size, `${l.id} monocromo`).toBeGreaterThanOrEqual(2);
-      expect(maxSaturation, l.id).toBeGreaterThan(0.6);
-      expect(lightest, l.id).toBeGreaterThan(0.8);
-      palettes.add([...used].sort().join(','));
+      expect(maxSaturation, l.id).toBeLessThan(0.6);
+      expect(lightest, l.id).toBeGreaterThan(0.7);
     }
-    expect(palettes.size).toBe(LANDMARKS.length);
+    const finish = (id: string, part: string) =>
+      (buildProcedural(id).getObjectByName(part) as Mesh<BufferGeometry, MeshStandardMaterial>).material.color.getHexString();
+    expect(finish('monumento-revolucion', 'cupula')).toBe('5e857a');
+    expect(finish('bellas-artes', 'cupula')).toBe('c48b3b');
+    expect(finish('angel-independencia', 'victoria')).toBe('c9a24b');
+    for (let i = 1; i <= 3; i++) expect(finish('torre-latino', `prisma-${i}`)).toBe('5f788a');
+    expect(count(buildProcedural('torre-latino'), 'entrepisos')).toBe(1);
     const templo = buildProcedural('templo-mayor');
     expect(count(templo, 'nivel-')).toBe(5);
     expect(count(templo, 'escalon-')).toBe(12);
@@ -110,7 +114,7 @@ describe('hitos procedurales', () => {
       const ring = g.getObjectByName(`ring:${l.id}`) as Mesh;
       const geo = ring.geometry as RingGeometry;
       const model = g.getObjectByName(`procedural:${l.id}`) as Group;
-      expect(model.scale.toArray()).toEqual([2.5, 2.5, 2.5]);
+      expect(model.scale.toArray()).toEqual([1.5, 1.5, 1.5]);
       const body = box(model);
       const half = Math.max(-body.min.x, body.max.x, -body.min.z, body.max.z);
       expect(geo).toBeInstanceOf(RingGeometry);

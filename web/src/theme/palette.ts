@@ -16,9 +16,9 @@ export const WALL_TONES = {
 export const ROOF_TONES = ['#c4623f', '#ce984b', '#99958c', '#879279'];
 
 export const LANDMARK_TONES = {
-  stone: '#ffe5bb', marble: '#fff7e9', ochre: '#df8930', gold: '#ffba13',
-  terracotta: '#cb4c28', red: '#da3022', blue: '#137ac8', glass: '#52b6d9',
-  turquoise: '#14b8a5', copper: '#dc672f', forest: '#507733',
+  stone: '#dfd3be', volcanic: '#7a463b', concrete: '#c8c0b4', glass: '#5f788a',
+  copper: '#5e857a', bronze: '#b89352', marble: '#eee8db', metal: '#b6b9ba',
+  ochre: '#c48b3b', gold: '#c9a24b', forest: '#687454',
 };
 
 export interface Palette {
