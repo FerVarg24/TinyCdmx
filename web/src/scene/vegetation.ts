@@ -1,6 +1,8 @@
-import { ConeGeometry, DynamicDrawUsage, InstancedMesh, Matrix4, MeshLambertMaterial } from 'three';
+import { BufferAttribute, Color, ConeGeometry, CylinderGeometry, DynamicDrawUsage, InstancedMesh, Matrix4, MeshLambertMaterial } from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { AppContext, Park, Point2 } from '../contracts';
-import { ATARDECER } from '../theme/palette';
+import { PALETTES, type ThemeName } from '../theme/palette';
+import { insideIsland } from './city';
 
 /** Árboles por m² de parque. */
 export const DEFAULT_DENSITY = 0.004;
@@ -55,7 +57,7 @@ export function scatterTrees(parks: Park[], density: number = DEFAULT_DENSITY): 
     let placed = 0;
     for (let tries = 0; placed < want && tries < want * 20; tries++) {
       const p: Point2 = [minX + rand() * (maxX - minX), minY + rand() * (maxY - minY)];
-      if (!pointInPolygon(p, poly)) continue;
+      if (!pointInPolygon(p, poly) || !insideIsland(p)) continue;
       out.push(p);
       placed++;
       if (out.length >= MAX_TREES) return out;
@@ -64,24 +66,65 @@ export function scatterTrees(parks: Park[], density: number = DEFAULT_DENSITY): 
   return out;
 }
 
+/** Dos tonos de copa por tema: el base y uno más oscuro. */
+export function toneColors(theme: ThemeName): [Color, Color] {
+  const base = new Color(PALETTES[theme].tree);
+  return [base, base.clone().multiplyScalar(0.62)];
+}
+
+/** Colores (hex) con los que se tiñen las copas. */
+export function treeTones(mesh: InstancedMesh): string[] {
+  return (mesh.userData.tones as Color[] | undefined)?.map((c) => `#${c.getHexString()}`) ?? [];
+}
+
+/** Aplica los dos tonos del tema a las instancias (alternados de forma determinista). */
+export function applyTreeTheme(mesh: InstancedMesh, theme: ThemeName): void {
+  const tones = toneColors(theme);
+  mesh.userData.tones = tones;
+  for (let i = 0; i < mesh.count; i++) mesh.setColorAt(i, tones[(i * 7) % 3 === 0 ? 1 : 0]);
+  if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+}
+
+/** Copa + tronco en una sola geometría; el color por vértice deja el tronco marrón. */
+function treeGeometry() {
+  const crown = new ConeGeometry(3, 9, 5);
+  crown.translate(0, 4.5 + 2, 0);
+  const trunk = new CylinderGeometry(0.5, 0.7, 2.5, 5);
+  trunk.translate(0, 1.25, 0);
+  const paint = (g: ConeGeometry | CylinderGeometry, c: Color) => {
+    const n = g.attributes.position.count;
+    const a = new Float32Array(n * 3);
+    for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3);
+    g.setAttribute('color', new BufferAttribute(a, 3));
+  };
+  paint(crown, new Color('#ffffff'));
+  paint(trunk, new Color('#5a4030'));
+  return mergeGeometries([crown, trunk])!;
+}
+
 /** Todos los árboles en un único InstancedMesh. Mundo (x este, y norte) → three (x, 0, -y). */
-export function buildTreeMesh(points: Point2[], color: string = ATARDECER.tree): InstancedMesh {
-  const geometry = new ConeGeometry(3, 9, 5);
-  geometry.translate(0, 4.5, 0);
-  const mesh = new InstancedMesh(geometry, new MeshLambertMaterial({ color }), Math.max(points.length, 1));
+export function buildTreeMesh(points: Point2[], theme: ThemeName = 'atardecer'): InstancedMesh {
+  const mesh = new InstancedMesh(treeGeometry(), new MeshLambertMaterial({ vertexColors: true }), Math.max(points.length, 1));
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   const m = new Matrix4();
   points.forEach(([x, y], i) => {
-    const s = 0.7 + ((i * 37) % 10) / 16;
+    const s = 0.6 + ((i * 37) % 11) / 10;
     m.makeScale(s, s, s).setPosition(x, 0, -y);
     mesh.setMatrixAt(i, m);
   });
   mesh.count = points.length;
   mesh.instanceMatrix.needsUpdate = true;
   mesh.name = 'trees';
+  applyTreeTheme(mesh, theme);
   return mesh;
 }
 
 export function init(ctx: AppContext): void {
-  ctx.scene.add(buildTreeMesh(scatterTrees(ctx.data.parks)));
+  const mesh = buildTreeMesh(scatterTrees(ctx.data.parks));
+  ctx.scene.add(mesh);
+  let current: ThemeName = 'atardecer';
+  ctx.bus.on('theme-toggle', () => {
+    current = current === 'atardecer' ? 'neon' : 'atardecer';
+    applyTreeTheme(mesh, current);
+  });
 }
