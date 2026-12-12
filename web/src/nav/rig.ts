@@ -39,11 +39,28 @@ const TOUR_DWELL = 6;
 const SMOOTH = 3.2;
 /** Inclinación extra de cámara permitida (rad): sin ir bajo el suelo ni a cenital. */
 export const TILT_RANGE = { min: -0.2, max: 0.45 };
-const SPIN_DECAY = 3;
+const SPIN_DECAY = 3.5;
+/** Franja (rad) donde la inclinación frena con suavidad antes del límite. */
+const TILT_SOFT = 0.15;
 const MAX_SPIN = 4;
 const FOCUS_ZOOM = 0.7;
 const UNFOCUS_ZOOM = 0.5;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
+/** Inclinación suave: lineal en el interior y tangente hiperbólica hacia el límite. */
+function softTilt(raw: number): number {
+  const { min, max } = TILT_RANGE;
+  if (raw > max - TILT_SOFT) return max - TILT_SOFT + TILT_SOFT * Math.tanh((raw - (max - TILT_SOFT)) / TILT_SOFT);
+  if (raw < min + TILT_SOFT) return min + TILT_SOFT - TILT_SOFT * Math.tanh((min + TILT_SOFT - raw) / TILT_SOFT);
+  return raw;
+}
+
+/** Franja (unidades de escena) donde el pan frena con suavidad antes del borde de la isla. */
+const PAN_SOFT = ISLAND_RADIUS * 0.25;
+/** Largo de pan suave: lineal en el interior y tangente hiperbólica hacia el borde. */
+function softPanLen(raw: number): number {
+  const knee = ISLAND_RADIUS - PAN_SOFT;
+  return raw > knee ? knee + PAN_SOFT * Math.tanh((raw - knee) / PAN_SOFT) : raw;
+}
 
 /** lon/lat → posición de escena (x este, z sur), y = 0. */
 export function landmarkPosition(l: Landmark): Vector3 {
@@ -138,9 +155,10 @@ export function createRig(opts: RigOptions): Rig {
   const Y = new Vector3(0, 1, 0);
   const worldLook = new Vector3();
   let scale = 1, shift = 0, orbit = 0;
-  let tilt = 0, tiltView = 0, zoomT = 0, spinVel = 0;
+  let tilt = 0, tiltRaw = 0, tiltView = 0, zoomT = 0, spinVel = 0;
   let userZoom = false, grabbing = false, gestureFocus = false;
   const panOffset = new Vector3();
+  const panRaw = new Vector3();
   const panView = new Vector3();
   const tilted = Math.atan2(PITCH.up, PITCH.back);
   const pitchNorm = Math.hypot(PITCH.up, PITCH.back);
@@ -149,6 +167,7 @@ export function createRig(opts: RigOptions): Rig {
     userZoom = false;
     zoomT = 0;
     panOffset.set(0, 0, 0);
+    panRaw.set(0, 0, 0);
   };
   const engage = (): void => {
     idleFor = 0;
@@ -187,6 +206,7 @@ export function createRig(opts: RigOptions): Rig {
     }),
     bus.on('swipe', (e) => {
       idleFor = 0;
+      if (grabbing) return;
       unfocusIfNeeded();
       clearUser();
       gestureFocus = false;
@@ -203,6 +223,7 @@ export function createRig(opts: RigOptions): Rig {
     }),
     bus.on('hold-open', () => {
       idleFor = 0;
+      if (grabbing) return;
       if (state === 'focused' || landmarks.length === 0) return;
       clearUser();
       state = 'focused';
@@ -241,16 +262,19 @@ export function createRig(opts: RigOptions): Rig {
           clearUser();
           gestureFocus = false;
           tilt = 0;
+          tiltRaw = 0;
           state = 'tour';
           tourClock = 0;
           bus.emit({ type: 'gesture-state', mode: 'auto-tour', hands: 0 });
         }
       }
-      if (!grabbing && Math.abs(spinVel) > 1e-3) {
+      if (Math.abs(spinVel) > 1e-3) {
         const island = opts.island?.();
-        if (island) island.rotation.y += spinVel * dt;
+        if (island && !grabbing) island.rotation.y += spinVel * dt;
+        // Con la mano quieta también decae: al soltar no hay empujón.
         spinVel *= Math.exp(-SPIN_DECAY * dt);
-      }
+      } else spinVel = 0;
+      if (grabbing) idleFor = 0;
       if (state === 'tour') {
         tourClock += dt;
         if (tourClock >= TOUR_DWELL) {
@@ -267,7 +291,8 @@ export function createRig(opts: RigOptions): Rig {
         // Vista libre: de la isla completa (zoom 0) al hito imantado (zoom 1).
         const eff = panOffset.clone().applyAxisAngle(Y, -yaw).multiplyScalar(zoomT);
         lookGoal.copy(eff);
-        if (landmarks.length > 0) lookGoal.lerp(targets[index], zoomT * zoomT);
+        // El imán se suspende mientras se agarra la isla.
+        if (landmarks.length > 0 && !grabbing) lookGoal.lerp(targets[index], zoomT * zoomT);
         distGoal = islandDist * Math.pow((NEAR_DIST * 1.6) / islandDist, zoomT);
       } else if (state !== 'idle' && landmarks.length > 0) {
         lookGoal.copy(targets[index]);
@@ -324,17 +349,22 @@ export function createRig(opts: RigOptions): Rig {
       const island = opts.island?.();
       if (island) island.rotation.y += dyaw;
       spinVel = clamp(spinVel * 0.5 + dyaw * 30, -MAX_SPIN, MAX_SPIN);
-      tilt = clamp(tilt + dtilt, TILT_RANGE.min, TILT_RANGE.max);
+      tiltRaw = clamp(tiltRaw + dtilt, TILT_RANGE.min - 3 * TILT_SOFT, TILT_RANGE.max + 3 * TILT_SOFT);
+      tilt = softTilt(tiltRaw);
     },
     release() {
       grabbing = false;
     },
     pan(dx, dz) {
       engage();
-      panOffset.x += dx;
-      panOffset.z += dz;
-      const len = Math.hypot(panOffset.x, panOffset.z);
-      if (len > ISLAND_RADIUS) panOffset.multiplyScalar(ISLAND_RADIUS / len);
+      panRaw.x += dx;
+      panRaw.z += dz;
+      const raw = Math.hypot(panRaw.x, panRaw.z);
+      const cap = ISLAND_RADIUS + 3 * PAN_SOFT;
+      if (raw > cap) panRaw.multiplyScalar(cap / raw);
+      const len = Math.hypot(panRaw.x, panRaw.z);
+      panOffset.copy(panRaw);
+      if (len > 0) panOffset.multiplyScalar(softPanLen(len) / len);
     },
     zoom(delta) {
       engage();
