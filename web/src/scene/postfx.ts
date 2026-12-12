@@ -75,14 +75,15 @@ export function createComposer(renderer: WebGLRenderer, scene: Scene, camera: Pe
   const exposure = new ExposureEffect();
   const tone = new ToneMappingEffect({ mode: ToneMappingMode.ACES_FILMIC });
   composer.addPass(new EffectPass(camera, bloom, exposure, tone));
-  composer.addPass(new EffectPass(camera, new TiltShiftEffect()));
+  const tilt = new TiltShiftEffect();
+  composer.addPass(new EffectPass(camera, tilt));
 
   const controller = createPostfxController((s) => {
     bloom.intensity = s.bloom;
     exposure.uniforms.get('exposure')!.value = s.exposure;
   });
   controller.setPreset('atardecer');
-  return { composer, ...controller };
+  return { composer, tilt, ...controller };
 }
 
 let active: ReturnType<typeof createComposer> | undefined;
@@ -93,6 +94,8 @@ export function init(ctx: AppContext): void {
   const { renderer, scene, camera, bus } = ctx;
   const fx = createComposer(renderer, scene, camera);
   active = fx;
+  bus.on('focus', () => fx.tilt.setFocused(true));
+  bus.on('unfocus', () => fx.tilt.setFocused(false));
   bus.on('brightness', (e) => fx.adjustBrightness(e.delta));
   // El bucle de renderer.ts llama renderer.render: lo redirigimos al composer.
   const baseRender = renderer.render.bind(renderer);
