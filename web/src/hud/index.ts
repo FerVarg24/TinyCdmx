@@ -1,3 +1,5 @@
+import '../index.css';
+import './hud.css';
 import type { AppContext } from '../contracts';
 import { mountCard } from './card';
 

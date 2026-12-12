@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { createPostfxController, PRESETS } from './postfx';
-import { tiltShiftBlur } from './tiltshift';
+import { EffectAttribute } from 'postprocessing';
+import { TiltShiftEffect, tiltShiftBlur } from './tiltshift';
 
 describe('postproceso', () => {
   it('brightness_step_raises_exposure_and_bloom', () => {
@@ -41,5 +42,21 @@ describe('postproceso', () => {
     expect(tiltShiftBlur(0.02)).toBeGreaterThan(0.5);
     expect(tiltShiftBlur(0.98)).toBeGreaterThan(0.5);
     expect(tiltShiftBlur(0.2)).toBeLessThan(tiltShiftBlur(0.05));
+  });
+
+  it('tiltshift_weight_is_continuous_at_focus_edge', () => {
+    let maxStep = 0;
+    for (let i = 0; i < 1000; i++) maxStep = Math.max(maxStep, Math.abs(tiltShiftBlur((i + 1) / 1000) - tiltShiftBlur(i / 1000)));
+    expect(maxStep).toBeLessThan(0.02);
+    expect(tiltShiftBlur(0.5 - 0.18 - 1e-4)).toBeLessThan(1e-3);
+    // el desenfoque lee el mismo búfer procesado que la zona nítida: pasada propia, sin salto de color
+    expect(new TiltShiftEffect().getAttributes() & EffectAttribute.CONVOLUTION).toBeTruthy();
+  });
+
+  it('tiltshift_does_not_change_brightness_in_focus', () => {
+    expect(tiltShiftBlur(0.5)).toBe(0);
+    expect(tiltShiftBlur(0.5 + 0.18)).toBe(0);
+    // en una pasada fusionada leería el búfer sin exposición ni tone mapping (franja más oscura/plana)
+    expect(new TiltShiftEffect().getAttributes() & EffectAttribute.CONVOLUTION).toBeTruthy();
   });
 });
