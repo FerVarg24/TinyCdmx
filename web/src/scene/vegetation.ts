@@ -5,9 +5,9 @@ import { PALETTES, type ThemeName } from '../theme/palette';
 import { cityReady, insideIsland, tintGeometry } from './city';
 
 /** Árboles por m² de parque. */
-export const DEFAULT_DENSITY = 0.007;
+export const DEFAULT_DENSITY = 0.014;
 /** Tope duro para mantener la escena ligera. */
-export const MAX_TREES = 9000;
+export const MAX_TREES = 18000;
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;

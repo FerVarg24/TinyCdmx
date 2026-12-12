@@ -8,6 +8,8 @@ import { buildRoads, cityReady } from './city';
 const NEON_TINT = new Color('#7aa8d0'); // design-lint: ok
 const NEON_EMISSIVE = new Color('#ffd27a'); // design-lint: ok
 const NEON_EMISSIVE_INTENSITY = 1.6;
+/** El agua de Atardecer recoge un poco de la luz cálida del sol, sin dejar de ser azul-grisácea. */
+const WATER_SUN_WARMTH = 0.14;
 
 function syncRoads(ctx: AppContext, neon: boolean, color: string): void {
   let roads = ctx.scene.getObjectByName('roads');
@@ -62,7 +64,9 @@ export function syncIsland(name: ThemeName, ctx: AppContext): void {
   syncRoads(ctx, neon, pal.road);
   for (const [layer, color] of Object.entries({ ground: pal.ground, parks: pal.park, water: pal.water })) {
     const mesh = ctx.scene.getObjectByName(layer);
-    if (mesh instanceof Mesh) (mesh.material as MeshStandardMaterial).color.set(color);
+    if (!(mesh instanceof Mesh)) continue;
+    const target = (mesh.material as MeshStandardMaterial).color.set(color);
+    if (layer === 'water' && !neon) target.lerp(new Color(pal.sun), WATER_SUN_WARMTH);
   }
   const edge = ctx.scene.getObjectByName('island-edge');
   if (edge instanceof Mesh) (edge.material as MeshStandardMaterial).color.set(neon ? '#0c1420' : '#2b2622'); // design-lint: ok zócalo oscuro

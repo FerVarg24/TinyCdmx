@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { BoxGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene } from 'three';
+import { SRGBColorSpace, BoxGeometry, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial, PerspectiveCamera, Scene } from 'three';
 import type { AppContext, AppEvent } from '../contracts';
 import { createBus } from '../core/events';
 
@@ -65,5 +65,28 @@ describe('tema', () => {
     expect(av.geometry.getAttribute('position').count).toBe(4); // solo la vía principal, no el footway
     applyTheme('atardecer', ctx);
     expect(av.visible).toBe(false);
+  });
+
+  it('water_color_is_muted_blue_grey', () => {
+    const ctx = makeCtx();
+    const water = new Mesh(new BoxGeometry(), new MeshStandardMaterial());
+    water.name = 'water';
+    ctx.scene.add(water);
+    applyTheme('atardecer', ctx);
+    const c = (water.material as MeshStandardMaterial).color;
+    const hsl = { h: 0, s: 0, l: 0 };
+    c.getHSL(hsl, SRGBColorSpace);
+    const hex = c.getHex(SRGBColorSpace);
+    const [r, , b] = [hex >> 16, hex >> 8 & 255, hex & 255];
+    expect(r / b).toBeGreaterThanOrEqual(0.82); // recoge la luz cálida del atardecer
+    expect(c.b).toBeGreaterThan(c.r);
+    expect(hsl.h).toBeGreaterThan(0.45);
+    expect(hsl.h).toBeLessThan(0.62);
+    expect(hsl.s).toBeLessThan(0.3);
+    expect(hsl.l).toBeGreaterThan(0.45);
+    applyTheme('neon', ctx);
+    const n = (water.material as MeshStandardMaterial).color;
+    expect(n.b).toBeGreaterThan(n.r);
+    expect(n.r + n.g + n.b).toBeLessThan(0.5);
   });
 });

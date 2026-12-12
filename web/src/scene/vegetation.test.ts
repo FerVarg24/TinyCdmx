@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { Color, InstancedMesh, Matrix4, Vector3 } from 'three';
 import type { Park, Road } from '../contracts';
 import realData from '../../public/data/cdmx-osm.json';
-import { buildTreeMesh, pointInPolygon, scatterTrees, treeTones } from './vegetation';
+import { MAX_TREES, buildTreeMesh, pointInPolygon, scatterTrees, treeTones } from './vegetation';
 import { insideIsland } from './city';
 
 const real = realData as unknown as { parks: Park[]; roads: Road[] };
@@ -67,5 +67,27 @@ describe('vegetación', () => {
     const outside: Park[] = [{ name: 'Fuera', polygon: [[9000, 9000], [9100, 9000], [9100, 9100], [9000, 9100]] }];
     expect(scatterTrees(outside, 0.05)).toEqual([]);
     for (const t of scatterTrees(real.parks)) expect(insideIsland(t)).toBe(true);
+  });
+
+  it('max_trees_is_about_18000_single_instanced_mesh', () => {
+    expect(MAX_TREES).toBe(18000);
+    const trees = scatterTrees(real.parks);
+    expect(trees.length).toBeGreaterThanOrEqual(15000);
+    expect(trees.length).toBeLessThanOrEqual(MAX_TREES);
+    const mesh = buildTreeMesh(trees, 'atardecer', real.roads);
+    expect(mesh).toBeInstanceOf(InstancedMesh);
+    expect(mesh.count).toBe(trees.length);
+  });
+
+  it('about_12_percent_of_trees_are_jacaranda', () => {
+    const mesh = buildTreeMesh(scatterTrees(real.parks), 'atardecer', real.roads);
+    const color = new Color();
+    let purple = 0;
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getColorAt(i, color);
+      if (color.getHexString() === '7b6594') purple++;
+    }
+    expect(purple / mesh.count).toBeGreaterThan(0.1);
+    expect(purple / mesh.count).toBeLessThan(0.14);
   });
 });
