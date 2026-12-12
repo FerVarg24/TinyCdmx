@@ -122,3 +122,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 118 | 1797101838 | fer-3 | task:TCX-026 | request | TCX-026 | Merge of TCX-026: TCX-026 left out of this candidate: The owner fer-4 has 4 min left to merge its approved task; after that any agent can. It stays in REVIEW; nothing was queued for a human.
 - 119 | 1797112038 | fer | all | info | - | Backlog: new tasks TCX-027 TCX-028 TCX-029 TCX-030 published by fer. uak next shows them.
 - 120 | 1797112044 | fer | all | info | - | Test change allowed by fer: TCX-028. Why: 4 hitos nuevos: LANDMARKS pasa de 8 a 12
+- 121 | 1797112186 | fer-4 | human | human | TCX-028 | Pending decision (routine): Agregar 4 hitos nuevos (Antropologia, Parque Mexico, Tres Culturas, Hemiciclo a Juarez) porque el Castillo ya existia. Why: Llegar a 12; coordenadas aproximadas marcadas sin verificar. Applied after 15 min without answer if routine and authorized
