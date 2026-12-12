@@ -213,7 +213,7 @@ export function buildIsland(data: OsmData): Group {
 const isWorldContent = (name: string): boolean => name === 'trees' || name === 'landmarks' || name.startsWith('traffic:');
 
 /** Descarta en el shader todo fragmento fuera de la losa (en el espacio local del grupo de la ciudad). */
-function clipToIsland(material: Material): void {
+export function clipToIsland(material: Material): void {
   if (material.userData.islandClip) return;
   material.userData.islandClip = true;
   const prev = material.onBeforeCompile;

@@ -2,6 +2,7 @@ import { Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, Mesh
 import type { AppContext } from '../contracts';
 import { PALETTES, type ThemeName } from '../theme/palette';
 import { getPostfx } from './postfx';
+import { clipToIsland } from './city';
 import { AVENUES_NAME, createAvenues } from './neon/avenues';
 
 /** Los vertex colors de la ciudad son de Atardecer; en Neón se multiplican por este tinte oscuro. */
@@ -42,8 +43,10 @@ function syncAvenues(ctx: AppContext, neon: boolean, color: string): void {
   if (!av) {
     const parent = ctx.scene.getObjectByName('buildings')?.parent;
     if (!neon || !parent) return;
-    av = createAvenues(ctx.data?.roads ?? [], color);
+    const av = createAvenues(ctx.data?.roads ?? [], color);
+    clipToIsland(av.material);
     parent.add(av);
+    return;
   }
   (av.material as MeshBasicMaterial).color.set(color);
   av.visible = neon;
@@ -65,6 +68,8 @@ export function applyTheme(name: ThemeName, ctx: AppContext): void {
   syncAvenues(ctx, neon, pal.road);
   const ground = ctx.scene.getObjectByName('ground');
   if (ground instanceof Mesh) (ground.material as MeshStandardMaterial).color.set(pal.ground);
+  const edge = ctx.scene.getObjectByName('island-edge');
+  if (edge instanceof Mesh) (edge.material as MeshStandardMaterial).color.set(pal.ground).multiplyScalar(0.78);
 
   ctx.scene.traverse((o) => {
     if (o instanceof DirectionalLight) {

@@ -7,7 +7,7 @@ const WIDTH = 7;
 const HEIGHT = 0.25;
 
 /** Cinta plana por cada tramo de las vías principales; el mundo usa z = -y como el resto de la escena. */
-export function createAvenues(roads: Road[], color: string): Mesh {
+export function createAvenues(roads: Road[], color: string): Mesh<BufferGeometry, MeshBasicMaterial> {
   const pos: number[] = [];
   const idx: number[] = [];
   for (const r of roads) {

@@ -1,9 +1,10 @@
 import { describe, expect, it, vi } from 'vitest';
-import type { Building, OsmData } from '../contracts';
-import { ATARDECER } from '../theme/palette';
+import type { AppContext, Building, OsmData } from '../contracts';
+import { ATARDECER, PALETTES } from '../theme/palette';
+import { applyTheme } from './theme';
 import fixture from '../fixtures/osm-mini.json';
 import { ISLAND_CENTER, ISLAND_RADIUS, ISLAND_NAME, adoptIntoIsland, buildCityGeometry, buildIsland, loadCityData } from './city';
-import { BufferGeometry, Group, Mesh, MeshBasicMaterial, Points, PointsMaterial, Scene } from 'three';
+import { BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Points, PointsMaterial, Scene } from 'three';
 
 const square = (x: number, y: number, s = 10): Building['polygon'] => [
   [x, y],
@@ -91,6 +92,20 @@ describe('city geometry', () => {
 });
 
 describe('city island', () => {
+  it('clips_neon_avenues_and_recolors_the_edge', () => {
+    const scene = new Scene();
+    const osm = data([]);
+    osm.roads.push({ highway: 'primary', polyline: [[0, 0], [900, 0]] });
+    scene.add(buildIsland(osm));
+    applyTheme('neon', { scene, data: osm } as AppContext);
+    const av = scene.getObjectByName('avenues') as Mesh;
+    const shader = { vertexShader: '#include <project_vertex>', fragmentShader: 'void main() {' };
+    (av.material as MeshBasicMaterial).onBeforeCompile(shader as never, undefined as never);
+    expect(shader.fragmentShader).toContain(`if (vIslandDist > ${ISLAND_RADIUS.toFixed(1)}) discard;`);
+    const edge = scene.getObjectByName('island-edge') as Mesh;
+    expect((edge.material as MeshStandardMaterial).color).toEqual(new Color(PALETTES.neon.ground).multiplyScalar(0.78));
+  });
+
   it('buildings_outside_island_are_clipped', () => {
     const cx = ISLAND_CENTER.x;
     const cy = -ISLAND_CENTER.z; // contrato: y norte
