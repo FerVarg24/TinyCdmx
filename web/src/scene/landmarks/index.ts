@@ -1,8 +1,9 @@
 import { Box3, RingGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Object3D, Vector3 } from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { AppContext, Landmark } from '../../contracts';
-import { ATARDECER } from '../../theme/palette';
+import { ATARDECER, NEON } from '../../theme/palette';
 import { projectLonLat } from '../city';
+import { buildBeam, tintBeam } from './beam';
 import { CLAY_COLOR, buildProcedural, clayMaterial } from './procedural';
 
 export { CLAY_COLOR, projectLonLat };
@@ -94,21 +95,51 @@ export async function init(ctx: AppContext, loader: GlbLoader = new GLTFLoader()
   const root = await buildLandmarkGroup(ctx.landmarks, loader);
   ctx.scene.add(root);
   const ring = (id: string) => root.getObjectByName(`ring:${id}`);
+  // Los haces cuelgan de la escena, no del grupo de hitos: así `root` sólo contiene los modelos y sus anillos.
+  const beams = new Group();
+  beams.name = 'landmark-beams';
+  for (const l of ctx.landmarks) {
+    const b = buildBeam(l.id);
+    const [x, y] = projectLonLat(l.lon, l.lat);
+    b.position.set(x, b.position.y, -y);
+    beams.add(b);
+  }
+  ctx.scene.add(beams);
+  const beam = (id: string) => beams.getObjectByName(`beam:${id}`);
   const light = (id: string | undefined) => {
     for (const l of ctx.landmarks) {
       const r = ring(l.id);
       if (r) r.visible = l.id === id;
     }
   };
+  // El haz sólo marca el hito enfocado, no el que la mano apenas sobrevuela.
+  const shine = (id: string | undefined) => {
+    for (const l of ctx.landmarks) {
+      const b = beam(l.id);
+      if (b) b.visible = l.id === id;
+    }
+  };
+  let neon = false;
+  ctx.bus.on('theme-toggle', () => {
+    neon = !neon;
+    for (const l of ctx.landmarks) {
+      const b = beam(l.id);
+      if (b) tintBeam(b as Mesh, neon);
+      const r = ring(l.id) as Mesh | null;
+      if (r) (r.material as MeshBasicMaterial).color.set((neon ? NEON : ATARDECER).ring);
+    }
+  });
   let focused: string | undefined;
 
   ctx.bus.on('focus', (e) => {
     focused = e.landmarkId;
     light(focused);
+    shine(focused);
   });
   ctx.bus.on('unfocus', () => {
     focused = undefined;
     light(undefined);
+    shine(undefined);
   });
   ctx.bus.on('hand-detected', () => {
     if (focused) return;
