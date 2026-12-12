@@ -3,8 +3,8 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { createBus } from '../core/events';
 import { LANDMARKS } from '../data/landmarks';
 import type { AppEvent } from '../contracts';
-import { ISLAND_RADIUS, SLAB_DEPTH } from '../scene/city';
-import { FAR_DIST, NEAR_DIST, createRig } from './rig';
+import { ISLAND_CENTER, ISLAND_RADIUS, SLAB_DEPTH } from '../scene/city';
+import { FAR_DIST, NEAR_DIST, createRig, landmarkPosition } from './rig';
 
 function setup() {
   const bus = createBus();
@@ -86,8 +86,18 @@ function worstNdc(camera: PerspectiveCamera): number {
   }
   return worst;
 }
-// 8 % de margen por lado = 0.16 en NDC (el ancho va de -1 a 1).
-const MAX_NDC = 1 - 0.16;
+const MAX_NDC = 1 - 2 * 0.05;
+
+function expectLandmarkView(camera: PerspectiveCamera, index: number, distance: number) {
+  expect(distance).toBeCloseTo(1400, 0);
+  const target = landmarkPosition(LANDMARKS[index]);
+  target.x -= ISLAND_CENTER.x;
+  target.z -= ISLAND_CENTER.z;
+  camera.updateMatrixWorld(true);
+  const ndc = target.project(camera);
+  expect(ndc.x).toBeCloseTo(0, 3);
+  expect(ndc.y).toBeCloseTo(0, 3);
+}
 
 /** Como `setup`, con la cámara real de main.ts (45°, 16:9). */
 function setupWide() {
@@ -111,28 +121,27 @@ describe('nav rig · isla completa', () => {
     expect(worst).toBeGreaterThan(0.6);
   });
 
-  it('tour_keeps_island_inside_frame', () => {
+  it('tour_centers_each_landmark', () => {
     const { rig, camera } = setupWide();
-    run(rig, 11);
+    run(rig, 14);
     expect(rig.state).toBe('tour');
-    for (let t = 0; t < 30; t += 0.5) {
-      run(rig, 0.5);
-      expect(worstNdc(camera)).toBeLessThanOrEqual(MAX_NDC);
+    for (let i = 0; i < 5; i++) {
+      expectLandmarkView(camera, rig.index, rig.distance);
+      run(rig, 6);
     }
     expect(rig.index).toBeGreaterThan(0);
   });
 
-  it('unfocus_returns_camera_to_island_view', () => {
+  it('unfocus_returns_camera_to_snapped_landmark', () => {
     const { bus, rig, camera, seen } = setupWide();
     run(rig, 3);
-    const islandDist = rig.distance;
     bus.emit({ type: 'hold-open' });
     run(rig, 4);
-    expect(rig.distance).toBeLessThan(NEAR_DIST + 5);
+    expect(rig.distance).toBeCloseTo(260, 0);
     bus.emit({ type: 'swipe', direction: 'right' });
     expect(seen[1]).toEqual({ type: 'unfocus' });
     run(rig, 8);
-    expect(Math.abs(rig.distance - islandDist)).toBeLessThan(islandDist * 0.02);
-    expect(worstNdc(camera)).toBeLessThanOrEqual(MAX_NDC);
+    expect(rig.state).toBe('snapped');
+    expectLandmarkView(camera, rig.index, rig.distance);
   });
 });

@@ -24,8 +24,8 @@ export interface Rig {
 
 const ORIGIN = { lat: 19.4326, lon: -99.1332 };
 const EARTH_R = 6371008.8;
-export const FAR_DIST = 420;
-export const NEAR_DIST = 140;
+export const FAR_DIST = 1400;
+export const NEAR_DIST = 260;
 const TOUR_DWELL = 6;
 const SMOOTH = 3.2;
 
@@ -40,9 +40,9 @@ export function landmarkPosition(l: Landmark): Vector3 {
 }
 
 /** Margen negro mínimo por lado (fracción del cuadro) con la isla completa a la vista. */
-export const ISLAND_MARGIN = 0.09;
+export const ISLAND_MARGIN = 0.05;
 const ISLAND_SKYLINE = 250;
-const PITCH = { up: 0.55, back: 0.85 };
+const PITCH = { up: 0.40, back: 0.92 };
 
 /** Distancia de la cámara de reposo a la que la isla cabe con `ISLAND_MARGIN` por lado. */
 export function islandDistance(camera: PerspectiveCamera, margin = ISLAND_MARGIN): number {
@@ -165,10 +165,10 @@ export function createRig(opts: RigOptions): Rig {
           goTo(index + 1);
         }
       }
-      // La isla completa en reposo, tour y snap; solo el zoom entra a un hito.
-      if (state === 'focused' && landmarks.length > 0) {
+      // Solo el reposo encuadra la isla completa.
+      if (state !== 'idle' && landmarks.length > 0) {
         landmarkWorld(index, lookGoal);
-        distGoal = NEAR_DIST;
+        distGoal = state === 'focused' ? NEAR_DIST : FAR_DIST;
       } else {
         lookGoal.set(0, 0, 0);
         distGoal = islandDist;
