@@ -1,5 +1,5 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-#sum		fail	50
+#sum		fail	51
 #sum	start	fail	1
 #sum	clock	ok	1
 #sum	register-reviewer	ok	1
@@ -8,9 +8,9 @@
 #sum	plan	fail	2
 #sum	plan	ok	3
 #sum	next	ok	60
-#sum	hook-next	ok	254
-#sum	hook-inbox	ok	357
-#sum	hook-away	ok	274
+#sum	hook-next	ok	262
+#sum	hook-inbox	ok	364
+#sum	hook-away	ok	283
 #sum	start	ok	2
 #sum	status	ok	50
 #sum	next	fail	2
@@ -41,30 +41,6 @@
 #sum	review	fail	9
 #sum	red	fail	4
 #sum	done	fail	2
-1797064954	hook-next	-	0	-	0	fer-3	claude-code
-1797064954	hook-inbox	-	0	-	2000	fer-3	claude-code
-1797064954	hook-away	-	0	-	3000	fer-3	claude-code
-1797064957	hook-next	-	0	-	1000	fer-1	claude-code
-1797064958	hook-inbox	-	0	-	1000	fer-1	claude-code
-1797064958	hook-away	-	0	-	2000	fer-1	claude-code
-1797064961	hook-next	-	0	-	0	fer-4	claude-code
-1797064962	hook-inbox	-	0	-	1000	fer-4	claude-code
-1797064961	hook-away	-	0	-	3000	fer-4	claude-code
-1797064977	hook-next	-	0	-	1000	fer-3	claude-code
-1797064978	hook-inbox	-	0	-	1000	fer-3	claude-code
-1797064981	hook-next	-	0	-	1000	fer-1	claude-code
-1797064983	hook-away	-	0	-	3000	fer-1	claude-code
-1797064985	hook-next	-	0	-	2000	fer-4	claude-code
-1797064987	hook-inbox	-	0	-	2000	fer-4	claude-code
-1797064987	hook-away	-	0	-	6000	fer-3	claude-code
-1797064991	hook-away	-	0	-	6000	fer-4	claude-code
-1797065007	hook-next	-	0	-	0	fer-1	claude-code
-1797065008	hook-inbox	-	0	-	1000	fer-1	claude-code
-1797065010	hook-away	-	0	-	2000	fer-1	claude-code
-1797065011	hook-next	-	0	-	2000	fer-3	claude-code
-1797065011	hook-away	-	0	-	4000	fer-3	claude-code
-1797065013	hook-inbox	-	0	-	2000	fer-3	claude-code
-1797065015	hook-away	-	0	-	2000	fer-4	claude-code
 1797065033	hook-next	-	0	-	0	fer-1	claude-code
 1797065034	hook-inbox	-	0	-	1000	fer-1	claude-code
 1797065033	hook-away	-	0	-	3000	fer-1	claude-code
@@ -5041,3 +5017,27 @@
 1797096420	hook-pr-sync	TCX-020	0	-	53000	fer-3	claude-code
 1797096420	hook-heartbeat	TCX-020	0	-	57000	fer-3	claude-code
 1797096426	hook-inbox	-	0	-	52000	fer-3	claude-code
+1797096474	hook-inbox	-	0	-	42000	fer-3	claude-code
+1797096473	hook-status	-	0	-	43000	fer-3	claude-code
+1797096460	status	TCX-020	0	-	57000	fer-3	claude-code
+1797096585	red	TCX-020	1	-	58000	fer-3	claude-code
+1797096477	hook-status	-	0	-	41000	fer-3	claude-code
+1797096481	hook-next	-	0	-	38000	fer-1	claude-code
+1797096484	next	-	0	-	35000	fer-1	claude-code
+1797096508	decision	TCX-019	0	-	101000	fer-4	claude-code
+1797096522	done	TCX-019	2	error	1000	fer-4	claude-code
+1797096519	hook-inbox	-	0	-	5000	fer-3	claude-code
+1797096520	hook-inbox	-	0	-	7000	fer-1	claude-code
+1797096520	hook-inbox	-	0	-	9000	fer-1	claude-code
+1797096523	hook-inbox	-	0	-	8000	fer-1	claude-code
+1797096521	status	TCX-020	0	-	10000	fer-3	claude-code
+1797096585	red	TCX-020	0	-	11000	fer-3	claude-code
+1797096526	hook-inbox	-	0	-	6000	fer-4	claude-code
+1797096528	done	TCX-019	3	tests-weakened	11000	fer-4	claude-code
+1797096531	hook-away	-	0	-	9000	fer-1	claude-code
+1797096543	msg	-	0	-	5000	fer-4	claude-code
+1797096547	hook-inbox	-	0	-	6000	fer-3	claude-code
+1797096548	log	TCX-019	0	-	8000	fer-4	claude-code
+1797096557	hook-inbox	-	0	-	4000	fer-4	claude-code
+1797096557	hook-away	-	0	-	8000	fer-4	claude-code
+1797096567	hook-inbox	-	0	-	4000	fer-3	claude-code
