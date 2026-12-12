@@ -17,3 +17,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797064246 | deadline decision/TCX-010-1797063107/1797064007 | REVERSIBLE_AND_LOG | Option: scaleX(-1) en document.documentElement; brillo ±0.1; Why: cubre canvas y HUD sin tocar operator.ts; no money, accounts, publishing or scope expansion.
 - 1797065994 | deadline lease/TCX-011/1797065792 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 - 1797077703 | deadline decision/TCX-013-1797076614/1797077514 | REVERSIBLE_AND_LOG | Option: init lee ?ws= y solo acepta ws/wss; backoff 500ms a 10s; sin cablear en main.ts; Why: main.ts está fuera de Paths; no money, accounts, publishing or scope expansion.
+- 1797086503 | plan | fer/fer | tasks added: TCX-015 TCX-016 TCX-017 TCX-018 | Why: backlog without PR (Plan-Channel: claims)
