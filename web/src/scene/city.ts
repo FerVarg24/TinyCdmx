@@ -91,6 +91,7 @@ export function buildCityGeometry(data: OsmData): BufferGeometry {
   const pos: number[] = [];
   const nor: number[] = [];
   const col: number[] = [];
+  const facade: number[] = [];
   const wall = new Color(), roofColor = new Color();
 
   const tri = (
@@ -131,6 +132,7 @@ export function buildCityGeometry(data: OsmData): BufferGeometry {
     const h = height * VERT_EXAG * (inferred ? 0.65 + 1.5 * rand(seed) : 1);
     shade(WALL_TONES[b.kind], seed + 1, wall);
     shade(ROOF_TONES, seed + 3, roofColor);
+    const variation = rand(seed + 5);
 
     for (let k = 0; k < ring.length; k++) {
       const [x1, y1] = ring[k];
@@ -151,12 +153,14 @@ export function buildCityGeometry(data: OsmData): BufferGeometry {
       const p = (j: number): [number, number, number] => [ring[j][0], h, -ring[j][1]];
       tri(p(i0), p(i1), p(i2), [0, 1, 0], roofColor);
     }
+    while (facade.length / 2 < pos.length / 3) facade.push(h, variation);
   });
 
   const geo = new BufferGeometry();
   geo.setAttribute('position', new Float32BufferAttribute(pos, 3));
   geo.setAttribute('normal', new Float32BufferAttribute(nor, 3));
   geo.setAttribute('color', new Float32BufferAttribute(col, 3));
+  geo.setAttribute('facade', new Float32BufferAttribute(facade, 2));
   geo.computeBoundingBox();
   geo.computeBoundingSphere();
   return geo;
@@ -244,6 +248,51 @@ function buildGroundLayers(data: OsmData) {
   return [polygonLayer('parks', data.parks), polygonLayer('water', data.water ?? []), buildRoads(data.roads)];
 }
 
+/** Una misma máscara para el vidrio diurno y las ventanas encendidas de Neón. */
+function buildingMaterial(): MeshStandardMaterial {
+  const mat = new MeshStandardMaterial({ vertexColors: true, roughness: 0.9 });
+  const varyings = `
+    varying vec3 vWorldPos;
+    varying vec3 vWorldNormal;
+    varying vec3 vFacade;
+  `;
+  mat.onBeforeCompile = shader => {
+    shader.vertexShader = `attribute vec2 facade;\n${varyings}` + shader.vertexShader.replace(
+      '#include <begin_vertex>',
+      `#include <begin_vertex>
+       vWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+       vWorldNormal = normalize(mat3(modelMatrix) * objectNormal);
+       // x + z sobre los ejes de la isla en mundo: la rejilla gira con el edificio.
+       float horizontal = dot(vWorldPos, modelMatrix[0].xyz + modelMatrix[2].xyz);
+       vFacade = vec3(facade, horizontal);`,
+    );
+    shader.fragmentShader = varyings + shader.fragmentShader.replace(
+      '#include <emissivemap_fragment>',
+      `#include <emissivemap_fragment>
+       float windowLight = 0.0;
+       if (abs(vWorldNormal.y) < 0.5) {
+         float y = vWorldPos.y;
+         vec2 cell = vec2(vFacade.z / 3.0 + vFacade.y, y / 3.8);
+         vec2 d = abs(fract(cell) - 0.5);
+         vec2 aa = clamp(fwidth(cell) * 0.5, 0.015, 0.5);
+         vec2 size = vec2(0.23 + 0.06 * vFacade.y, 0.21);
+         vec2 pane = 1.0 - smoothstep(size - aa, size + aa, d);
+         float detail = 1.0 - smoothstep(0.18, 0.5, max(aa.x, aa.y));
+         float glass = pane.x * pane.y * detail;
+         float band = smoothstep(0.465 - aa.y, 0.465 + aa.y, d.y) * detail;
+         float cornice = 1.0 - smoothstep(0.16, 0.38 + fwidth(y), vFacade.x - y);
+         diffuseColor.rgb *= mix(vec3(1.0), vec3(0.78, 0.82, 0.86), glass);
+         diffuseColor.rgb *= (1.0 - 0.08 * band) * (1.0 - 0.12 * cornice);
+         diffuseColor.rgb *= mix(0.85, 1.0, smoothstep(0.0, 6.0, y));
+         float lit = fract(sin(dot(floor(cell), vec2(12.9898, 78.233)) + vFacade.y) * 43758.5453);
+         windowLight = glass * step(0.55, lit) + (1.0 - detail) * 0.09;
+       }
+       totalEmissiveRadiance *= windowLight;`,
+    );
+  };
+  return mat;
+}
+
 /** Isla: losa de suelo, capas planas y un solo mesh de edificios. */
 export function buildIsland(data: OsmData): Group {
   const geo = buildCityGeometry(data);
@@ -252,7 +301,7 @@ export function buildIsland(data: OsmData): Group {
   const group = new Group();
   island.add(group);
 
-  const buildings = new Mesh(geo, new MeshStandardMaterial({ vertexColors: true, roughness: 0.9, metalness: 0 }));
+  const buildings = new Mesh(geo, buildingMaterial());
   buildings.name = 'buildings';
   buildings.castShadow = true;
   buildings.receiveShadow = true;

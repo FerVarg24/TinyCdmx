@@ -5,7 +5,8 @@ import { applyTheme } from './theme';
 import { LANDMARKS } from '../data/landmarks';
 import { projectLonLat } from './landmarks';
 import fixture from '../fixtures/osm-mini.json';
-import { ISLAND_CENTER, ISLAND_RADIUS, ISLAND_NAME, adoptIntoIsland, buildCityGeometry, buildIsland, loadCityData } from './city';
+import { ISLAND_CENTER, ISLAND_RADIUS, ISLAND_NAME, adoptIntoIsland, buildCityGeometry, buildIsland, clipToIsland, loadCityData } from './city';
+import { ShaderLib } from 'three';
 import { BufferGeometry, Color, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, Points, PointsMaterial, Scene } from 'three';
 
 const square = (x: number, y: number, s = 10): Building['polygon'] => [
@@ -18,6 +19,27 @@ const square = (x: number, y: number, s = 10): Building['polygon'] => [
 const data = (buildings: Building[]): OsmData => ({ buildings, parks: [], roads: [] });
 
 describe('city geometry', () => {
+  it('keeps_wall_detail_and_neon_emission_when_clipped_without_extra_triangles', () => {
+    const scene = new Scene();
+    const osm = data([{ polygon: square(0, 0), kind: 'house', height: 12 }]);
+    scene.add(buildIsland(osm));
+    const mesh = scene.getObjectByName('buildings') as Mesh<BufferGeometry, MeshStandardMaterial>;
+    const facade = mesh.geometry.getAttribute('facade');
+    expect(facade?.count).toBe(30);
+    expect(facade.getX(0)).toBeCloseTo(12 * 2.2);
+    expect(facade.getY(0)).toBe(facade.getY(23));
+    clipToIsland(mesh.material);
+    for (const theme of ['atardecer', 'neon', 'atardecer'] as const) {
+      applyTheme(theme, { scene, data: osm } as AppContext);
+      const shader = { ...ShaderLib.standard };
+      mesh.material.onBeforeCompile(shader as never, undefined as never);
+      expect(shader.vertexShader).toContain('vWorldPos');
+      expect(shader.fragmentShader).toContain('abs(vWorldNormal.y) < 0.5');
+      expect(shader.fragmentShader).toContain('totalEmissiveRadiance *=');
+      expect(shader.fragmentShader).toContain('vIslandDist');
+    }
+  });
+
   it('clears_building_centroids_within_90m_of_a_landmark', () => {
     const [x, y] = projectLonLat(LANDMARKS[0].lon, LANDMARKS[0].lat);
     const geo = buildCityGeometry(data([

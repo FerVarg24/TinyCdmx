@@ -9,33 +9,6 @@ const NEON_TINT = new Color('#7aa8d0'); // design-lint: ok
 const NEON_EMISSIVE = new Color('#ffd27a'); // design-lint: ok
 const NEON_EMISSIVE_INTENSITY = 1.6;
 
-/** Ventanas: rejilla en coordenadas de mundo sobre las paredes (normal casi horizontal). */
-const WINDOW_GLSL = /* glsl */ `
-  float wall = 1.0 - smoothstep(0.2, 0.5, abs(vNormalW.y));
-  vec2 cell = vec2((vWorld.x + vWorld.z) / 5.0, vWorld.y / 3.2);
-  vec2 f = fract(cell);
-  float lit = step(0.25, f.x) * step(f.x, 0.75) * step(0.3, f.y) * step(f.y, 0.7);
-  float on = step(0.55, fract(sin(dot(floor(cell), vec2(12.9898, 78.233))) * 43758.5453));
-  totalEmissiveRadiance *= wall * lit * on;
-`;
-
-function addWindowShader(mat: MeshStandardMaterial): void {
-  if (mat.userData.windows) return;
-  mat.userData.windows = true;
-  mat.onBeforeCompile = (shader) => {
-    shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;\nvarying vec3 vNormalW;')
-      .replace(
-        '#include <begin_vertex>',
-        '#include <begin_vertex>\nvWorld = (modelMatrix * vec4(transformed, 1.0)).xyz;\nvNormalW = normalize(mat3(modelMatrix) * objectNormal);',
-      );
-    shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWorld;\nvarying vec3 vNormalW;')
-      .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${WINDOW_GLSL}`);
-  };
-  mat.needsUpdate = true;
-}
-
 function syncRoads(ctx: AppContext, neon: boolean, color: string): void {
   let roads = ctx.scene.getObjectByName('roads');
   // Compatibilidad con escenas sin capas de suelo: la cinta solo se ve en Neón.
@@ -84,7 +57,6 @@ function syncIsland(name: ThemeName, ctx: AppContext): void {
     mat.color.set(neon ? NEON_TINT : '#ffffff'); // design-lint: ok
     mat.emissive.copy(NEON_EMISSIVE);
     mat.emissiveIntensity = neon ? NEON_EMISSIVE_INTENSITY : 0;
-    if (neon) addWindowShader(mat);
     syncEdges(buildings, neon, pal.building.roof);
   }
   syncRoads(ctx, neon, pal.road);
