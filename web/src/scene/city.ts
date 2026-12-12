@@ -4,6 +4,7 @@ import {
   CylinderGeometry,
   Float32BufferAttribute,
   Group,
+  LineSegments,
   Mesh,
   Material,
   MeshStandardMaterial,
@@ -329,9 +330,9 @@ function swap(ctx: AppContext, data: OsmData): void {
     adopted.forEach((o) => o.removeFromParent());
     ctx.scene.remove(old);
     old.traverse((o) => {
-      if (o instanceof Mesh) {
+      if (o instanceof Mesh || o instanceof LineSegments) {
         o.geometry.dispose();
-        (o.material as MeshStandardMaterial).dispose();
+        (o.material as Material).dispose();
       }
     });
   }

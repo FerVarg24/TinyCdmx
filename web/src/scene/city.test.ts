@@ -6,7 +6,7 @@ import { LANDMARKS } from '../data/landmarks';
 import { projectLonLat } from './landmarks';
 import fixture from '../fixtures/osm-mini.json';
 import { ISLAND_CENTER, ISLAND_RADIUS, ISLAND_NAME, adoptIntoIsland, buildCityGeometry, buildIsland, loadCityData } from './city';
-import { BufferGeometry, Color, Group, Mesh, MeshBasicMaterial, MeshStandardMaterial, Points, PointsMaterial, Scene } from 'three';
+import { BufferGeometry, Color, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, Points, PointsMaterial, Scene } from 'three';
 
 const square = (x: number, y: number, s = 10): Building['polygon'] => [
   [x, y],
@@ -97,6 +97,27 @@ describe('city geometry', () => {
 });
 
 describe('city island', () => {
+  it('reuses_cyan_building_edges_only_in_neon', () => {
+    const scene = new Scene();
+    const osm = data([{ polygon: square(0, 0), kind: 'commercial' }]);
+    scene.add(buildIsland(osm));
+    const ctx = { scene, data: osm } as AppContext;
+    const buildings = scene.getObjectByName('buildings') as Mesh<BufferGeometry, MeshStandardMaterial>;
+    applyTheme('neon', ctx);
+    expect(buildings.material.color.getHexString()).toBe('7aa8d0');
+    const edges = buildings.getObjectByName('building-edges') as LineSegments<EdgesGeometry, LineBasicMaterial>;
+    expect(edges).toBeInstanceOf(LineSegments);
+    expect(edges.geometry).toBeInstanceOf(EdgesGeometry);
+    expect(edges.geometry.parameters.thresholdAngle).toBe(30);
+    expect(edges.material.color).toEqual(new Color(PALETTES.neon.building.roof));
+    expect(edges.visible).toBe(true);
+    applyTheme('atardecer', ctx);
+    expect(edges.visible).toBe(false);
+    applyTheme('neon', ctx);
+    expect(buildings.getObjectByName('building-edges') === edges).toBe(true);
+    expect(edges.visible).toBe(true);
+  });
+
   it('clips_neon_avenues_and_recolors_the_edge', () => {
     const scene = new Scene();
     const osm = data([]);

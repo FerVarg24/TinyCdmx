@@ -1,11 +1,11 @@
-import { Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial } from 'three';
+import { Color, DirectionalLight, EdgesGeometry, HemisphereLight, LineBasicMaterial, LineSegments, Mesh, MeshStandardMaterial } from 'three';
 import type { AppContext } from '../contracts';
 import { PALETTES, type ThemeName } from '../theme/palette';
 import { getPostfx } from './postfx';
-import { buildRoads } from './city';
+import { buildRoads, cityReady } from './city';
 
 /** Los vertex colors de la ciudad son de Atardecer; en Neón se multiplican por este tinte oscuro. */
-const NEON_TINT = new Color('#3a5a7a'); // design-lint: ok
+const NEON_TINT = new Color('#7aa8d0'); // design-lint: ok
 const NEON_EMISSIVE = new Color('#ffd27a'); // design-lint: ok
 const NEON_EMISSIVE_INTENSITY = 1.6;
 
@@ -58,8 +58,23 @@ function syncRoads(ctx: AppContext, neon: boolean, color: string): void {
   }
 }
 
-/** Cambia en vivo la ciudad, las luces y el postproceso al tema pedido; sin recargar nada. */
-export function applyTheme(name: ThemeName, ctx: AppContext): void {
+function syncEdges(buildings: Mesh, neon: boolean, color: string): void {
+  const existing = buildings.getObjectByName('building-edges');
+  if (existing) {
+    existing.visible = neon;
+    return;
+  }
+  if (!neon) return;
+  const edges = new LineSegments(
+    new EdgesGeometry(buildings.geometry, 30),
+    new LineBasicMaterial({ color, depthWrite: false }),
+  );
+  edges.name = 'building-edges';
+  edges.renderOrder = 1;
+  buildings.add(edges);
+}
+
+function syncIsland(name: ThemeName, ctx: AppContext): void {
   const pal = PALETTES[name];
   const neon = name === 'neon';
 
@@ -70,6 +85,7 @@ export function applyTheme(name: ThemeName, ctx: AppContext): void {
     mat.emissive.copy(NEON_EMISSIVE);
     mat.emissiveIntensity = neon ? NEON_EMISSIVE_INTENSITY : 0;
     if (neon) addWindowShader(mat);
+    syncEdges(buildings, neon, pal.building.roof);
   }
   syncRoads(ctx, neon, pal.road);
   for (const [layer, color] of Object.entries({ ground: pal.ground, parks: pal.park, water: pal.water })) {
@@ -78,7 +94,13 @@ export function applyTheme(name: ThemeName, ctx: AppContext): void {
   }
   const edge = ctx.scene.getObjectByName('island-edge');
   if (edge instanceof Mesh) (edge.material as MeshStandardMaterial).color.set(pal.ground).multiplyScalar(0.78);
+}
 
+/** Cambia en vivo la ciudad, las luces y el postproceso al tema pedido; sin recargar nada. */
+export function applyTheme(name: ThemeName, ctx: AppContext): void {
+  const pal = PALETTES[name];
+  const neon = name === 'neon';
+  syncIsland(name, ctx);
   ctx.scene.traverse((o) => {
     if (o instanceof DirectionalLight) {
       o.color.set(pal.sun);
@@ -95,6 +117,10 @@ export function applyTheme(name: ThemeName, ctx: AppContext): void {
 
 export function init(ctx: AppContext): void {
   let current: ThemeName = 'atardecer';
+  // Si cambió el tema durante la carga, colorear la isla nueva sin reiniciar el brillo.
+  void cityReady(ctx).then(() => {
+    if (current === 'neon') syncIsland(current, ctx);
+  });
   ctx.bus.on('theme-toggle', () => {
     current = current === 'atardecer' ? 'neon' : 'atardecer';
     applyTheme(current, ctx);
