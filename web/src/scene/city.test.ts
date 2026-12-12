@@ -96,7 +96,10 @@ describe('city island', () => {
     const scene = new Scene();
     const osm = data([]);
     osm.roads.push({ highway: 'primary', polyline: [[0, 0], [900, 0]] });
-    scene.add(buildIsland(osm));
+    const island = buildIsland(osm);
+    // Escena antigua sin capa de calles.
+    island.getObjectByName('roads')?.removeFromParent();
+    scene.add(island);
     applyTheme('neon', { scene, data: osm } as AppContext);
     const av = scene.getObjectByName('avenues') as Mesh;
     const shader = { vertexShader: '#include <project_vertex>', fragmentShader: 'void main() {' };
@@ -104,6 +107,47 @@ describe('city island', () => {
     expect(shader.fragmentShader).toContain(`if (vIslandDist > ${ISLAND_RADIUS.toFixed(1)}) discard;`);
     const edge = scene.getObjectByName('island-edge') as Mesh;
     expect((edge.material as MeshStandardMaterial).color).toEqual(new Color(PALETTES.neon.ground).multiplyScalar(0.78));
+  });
+
+  it('clips_three_ground_layers_and_reuses_roads_for_neon', () => {
+    const scene = new Scene();
+    const osm: OsmData = {
+      buildings: [], parks: [{ polygon: square(-200, 100) }], water: [{ polygon: square(-50, 50) }],
+      roads: [
+        { highway: 'primary', polyline: [[-6000, 0], [1000, 0]] },
+        { highway: 'path', polyline: [[-20, 0], [30, 0]] },
+        { highway: 'service', polyline: [[800, 0], [950, 0]] },
+      ],
+    };
+    const island = buildIsland(osm);
+    scene.add(island);
+    const ctx = { scene, data: osm } as AppContext;
+    for (const name of ['parks', 'water', 'roads']) {
+      const layer = island.getObjectByName(name) as Mesh;
+      expect(layer?.parent === island.children[0]).toBe(true);
+      const mat = layer.material as MeshStandardMaterial;
+      expect(mat.roughness).toBe(1);
+      expect(mat.polygonOffset).toBe(true);
+      const shader = { vertexShader: '#include <project_vertex>', fragmentShader: 'void main() {' };
+      mat.onBeforeCompile(shader as never, undefined as never);
+      expect(shader.fragmentShader).toContain(`if (vIslandDist > ${ISLAND_RADIUS.toFixed(1)}) discard;`);
+      const pos = layer.geometry.getAttribute('position');
+      expect(pos.count).toBe(4);
+      expect(pos.getY(0)).toBeCloseTo(name === 'roads' ? 0.3 : 0.15);
+    }
+    const roads = island.getObjectByName('roads') as Mesh<BufferGeometry, MeshStandardMaterial>;
+    roads.geometry.computeBoundingBox();
+    expect(roads.geometry.boundingBox!.min.x).toBe(-5700);
+    expect(roads.geometry.boundingBox!.max.x).toBe(700);
+    expect(roads.geometry.boundingBox!.max.z).toBe(10);
+    applyTheme('neon', ctx);
+    expect(island.getObjectByName('avenues')).toBeUndefined();
+    expect(roads.material.color.getHex()).toBe(0);
+    expect(roads.material.emissive).toEqual(new Color(PALETTES.neon.road));
+    expect(roads.material.emissiveIntensity).toBe(1.5);
+    applyTheme('atardecer', ctx);
+    expect(roads.material.emissiveIntensity).toBe(0);
+    expect(roads.material.color).toEqual(new Color(ATARDECER.road));
   });
 
   it('buildings_outside_island_are_clipped', () => {
@@ -179,7 +223,8 @@ describe('world content follows the island', () => {
     adoptIntoIsland(scene);
     const shader = { vertexShader: '#include <project_vertex>\n', fragmentShader: 'void main() {\n', uniforms: {} as Record<string, unknown> };
     (traffic.material as PointsMaterial).onBeforeCompile!(shader as never, undefined as never);
-    expect(shader.vertexShader).toContain('vIslandDist');
+    expect(shader.vertexShader).toContain('vIslandOffset');
+    expect(shader.fragmentShader).toContain('vIslandDist = length(vIslandOffset)');
     expect(shader.fragmentShader).toContain('discard');
     expect(JSON.stringify(shader)).toContain(String(ISLAND_RADIUS));
   });

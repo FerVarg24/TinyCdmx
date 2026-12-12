@@ -28,9 +28,9 @@ export interface Palette {
 export const ATARDECER: Palette = {
   background: '#000000', // design-lint: ok
   building: { base: '#e8dcc4', civic: '#d9a98a', tall: '#b9b3a6', roof: '#c4623f' }, // design-lint: ok
-  ground: '#cfc6b4', // design-lint: ok
-  park: '#8a9a6b', // design-lint: ok
-  road: '#9b968c', // design-lint: ok
+  ground: '#b9ad95', // design-lint: ok
+  park: '#7d9a55', // design-lint: ok
+  road: '#8c867a', // design-lint: ok
   water: '#7f9aa3', // design-lint: ok
   tree: '#6f8a55', // design-lint: ok
   sun: '#ffb877', // design-lint: ok

@@ -12,7 +12,7 @@ import {
   ShapeUtils,
   Vector2,
 } from 'three';
-import type { AppContext, Building, OsmData, Point2 } from '../contracts';
+import type { AppContext, Building, OsmData, Park, Point2, Road } from '../contracts';
 import osmMini from '../fixtures/osm-mini.json';
 import { ATARDECER } from '../theme/palette';
 
@@ -173,7 +173,76 @@ export async function loadCityData(fetchFn: typeof fetch = fetch): Promise<OsmDa
   }
 }
 
-/** Isla: losa de suelo con borde limpio + un solo mesh de edificios. */
+function groundMesh(name: string, color: string, positions: number[], indices: number[], offset: number) {
+  const geo = new BufferGeometry();
+  geo.setAttribute('position', new Float32BufferAttribute(positions, 3));
+  geo.setIndex(indices);
+  geo.computeVertexNormals();
+  const mat = new MeshStandardMaterial({
+    color, roughness: 1, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -offset,
+  });
+  clipToIsland(mat);
+  const mesh = new Mesh(geo, mat);
+  mesh.name = name;
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
+function polygonLayer(name: 'parks' | 'water', polygons: Park[]) {
+  const positions: number[] = [], indices: number[] = [];
+  for (const { polygon } of polygons) {
+    const contour = cleanRing(polygon).map(([x, y]) => new Vector2(x, y));
+    if (contour.length < 3) continue;
+    const base = positions.length / 3;
+    const triangles = ShapeUtils.triangulateShape(contour, []);
+    for (const p of contour) positions.push(p.x, 0.15, -p.y);
+    for (const [a, b, c] of triangles) indices.push(base + a, base + b, base + c);
+  }
+  return name === 'parks'
+    ? groundMesh(name, ATARDECER.park, positions, indices, 1)
+    : groundMesh(name, ATARDECER.water, positions, indices, 3);
+}
+
+const ROAD_WIDTH: Record<string, number> = {
+  motorway: 26, trunk: 26, primary: 20, secondary: 15, tertiary: 11,
+  residential: 7, unclassified: 7, living_street: 7, pedestrian: 5, service: 5,
+};
+const OMIT_ROADS = new Set(['footway', 'path', 'cycleway', 'platform']);
+
+export function buildRoads(roads: Road[]) {
+  const positions: number[] = [], indices: number[] = [];
+  for (const { highway, polyline } of roads) {
+    if (OMIT_ROADS.has(highway)) continue;
+    const half = (ROAD_WIDTH[highway.replace(/_link$/, '')] ?? 5) / 2;
+    for (let i = 1; i < polyline.length; i++) {
+      const [x, y] = polyline[i - 1], [endX, endY] = polyline[i];
+      const length = Math.hypot(endX - x, endY - y);
+      if (!length) continue;
+      const dx = (endX - x) / length, dy = (endY - y) / length;
+      // Intersección en metros sobre la recta, incluso con ambos extremos fuera.
+      const cx = ISLAND_CENTER.x - x, cy = -ISLAND_CENTER.z - y;
+      const along = cx * dx + cy * dy, across = cx * dy - cy * dx;
+      const chordSq = ISLAND_RADIUS ** 2 - across ** 2;
+      if (chordSq <= 0) continue;
+      const span = Math.sqrt(chordSq);
+      const start = Math.max(0, along - span), end = Math.min(length, along + span);
+      if (start >= end) continue;
+      const base = positions.length / 3;
+      for (const t of [start, end]) {
+        const px = x + dx * t, py = y + dy * t;
+        positions.push(px - dy * half, 0.3, -py - dx * half, px + dy * half, 0.3, -py + dx * half);
+      }
+      indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+    }
+  }
+  return groundMesh('roads', ATARDECER.road, positions, indices, 5);
+}
+
+function buildGroundLayers(data: OsmData) {
+  return [polygonLayer('parks', data.parks), polygonLayer('water', data.water ?? []), buildRoads(data.roads)];
+}
+
+/** Isla: losa de suelo, capas planas y un solo mesh de edificios. */
 export function buildIsland(data: OsmData): Group {
   const geo = buildCityGeometry(data);
   const island = new Group();
@@ -185,7 +254,7 @@ export function buildIsland(data: OsmData): Group {
   buildings.name = 'buildings';
   buildings.castShadow = true;
   buildings.receiveShadow = true;
-  group.add(buildings);
+  group.add(buildings, ...buildGroundLayers(data));
 
   // Losa circular con canto de piedra visible; el pivote de giro es el centro de la isla.
   const slab = new Mesh(
@@ -219,18 +288,21 @@ export function clipToIsland(material: Material): void {
   const prev = material.onBeforeCompile;
   material.onBeforeCompile = (shader, renderer) => {
     prev?.call(material, shader, renderer);
-    shader.vertexShader = 'varying float vIslandDist;\n' + shader.vertexShader.replace(
+    // Interpolar la posición, no la distancia: las cuerdas largas cruzan el interior.
+    shader.vertexShader = 'varying vec2 vIslandOffset;\n' + shader.vertexShader.replace(
       '#include <project_vertex>',
       `#include <project_vertex>
       vec4 islandLocal = vec4(transformed, 1.0);
       #ifdef USE_INSTANCING
         islandLocal = instanceMatrix * islandLocal;
       #endif
-      vIslandDist = length(islandLocal.xz - vec2(${ISLAND_CENTER.x.toFixed(1)}, ${(-ISLAND_CENTER.z).toFixed(1)}));`,
+      vIslandOffset = islandLocal.xz - vec2(${ISLAND_CENTER.x.toFixed(1)}, ${ISLAND_CENTER.z.toFixed(1)});`,
     );
     shader.fragmentShader =
-      'varying float vIslandDist;\n' +
-      shader.fragmentShader.replace('void main() {', `void main() {\n  if (vIslandDist > ${ISLAND_RADIUS.toFixed(1)}) discard;`);
+      'varying vec2 vIslandOffset;\n' +
+      shader.fragmentShader.replace('void main() {', `void main() {
+  float vIslandDist = length(vIslandOffset);
+  if (vIslandDist > ${ISLAND_RADIUS.toFixed(1)}) discard;`);
   };
   material.needsUpdate = true;
 }

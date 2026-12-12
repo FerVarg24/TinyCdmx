@@ -1,9 +1,8 @@
-import { Color, DirectionalLight, HemisphereLight, Mesh, MeshBasicMaterial, MeshStandardMaterial } from 'three';
+import { Color, DirectionalLight, HemisphereLight, Mesh, MeshStandardMaterial } from 'three';
 import type { AppContext } from '../contracts';
 import { PALETTES, type ThemeName } from '../theme/palette';
 import { getPostfx } from './postfx';
-import { clipToIsland } from './city';
-import { AVENUES_NAME, createAvenues } from './neon/avenues';
+import { buildRoads } from './city';
 
 /** Los vertex colors de la ciudad son de Atardecer; en Neón se multiplican por este tinte oscuro. */
 const NEON_TINT = new Color('#3a5a7a'); // design-lint: ok
@@ -37,19 +36,26 @@ function addWindowShader(mat: MeshStandardMaterial): void {
   mat.needsUpdate = true;
 }
 
-/** Avenidas luminosas: se crean una vez dentro del grupo de la ciudad y solo se muestran en Neón. */
-function syncAvenues(ctx: AppContext, neon: boolean, color: string): void {
-  let av = ctx.scene.getObjectByName(AVENUES_NAME) as Mesh | undefined;
-  if (!av) {
-    const parent = ctx.scene.getObjectByName('buildings')?.parent;
-    if (!neon || !parent) return;
-    const av = createAvenues(ctx.data?.roads ?? [], color);
-    clipToIsland(av.material);
-    parent.add(av);
-    return;
+function syncRoads(ctx: AppContext, neon: boolean, color: string): void {
+  let roads = ctx.scene.getObjectByName('roads');
+  // Compatibilidad con escenas sin capas de suelo: la cinta solo se ve en Neón.
+  if (!roads) {
+    roads = ctx.scene.getObjectByName('avenues');
+    if (!roads) {
+      const parent = ctx.scene.getObjectByName('buildings')?.parent;
+      if (!neon || !parent) return;
+      roads = buildRoads(ctx.data.roads);
+      roads.name = 'avenues';
+      parent.add(roads);
+    }
+    roads.visible = neon;
   }
-  (av.material as MeshBasicMaterial).color.set(color);
-  av.visible = neon;
+  if (roads instanceof Mesh) {
+    const mat = roads.material as MeshStandardMaterial;
+    mat.color.set(neon ? 0 : color);
+    mat.emissive.set(neon ? color : 0);
+    mat.emissiveIntensity = neon ? 1.5 : 0;
+  }
 }
 
 /** Cambia en vivo la ciudad, las luces y el postproceso al tema pedido; sin recargar nada. */
@@ -65,9 +71,11 @@ export function applyTheme(name: ThemeName, ctx: AppContext): void {
     mat.emissiveIntensity = neon ? NEON_EMISSIVE_INTENSITY : 0;
     if (neon) addWindowShader(mat);
   }
-  syncAvenues(ctx, neon, pal.road);
-  const ground = ctx.scene.getObjectByName('ground');
-  if (ground instanceof Mesh) (ground.material as MeshStandardMaterial).color.set(pal.ground);
+  syncRoads(ctx, neon, pal.road);
+  for (const [layer, color] of Object.entries({ ground: pal.ground, parks: pal.park, water: pal.water })) {
+    const mesh = ctx.scene.getObjectByName(layer);
+    if (mesh instanceof Mesh) (mesh.material as MeshStandardMaterial).color.set(color);
+  }
   const edge = ctx.scene.getObjectByName('island-edge');
   if (edge instanceof Mesh) (edge.material as MeshStandardMaterial).color.set(pal.ground).multiplyScalar(0.78);
 
