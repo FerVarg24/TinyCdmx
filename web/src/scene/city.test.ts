@@ -119,6 +119,14 @@ describe('city geometry', () => {
 });
 
 describe('city island', () => {
+  it('keeps_all_landmarks_inside_the_compact_disk_with_room_for_their_models', () => {
+    expect(ISLAND_RADIUS).toBeLessThanOrEqual(1600);
+    for (const l of LANDMARKS) {
+      const [x, y] = projectLonLat(l.lon, l.lat);
+      expect(Math.hypot(x - ISLAND_CENTER.x, -y - ISLAND_CENTER.z), l.id).toBeLessThan(ISLAND_RADIUS - 100);
+    }
+  });
+
   it('keeps_the_projection_background_pure_black_in_both_palettes', () => {
     expect(ATARDECER.background).toBe('#000000');
     expect(PALETTES.neon.background).toBe('#000000');
@@ -167,7 +175,7 @@ describe('city island', () => {
     const osm: OsmData = {
       buildings: [], parks: [{ polygon: square(-200, 100) }], water: [{ polygon: square(-50, 50) }],
       roads: [
-        { highway: 'primary', polyline: [[-6000, 0], [1000, 0]] },
+        { highway: 'primary', polyline: [[-6000, -ISLAND_CENTER.z], [1000, -ISLAND_CENTER.z]] },
         { highway: 'path', polyline: [[-20, 0], [30, 0]] },
         { highway: 'service', polyline: [[800, 0], [950, 0]] },
       ],
@@ -190,9 +198,9 @@ describe('city island', () => {
     }
     const roads = island.getObjectByName('roads') as Mesh<BufferGeometry, MeshStandardMaterial>;
     roads.geometry.computeBoundingBox();
-    expect(roads.geometry.boundingBox!.min.x).toBe(-5700);
-    expect(roads.geometry.boundingBox!.max.x).toBe(700);
-    expect(roads.geometry.boundingBox!.max.z).toBe(10);
+    expect(roads.geometry.boundingBox!.min.x).toBe(ISLAND_CENTER.x - ISLAND_RADIUS);
+    expect(roads.geometry.boundingBox!.max.x).toBe(ISLAND_CENTER.x + ISLAND_RADIUS);
+    expect(roads.geometry.boundingBox!.max.z).toBe(ISLAND_CENTER.z + 10);
     applyTheme('neon', ctx);
     expect(island.getObjectByName('avenues')).toBeUndefined();
     expect(roads.material.color.getHex()).toBe(0);

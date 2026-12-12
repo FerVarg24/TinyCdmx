@@ -5,7 +5,7 @@ import { PALETTES, type ThemeName } from '../theme/palette';
 import { cityReady, insideIsland } from './city';
 
 /** Árboles por m² de parque. */
-export const DEFAULT_DENSITY = 0.004;
+export const DEFAULT_DENSITY = 0.007;
 /** Tope duro para mantener la escena ligera. */
 export const MAX_TREES = 9000;
 

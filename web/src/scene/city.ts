@@ -17,7 +17,6 @@ import type { AppContext, Building, OsmData, Park, Point2, Road } from '../contr
 import osmMini from '../fixtures/osm-mini.json';
 import KIND_HEIGHT from '../data/kind-height.json';
 import { LANDMARKS } from '../data/landmarks';
-import { projectLonLat } from './landmarks';
 import { ATARDECER, ROOF_TONES, WALL_TONES } from '../theme/palette';
 
 export const ISLAND_NAME = 'island';
@@ -26,9 +25,22 @@ const METERS_PER_LEVEL = 3;
 const VERT_EXAG = 2.2;
 /** Canto de la losa: lo bastante alto para leerse como borde de piedra a 1280×720. */
 export const SLAB_DEPTH = 140;
-/** Isla circular: Centro → Chapultepec. Coordenadas de escena (x este, z sur). */
-export const ISLAND_CENTER = { x: -2500, z: 0 };
-export const ISLAND_RADIUS = 3200;
+/** Núcleo urbano continuo del JSON local. Coordenadas de escena (x este, z sur). */
+export const ISLAND_CENTER = { x: -1070, z: 390 };
+export const ISLAND_RADIUS = 1550;
+
+/** Solo para hitos: conserva el rumbo de los exteriores, no desplaza el tejido OSM. */
+export function projectLonLat(lon: number, lat: number): Point2 {
+  const meters = Math.PI / 180 * 6371008.8;
+  const x = (lon + 99.1332) * meters * Math.cos(19.4326 * Math.PI / 180);
+  const y = (lat - 19.4326) * meters;
+  const dx = x - ISLAND_CENTER.x, dy = y + ISLAND_CENTER.z;
+  const distance = Math.hypot(dx, dy);
+  if (distance <= ISLAND_RADIUS) return [x, y];
+  // Ángel y Castillo tienen rumbos cercanos: escalonarlos para separar sus bases.
+  const radius = ISLAND_RADIUS - (distance > 3500 ? 170 : 360);
+  return [ISLAND_CENTER.x + dx * radius / distance, -ISLAND_CENTER.z + dy * radius / distance];
+}
 
 const C = {
   ground: new Color(ATARDECER.ground),
@@ -215,27 +227,38 @@ const ROAD_WIDTH: Record<string, number> = {
 };
 const OMIT_ROADS = new Set(['footway', 'path', 'cycleway', 'platform']);
 
+/** Recorta incluso si ambos extremos quedan fuera del círculo. */
+export function clipSegment(a: Point2, b: Point2): [Point2, Point2] | null {
+  const [x, y] = a;
+  const length = Math.hypot(b[0] - x, b[1] - y);
+  if (!length) return null;
+  const dx = (b[0] - x) / length, dy = (b[1] - y) / length;
+  const cx = ISLAND_CENTER.x - x, cy = -ISLAND_CENTER.z - y;
+  const along = cx * dx + cy * dy, across = cx * dy - cy * dx;
+  const chordSq = ISLAND_RADIUS ** 2 - across ** 2;
+  if (chordSq <= 0) return null;
+  const span = Math.sqrt(chordSq);
+  const start = Math.max(0, along - span), end = Math.min(length, along + span);
+  if (start >= end) return null;
+  return [
+    start === 0 ? a : [x + dx * start, y + dy * start],
+    end === length ? b : [x + dx * end, y + dy * end],
+  ];
+}
+
 export function buildRoads(roads: Road[]) {
   const positions: number[] = [], indices: number[] = [];
   for (const { highway, polyline } of roads) {
     if (OMIT_ROADS.has(highway)) continue;
     const half = (ROAD_WIDTH[highway.replace(/_link$/, '')] ?? 5) / 2;
     for (let i = 1; i < polyline.length; i++) {
-      const [x, y] = polyline[i - 1], [endX, endY] = polyline[i];
+      const segment = clipSegment(polyline[i - 1], polyline[i]);
+      if (!segment) continue;
+      const [[x, y], [endX, endY]] = segment;
       const length = Math.hypot(endX - x, endY - y);
-      if (!length) continue;
       const dx = (endX - x) / length, dy = (endY - y) / length;
-      // Intersección en metros sobre la recta, incluso con ambos extremos fuera.
-      const cx = ISLAND_CENTER.x - x, cy = -ISLAND_CENTER.z - y;
-      const along = cx * dx + cy * dy, across = cx * dy - cy * dx;
-      const chordSq = ISLAND_RADIUS ** 2 - across ** 2;
-      if (chordSq <= 0) continue;
-      const span = Math.sqrt(chordSq);
-      const start = Math.max(0, along - span), end = Math.min(length, along + span);
-      if (start >= end) continue;
       const base = positions.length / 3;
-      for (const t of [start, end]) {
-        const px = x + dx * t, py = y + dy * t;
+      for (const [px, py] of segment) {
         positions.push(px - dy * half, 0.3, -py - dx * half, px + dy * half, 0.3, -py + dx * half);
       }
       indices.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);

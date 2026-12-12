@@ -2,29 +2,18 @@ import { Box3, RingGeometry, DoubleSide, Group, Mesh, MeshBasicMaterial, Object3
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import type { AppContext, Landmark } from '../../contracts';
 import { ATARDECER } from '../../theme/palette';
+import { projectLonLat } from '../city';
 import { CLAY_COLOR, buildProcedural, clayMaterial } from './procedural';
 
-export { CLAY_COLOR };
+export { CLAY_COLOR, projectLonLat };
 
 export interface GlbLoader {
   loadAsync(url: string): Promise<{ scene: Object3D }>;
 }
 
-/** Origen local: el Zócalo (igual que web/scripts/osm-lib.mjs). */
-const ORIGIN = { lat: 19.4326, lon: -99.1332 };
-const EARTH_R = 6371008.8;
 const RING_RADIUS = 70;
 const RING_WIDTH = 6;
 const RING_MARGIN = 10;
-
-/** lon/lat → metros locales (x este, y norte), origen en el Zócalo. */
-export function projectLonLat(lon: number, lat: number): [number, number] {
-  const rad = Math.PI / 180;
-  return [
-    (lon - ORIGIN.lon) * rad * EARTH_R * Math.cos(ORIGIN.lat * rad),
-    (lat - ORIGIN.lat) * rad * EARTH_R,
-  ];
-}
 
 function glbUrl(l: Landmark): string {
   return l.glb ?? `/models/landmarks/${l.id}.glb`;
