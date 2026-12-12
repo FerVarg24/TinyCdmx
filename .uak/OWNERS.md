@@ -5,17 +5,18 @@ An owner is not a prerequisite for everyone: consumers work on published contrac
 
 | Pattern | Owner task |
 |---|---|
-| pyproject.toml | HACK-001 |
-| uv.lock | HACK-001 |
-| package.json | HACK-001 |
-| package-lock.json | HACK-001 |
-| web/package.json | HACK-001 |
-| web/package-lock.json | HACK-001 |
-| app/main.py | HACK-001 |
-| web/src/App.tsx | HACK-001 |
-| app/schemas/ | HACK-002 |
-| web/DESIGN.md | HACK-002 |
-| .github/workflows/ | HACK-001 |
-| .uak/PROJECT.md | HACK-001 |
-
-Delete rows for technologies you don't use. `/uak-plan` creates HACK-001 (setup) and HACK-002 (contract).
+| web/package.json | TCX-001 |
+| web/package-lock.json | TCX-001 |
+| web/vite.config.ts | TCX-001 |
+| web/tsconfig.json | TCX-001 |
+| web/index.html | TCX-001 |
+| web/src/main.ts | TCX-001 |
+| web/src/contracts/ | TCX-001 |
+| web/src/core/events.ts | TCX-001 |
+| web/src/data/landmarks.ts | TCX-001 |
+| .github/workflows/ | TCX-001 |
+| web/DESIGN.md | TCX-002 |
+| web/src/index.css | TCX-002 |
+| web/src/lib/ui/ | TCX-002 |
+| web/src/theme/palette.ts | TCX-002 |
+| web/public/data/ | TCX-003 |
