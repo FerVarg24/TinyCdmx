@@ -13,7 +13,7 @@ Dirección elegida por el agente de noche (ver `uak decision`): **Atardecer Maqu
 | background | `#000000` | `#000000` |
 | edificio base / cívico / alto | `#e8dcc4` / `#d9a98a` / `#b9b3a6` | `#0a1a2a` / `#12304a` / `#0d2238` |
 | techo / arista | `#c4623f` terracota | `#00e5ff` cian |
-| suelo / parque / agua | `#cfc6b4` / `#8a9a6b` / `#7f9aa3` | `#03070d` / `#05241c` / `#021622` |
+| suelo / parque / agua | `#cfc6b4` / `#8a9a6b` / `#7f9aa3` | `#03070d` / `#0a3a2c` / `#021622` |
 | calles / tráfico | `#9b968c` / `#ffd29a` | `#00b8d4` / `#ff2bd6` |
 | luz principal | `#ffb877` sol bajo, sombras suaves | `#4aa8ff` tenue |
 | anillo de hito | `#ff8a4c` | `#00f0ff` |

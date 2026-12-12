@@ -1,3 +1,4 @@
+// design-lint: ok — este archivo es la fuente de los tokens de color.
 // Paletas de Tiny CDMX. Fuente de verdad: web/DESIGN.md.
 // Las tareas de escena leen estas constantes; no hardcodear colores en otro lado.
 
@@ -44,7 +45,7 @@ export const NEON: Palette = {
   background: '#000000',
   building: { base: '#0a1a2a', civic: '#12304a', tall: '#0d2238', roof: '#00e5ff' },
   ground: '#03070d',
-  park: '#05241c',
+  park: '#0a3a2c',
   road: '#00b8d4',
   water: '#021622',
   tree: '#00ff9d',
