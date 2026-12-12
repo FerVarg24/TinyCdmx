@@ -122,6 +122,41 @@ describe('city geometry', () => {
     expect(height(0)).toBeLessThanOrEqual(Math.fround(22 * 2.2 * 2.15));
   });
 
+  const facadeShader = () => {
+    const mesh = buildIsland(data([{ polygon: square(0, 0), kind: 'house', height: 12 }]))
+      .getObjectByName('buildings') as Mesh<BufferGeometry, MeshStandardMaterial>;
+    const shader = { ...ShaderLib.standard };
+    mesh.material.onBeforeCompile(shader as never, undefined as never);
+    return shader.fragmentShader;
+  };
+
+  it('facade_shader_only_affects_vertical_faces', () => {
+    const fs = facadeShader();
+    const gate = fs.indexOf('if (abs(vWorldNormal.y) < 0.5) {');
+    expect(gate).toBeGreaterThan(-1);
+    for (const token of ['floorBand', 'groundFloor', 'cornice']) {
+      expect(fs.indexOf(token)).toBeGreaterThan(gate);
+    }
+    expect(fs).not.toContain('texture2D(facade');
+  });
+
+  it('facade_shader_has_floor_bands_and_window_grid', () => {
+    const fs = facadeShader();
+    expect(fs).toContain('y / 3.6');
+    expect(fs).toContain('smoothstep(25.0');
+    expect(fs).toContain('floorBand');
+    expect(fs).toContain('groundFloor');
+  });
+
+  it('tall_buildings_are_compressed_above_40m', () => {
+    const top = (height: number) => buildCityGeometry(data([
+      { polygon: square(0, 0), height, kind: 'commercial' },
+    ])).boundingBox!.max.y;
+    expect(top(40)).toBeCloseTo(88, 3);
+    expect(top(100)).toBeCloseTo(88 + 60 * 0.65, 3);
+    expect(top(100)).toBeLessThan(100 * 2.2);
+  });
+
   it('falls_back_to_fixture_when_osm_json_missing', async () => {
     const missing = vi.fn(async () => new Response('nope', { status: 404 }));
     const fromMissing = await loadCityData(missing as unknown as typeof fetch);

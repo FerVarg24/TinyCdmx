@@ -63,6 +63,25 @@ describe('hitos procedurales', () => {
     expect(count(utopia, 'orbe')).toBe(1);
   });
 
+  it('procedural_builds_model_for_each_new_landmark', () => {
+    const antropologia = buildProcedural('museo-antropologia');
+    expect(count(antropologia, 'paraguas')).toBe(1);
+    expect(count(antropologia, 'ala')).toBeGreaterThanOrEqual(2);
+    const parque = buildProcedural('parque-mexico');
+    expect(count(parque, 'arco')).toBeGreaterThanOrEqual(3);
+    expect(count(parque, 'torre')).toBe(1);
+    const culturas = buildProcedural('tres-culturas');
+    expect(count(culturas, 'templo')).toBe(1);
+    expect(count(culturas, 'torre')).toBe(1);
+    expect(count(culturas, 'iglesia')).toBe(1);
+    const hemiciclo = buildProcedural('hemiciclo-juarez');
+    expect(count(hemiciclo, 'columna')).toBe(12);
+    expect(count(hemiciclo, 'estatua')).toBe(1);
+    for (const id of ['museo-antropologia', 'parque-mexico', 'tres-culturas', 'hemiciclo-juarez']) {
+      expect(buildProcedural(id).getObjectByName('cuerpo'), id).toBeUndefined();
+    }
+  });
+
   it('landmark_materials_use_muted_architectural_finishes', () => {
     for (const l of LANDMARKS) {
       const used = new Set<string>();
