@@ -10,3 +10,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 6 | 1797061479 | fer-3 | human | human | TCX-001 | Merge of TCX-001 in human queue: Shared resource/CI needs a human: .github/workflows/ci.yml
 - 7 | 1797061649 | fer-3 | human | human | TCX-001 | Merge of TCX-001 in human queue: Shared resource/CI needs a human: .github/workflows/ci.yml
 - 8 | 1797061711 | fer-4 | human | human | TCX-002 | Pending decision (routine): Provisional: Atardecer=ref 1 Tiny Kathmandu (crema/terracota sobre #000); Neón=ref 3 Tron (cian/magenta con glow); ficha arriba. Why: Noche sin humano; confirma o cambia en la mañana, palette.ts es la fuente. Applied after 15 min without answer if routine and authorized
+- 9 | 1797061730 | fer-3 | human | human | TCX-001 | Merge of TCX-001 in human queue: Shared resource/CI needs a human: .github/workflows/ci.yml
