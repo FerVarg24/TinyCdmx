@@ -34,8 +34,8 @@ const EDGE_HEIGHT = 40;
 /** Canto de la losa: lo bastante alto para leerse como borde de piedra a 1280×720. */
 export const SLAB_DEPTH = 140;
 /** Núcleo urbano continuo del JSON local. Coordenadas de escena (x este, z sur). */
-export const ISLAND_CENTER = { x: -1070, z: 390 };
-export const ISLAND_RADIUS = 1550;
+export const ISLAND_CENTER = { x: -2400, z: 100 };
+export const ISLAND_RADIUS = 4600;
 
 /** Solo para hitos: conserva el rumbo de los exteriores, no desplaza el tejido OSM. */
 export function projectLonLat(lon: number, lat: number): Point2 {
@@ -103,7 +103,7 @@ function visibleArea(ring: Point2[]): number {
   return a / 2;
 }
 
-const MAX_ROOFTOPS = 4000;
+const MAX_ROOFTOPS = 6000;
 
 /** Incentro del triángulo más holgado: la caseta cabe incluso en una azotea cóncava. */
 function rooftopSite(contour: Vector2[], faces: number[][], height: number, seed: number): Matrix4 | null {

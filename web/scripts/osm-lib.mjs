@@ -4,8 +4,8 @@ import KIND_HEIGHT from '../src/data/kind-height.json' with { type: 'json' };
 /** Origen local: el Zócalo (lat, lon en grados WGS84). */
 export const ORIGIN = { lat: 19.4326, lon: -99.1332 };
 
-/** Extremos de la isla de radio 3200 m (grados). */
-export const BBOX = { south: 19.4038, west: -99.1876, north: 19.4614, east: -99.1265 };
+/** Extremos de la isla (disco de ~4700 m centrado en x=-2400, y=-100 m locales), en grados. */
+export const BBOX = { south: 19.3894, west: -99.2009, north: 19.4740, east: -99.1113 };
 
 const EARTH_R = 6371008.8;
 const LEVEL_M = 3.2;
@@ -92,10 +92,10 @@ export function toOsmData(overpass, bbox = BBOX) {
   const data = { buildings: [], parks: [], water: [], roads: [] };
   for (const el of overpass?.elements ?? []) {
     const tags = el.tags ?? {};
-    if (el.type === 'relation' && tags.leisure === 'park') {
+    if (el.type === 'relation' && (tags.leisure === 'park' || tags.natural === 'water')) {
       for (const geometry of outerRings(el.members ?? [])) {
         const pts = geometryPoints({ geometry }, bbox);
-        if (pts) data.parks.push({ polygon: pts.slice(0, -1), name: tags.name });
+        if (pts) (tags.natural === 'water' ? data.water : data.parks).push({ polygon: pts.slice(0, -1), name: tags.name });
       }
     }
     if (el.type !== 'way') continue;
@@ -129,7 +129,66 @@ export function overpassQuery(bbox = BBOX) {
   way["landuse"~"${landuse.source}"](${b});
   way["natural"="wood"](${b});
   relation["leisure"="park"](${b});
+  relation["natural"="water"](${b});
   way["highway"]["name"](${b});
 );
 out geom;`;
+}
+
+/** Divide la caja en una cuadrícula n×n, de sur-oeste a norte-este. */
+export function splitBbox(bbox, n = 3) {
+  const dLat = (bbox.north - bbox.south) / n, dLon = (bbox.east - bbox.west) / n;
+  const cells = [];
+  for (let r = 0; r < n; r++) {
+    for (let c = 0; c < n; c++) {
+      cells.push({
+        south: bbox.south + r * dLat, north: r === n - 1 ? bbox.north : bbox.south + (r + 1) * dLat,
+        west: bbox.west + c * dLon, east: c === n - 1 ? bbox.east : bbox.west + (c + 1) * dLon,
+      });
+    }
+  }
+  return cells;
+}
+
+/** Une respuestas de Overpass sin repetir elementos (clave tipo+ID de OSM). */
+export function mergeDedupe(responses) {
+  const seen = new Set();
+  const elements = [];
+  for (const res of responses) {
+    for (const el of res?.elements ?? []) {
+      const key = `${el.type}/${el.id}`;
+      if (seen.has(key)) continue;
+      seen.add(key);
+      elements.push(el);
+    }
+  }
+  return { elements };
+}
+
+const RETRY_STATUS = new Set([429, 502, 503, 504]);
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+
+/** POST a Overpass con backoff exponencial ante 429/5xx/timeout; lanza tras `retries` reintentos. */
+export async function fetchWithRetry(url, query, { fetchFn = fetch, sleep = wait, retries = 4, baseDelay = 2000, timeoutMs = 200000 } = {}) {
+  let last;
+  for (let attempt = 0; attempt <= retries; attempt++) {
+    if (attempt > 0) await sleep(baseDelay * 2 ** (attempt - 1));
+    try {
+      const res = await fetchFn(url, { method: 'POST', body: 'data=' + encodeURIComponent(query),
+        headers: { 'content-type': 'application/x-www-form-urlencoded' }, signal: AbortSignal.timeout(timeoutMs) });
+      if (res.ok) {
+        const body = await res.json().catch(() => null);
+        if (body && !body.remark && !body.error) return body;
+        last = new Error(`${url} → respuesta inválida ${body?.error ?? body?.remark ?? ''}`);
+        if (/banned/i.test(String(body?.remark ?? body?.error ?? ''))) throw last;
+        continue;
+      }
+      last = new Error(`${url} → HTTP ${res.status}`);
+      if (!RETRY_STATUS.has(res.status)) throw last;
+    } catch (e) {
+      last = e;
+      if ((/HTTP 4\d\d/.test(e.message) && !/429/.test(e.message)) || /banned/.test(e.message)) throw e;
+    }
+  }
+  throw last;
 }
