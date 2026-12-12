@@ -8,3 +8,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797062268 | deadline decision/TCX-001-1797061364/1797062264 | REVERSIBLE_AND_LOG | Option: La Utopía 19.4365,-99.145 aproximada sin verificar; fixture osm-mini sintético; Why: sin datos reales offline; validar antes del evento; no money, accounts, publishing or scope expansion.
 - 1797062342 | TCX-005 | init de tráfico anima con requestAnimationFrame; nombres por substring sin acentos | Why: contrato sin tick
 - 1797062675 | deadline decision/TCX-002-1797061711/1797062611 | REVERSIBLE_AND_LOG | Option: Provisional: Atardecer=ref 1 Tiny Kathmandu (crema/terracota sobre #000); Neón=ref 3 Tron (cian/magenta con glow); ficha arriba; Why: Noche sin humano; confirma o cambia en la mañana, palette.ts es la fuente; no money, accounts, publishing or scope expansion.
+- 1797062962 | TCX-009 | umbrales sin calibrar | Why: pace critical
