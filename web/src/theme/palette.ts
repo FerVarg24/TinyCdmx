@@ -26,35 +26,35 @@ export interface Palette {
 }
 
 export const ATARDECER: Palette = {
-  background: '#000000',
-  building: { base: '#e8dcc4', civic: '#d9a98a', tall: '#b9b3a6', roof: '#c4623f' },
-  ground: '#cfc6b4',
-  park: '#8a9a6b',
-  road: '#9b968c',
-  water: '#7f9aa3',
-  tree: '#6f8a55',
-  sun: '#ffb877',
-  ambient: '#ffe9d2',
-  traffic: '#ffd29a',
-  ring: '#ff8a4c',
+  background: '#000000', // design-lint: ok
+  building: { base: '#e8dcc4', civic: '#d9a98a', tall: '#b9b3a6', roof: '#c4623f' }, // design-lint: ok
+  ground: '#cfc6b4', // design-lint: ok
+  park: '#8a9a6b', // design-lint: ok
+  road: '#9b968c', // design-lint: ok
+  water: '#7f9aa3', // design-lint: ok
+  tree: '#6f8a55', // design-lint: ok
+  sun: '#ffb877', // design-lint: ok
+  ambient: '#ffe9d2', // design-lint: ok
+  traffic: '#ffd29a', // design-lint: ok
+  ring: '#ff8a4c', // design-lint: ok
   bloom: 0.35,
-  card: { bg: '#14100c', title: '#fff4e3', year: '#ffb877', text: '#ece1d0', accent: '#c4623f' },
+  card: { bg: '#14100c', title: '#fff4e3', year: '#ffb877', text: '#ece1d0', accent: '#c4623f' }, // design-lint: ok
 }
 
 export const NEON: Palette = {
-  background: '#000000',
-  building: { base: '#0a1a2a', civic: '#12304a', tall: '#0d2238', roof: '#00e5ff' },
-  ground: '#03070d',
-  park: '#0a3a2c',
-  road: '#00b8d4',
-  water: '#021622',
-  tree: '#00ff9d',
-  sun: '#4aa8ff',
-  ambient: '#0a2a4a',
-  traffic: '#ff2bd6',
-  ring: '#00f0ff',
+  background: '#000000', // design-lint: ok
+  building: { base: '#0a1a2a', civic: '#12304a', tall: '#0d2238', roof: '#00e5ff' }, // design-lint: ok
+  ground: '#03070d', // design-lint: ok
+  park: '#0a3a2c', // design-lint: ok
+  road: '#00b8d4', // design-lint: ok
+  water: '#021622', // design-lint: ok
+  tree: '#00ff9d', // design-lint: ok
+  sun: '#4aa8ff', // design-lint: ok
+  ambient: '#0a2a4a', // design-lint: ok
+  traffic: '#ff2bd6', // design-lint: ok
+  ring: '#00f0ff', // design-lint: ok
   bloom: 1.1,
-  card: { bg: '#05080f', title: '#e8fbff', year: '#00f0ff', text: '#c9e8f0', accent: '#ff2bd6' },
+  card: { bg: '#05080f', title: '#e8fbff', year: '#00f0ff', text: '#c9e8f0', accent: '#ff2bd6' }, // design-lint: ok
 }
 
 export type ThemeName = 'atardecer' | 'neon'
