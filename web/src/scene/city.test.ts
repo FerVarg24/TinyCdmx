@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Building, OsmData } from '../contracts';
 import { ATARDECER } from '../theme/palette';
 import fixture from '../fixtures/osm-mini.json';
-import { buildCityGeometry, loadCityData } from './city';
+import { ISLAND_CENTER, ISLAND_RADIUS, ISLAND_NAME, adoptIntoIsland, buildCityGeometry, buildIsland, loadCityData } from './city';
+import { BufferGeometry, Group, Mesh, MeshBasicMaterial, Points, PointsMaterial, Scene } from 'three';
 
 const square = (x: number, y: number, s = 10): Building['polygon'] => [
   [x, y],
@@ -86,6 +87,86 @@ describe('city geometry', () => {
     const real = { buildings: [{ polygon: square(0, 0), height: 5, kind: 'house' }], parks: [], roads: [] };
     const ok = vi.fn(async () => new Response(JSON.stringify(real), { status: 200 }));
     expect((await loadCityData(ok as unknown as typeof fetch)).buildings).toHaveLength(1);
+  });
+});
+
+describe('city island', () => {
+  it('buildings_outside_island_are_clipped', () => {
+    const cx = ISLAND_CENTER.x;
+    const cy = -ISLAND_CENTER.z; // contrato: y norte
+    const geo = buildCityGeometry(
+      data([
+        { polygon: square(cx, cy), height: 10, kind: 'house' },
+        { polygon: square(cx + ISLAND_RADIUS + 200, cy), height: 10, kind: 'house' },
+        { polygon: square(cx, cy - ISLAND_RADIUS - 200), height: 10, kind: 'house' },
+        // Cruza el borde: tampoco se dibuja a medias.
+        { polygon: square(cx + ISLAND_RADIUS - 5, cy), height: 10, kind: 'house' },
+      ]),
+    );
+    expect(geo.getAttribute('position').count).toBe(1 * 10 * 3);
+  });
+
+  it('island_has_visible_base_edge', () => {
+    const island = buildIsland(data([{ polygon: square(ISLAND_CENTER.x, -ISLAND_CENTER.z), height: 10, kind: 'house' }]));
+    const ground = island.getObjectByName('ground') as Mesh;
+    const edge = island.getObjectByName('island-edge') as Mesh;
+    expect(ground).toBeDefined();
+    expect(edge).toBeDefined();
+    ground.geometry.computeBoundingBox();
+    const gb = ground.geometry.boundingBox!;
+    // Losa circular de radio ISLAND_RADIUS con canto de al menos 10 m.
+    expect(gb.max.x - gb.min.x).toBeCloseTo(ISLAND_RADIUS * 2, 0);
+    expect(gb.max.y - gb.min.y).toBeGreaterThanOrEqual(10);
+    expect(ground.position.y + gb.max.y).toBeLessThanOrEqual(0);
+    // Canto en tono piedra: ni negro ni igual al suelo.
+    const edgeColor = (edge.material as unknown as { color: { getHex(): number } }).color.getHex();
+    const groundColor = (ground.material as unknown as { color: { getHex(): number } }).color.getHex();
+    expect(edgeColor).not.toBe(0);
+    expect(edgeColor).not.toBe(groundColor);
+    // La ciudad queda centrada en el pivote de giro.
+    const buildings = island.getObjectByName('buildings')!;
+    expect(buildings.parent!.position.x).toBeCloseTo(-ISLAND_CENTER.x, 5);
+    expect(buildings.parent!.position.z).toBeCloseTo(-ISLAND_CENTER.z, 5);
+  });
+});
+
+describe('world content follows the island', () => {
+  const sceneWithIsland = (): Scene => {
+    const scene = new Scene();
+    scene.add(buildIsland(data([])));
+    return scene;
+  };
+
+  it('trees_and_traffic_are_adopted_by_the_island_group', () => {
+    const scene = sceneWithIsland();
+    const trees = new Mesh(new BufferGeometry(), new MeshBasicMaterial());
+    trees.name = 'trees';
+    const traffic = new Points(new BufferGeometry(), new PointsMaterial());
+    traffic.name = 'traffic:Reforma';
+    const landmarks = new Group();
+    landmarks.name = 'landmarks';
+    scene.add(trees, traffic, landmarks);
+    adoptIntoIsland(scene);
+    const inner = scene.getObjectByName(ISLAND_NAME)!.children[0];
+    expect(trees.parent).toBe(inner);
+    expect(traffic.parent).toBe(inner);
+    expect(landmarks.parent).toBe(inner);
+    // Idempotente: una segunda pasada no mueve nada.
+    adoptIntoIsland(scene);
+    expect(trees.parent).toBe(inner);
+  });
+
+  it('adopted_materials_discard_fragments_outside_island_radius', () => {
+    const scene = sceneWithIsland();
+    const traffic = new Points(new BufferGeometry(), new PointsMaterial());
+    traffic.name = 'traffic:Reforma';
+    scene.add(traffic);
+    adoptIntoIsland(scene);
+    const shader = { vertexShader: '#include <project_vertex>\n', fragmentShader: 'void main() {\n', uniforms: {} as Record<string, unknown> };
+    (traffic.material as PointsMaterial).onBeforeCompile!(shader as never, undefined as never);
+    expect(shader.vertexShader).toContain('vIslandDist');
+    expect(shader.fragmentShader).toContain('discard');
+    expect(JSON.stringify(shader)).toContain(String(ISLAND_RADIUS));
   });
 });
 

@@ -7,7 +7,7 @@ import {
 } from 'three';
 import type { AppContext } from '../contracts';
 import { ATARDECER } from '../theme/palette';
-import { ISLAND_NAME } from './city';
+import { ISLAND_NAME, adoptIntoIsland } from './city';
 
 /** Vueltas por segundo de la isla en reposo (≈ 1 vuelta cada 2 min). */
 const IDLE_SPIN = (Math.PI * 2) / 120;
@@ -37,10 +37,10 @@ export function init(ctx: AppContext): void {
     const dist = radius * 1.9;
     camera.position.set(0, dist * 0.55, dist * 0.85);
     camera.near = Math.max(1, radius / 200);
-    camera.far = dist * 6;
+    camera.far = radius * 20;
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
-    const reach = radius * 1.1;
+    const reach = radius * 1.5;
     sun.position.set(-reach * 1.2, reach * 0.55, reach * 0.5);
     const sc = sun.shadow.camera;
     sc.left = -reach; sc.right = reach; sc.top = reach; sc.bottom = -reach;
@@ -52,6 +52,7 @@ export function init(ctx: AppContext): void {
   const loop = (now: number): void => {
     const dt = Math.min(0.1, (now - last) / 1000);
     last = now;
+    adoptIntoIsland(scene);
     const island = scene.getObjectByName(ISLAND_NAME);
     if (island) {
       island.rotation.y += IDLE_SPIN * dt;
