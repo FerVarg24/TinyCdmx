@@ -15,4 +15,15 @@ describe('landmarks', () => {
       expect(l.blurb.split('\n').length).toBeLessThanOrEqual(2);
     }
   });
+
+  it('every_landmark_has_era_summary_and_2_to_3_facts', () => {
+    for (const l of LANDMARKS) {
+      expect(l.era?.length, l.id).toBeGreaterThan(0);
+      expect(l.summary?.length, l.id).toBeGreaterThan(0);
+      expect(l.summary).not.toContain('\n');
+      expect(l.facts?.length, l.id).toBeGreaterThanOrEqual(2);
+      expect(l.facts?.length, l.id).toBeLessThanOrEqual(3);
+      for (const f of l.facts ?? []) expect(f).not.toContain('\n');
+    }
+  });
 });
