@@ -1,0 +1,37 @@
+/* Dock inferior: barra delgada y traslúcida con una pill por hito. */
+.tcx-dock {
+  position: fixed;
+  left: 50%;
+  bottom: 12px;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  max-width: calc(100vw - 24px);
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(8px);
+  z-index: 5;
+}
+.tcx-dock__pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: rgba(255, 255, 255, 0.6);
+  font: inherit;
+  font-size: 14px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background 200ms ease-out, color 200ms ease-out;
+}
+.tcx-dock__key { font-weight: 700; font-variant-numeric: tabular-nums; }
+.tcx-dock__name { max-width: 11ch; overflow: hidden; text-overflow: ellipsis; }
+.tcx-dock__pill--active { background: var(--card-year); color: #000; }
+@media (prefers-reduced-motion: reduce) {
+  .tcx-dock__pill { transition: none; }
+}
