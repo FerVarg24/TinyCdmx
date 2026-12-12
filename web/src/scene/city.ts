@@ -26,7 +26,8 @@ const DEFAULT_HEIGHT: Record<Building['kind'], number> = {
   other: 9,
 };
 const TALL_FROM = 60;
-const SLAB_DEPTH = 24;
+/** Canto de la losa: lo bastante alto para leerse como borde de piedra a 1280×720. */
+export const SLAB_DEPTH = 140;
 /** Isla circular: Centro → Chapultepec. Coordenadas de escena (x este, z sur). */
 export const ISLAND_CENTER = { x: -2500, z: 0 };
 export const ISLAND_RADIUS = 3200;

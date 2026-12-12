@@ -3,7 +3,7 @@ import { PerspectiveCamera, Vector3 } from 'three';
 import { createBus } from '../core/events';
 import { LANDMARKS } from '../data/landmarks';
 import type { AppEvent } from '../contracts';
-import { ISLAND_RADIUS } from '../scene/city';
+import { ISLAND_RADIUS, SLAB_DEPTH } from '../scene/city';
 import { FAR_DIST, NEAR_DIST, createRig } from './rig';
 
 function setup() {
@@ -79,7 +79,7 @@ function worstNdc(camera: PerspectiveCamera): number {
   let worst = 0;
   for (let i = 0; i < 96; i++) {
     const a = (i / 96) * Math.PI * 2;
-    for (const y of [-24, 0, 250]) {
+    for (const y of [-SLAB_DEPTH, 0, 250]) {
       const p = new Vector3(Math.cos(a) * ISLAND_RADIUS, y, Math.sin(a) * ISLAND_RADIUS).project(camera);
       worst = Math.max(worst, Math.abs(p.x), Math.abs(p.y));
     }

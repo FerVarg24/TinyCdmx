@@ -1,6 +1,6 @@
 import { PerspectiveCamera, Vector3 } from 'three';
 import type { EventBus, Landmark } from '../contracts';
-import { ISLAND_CENTER, ISLAND_RADIUS } from '../scene/city';
+import { ISLAND_CENTER, ISLAND_RADIUS, SLAB_DEPTH } from '../scene/city';
 
 export type NavState = 'idle' | 'tour' | 'snapped' | 'focused';
 
@@ -50,7 +50,7 @@ export function islandDistance(camera: PerspectiveCamera, margin = ISLAND_MARGIN
   const pts: Vector3[] = [];
   for (let i = 0; i < 64; i++) {
     const a = (i / 64) * Math.PI * 2;
-    for (const y of [-24, 0, ISLAND_SKYLINE]) {
+    for (const y of [-SLAB_DEPTH, 0, ISLAND_SKYLINE]) {
       pts.push(new Vector3(Math.cos(a) * ISLAND_RADIUS, y, Math.sin(a) * ISLAND_RADIUS));
     }
   }
