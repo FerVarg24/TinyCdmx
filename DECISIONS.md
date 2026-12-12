@@ -26,3 +26,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797101196 | plan | fer/fer | tasks added: TCX-024 TCX-025 TCX-026 | Why: backlog without PR (Plan-Channel: claims)
 - 1797112038 | plan | fer/fer | tasks added: TCX-027 TCX-028 TCX-029 TCX-030 | Why: backlog without PR (Plan-Channel: claims)
 - 1797112044 | allow | fer | test change: TCX-028 | Why: 4 hitos nuevos: LANDMARKS pasa de 8 a 12
+- 1797113234 | deadline decision/TCX-028-1797112186/1797113086 | REVERSIBLE_AND_LOG | Option: Agregar 4 hitos nuevos (Antropologia, Parque Mexico, Tres Culturas, Hemiciclo a Juarez) porque el Castillo ya existia; Why: Llegar a 12; coordenadas aproximadas marcadas sin verificar; no money, accounts, publishing or scope expansion.
