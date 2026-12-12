@@ -1,5 +1,5 @@
 import { Uniform } from 'three';
-import { Effect, BlendFunction } from 'postprocessing';
+import { Effect, BlendFunction, EffectAttribute } from 'postprocessing';
 
 /** Franja nítida central (fracción de la altura, a cada lado de 0.5). */
 const FOCUS_HALF = 0.18;
@@ -47,6 +47,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 export class TiltShiftEffect extends Effect {
   constructor() {
     super('TiltShiftEffect', fragmentShader, {
+      attributes: EffectAttribute.CONVOLUTION, // pasada propia: lee el búfer ya expuesto y con tone mapping
       blendFunction: BlendFunction.NORMAL,
       uniforms: new Map([
         ['focusHalf', new Uniform(FOCUS_HALF)],
