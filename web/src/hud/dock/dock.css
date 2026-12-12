@@ -2,7 +2,7 @@
 .tcx-dock {
   position: fixed;
   left: 50%;
-  bottom: 12px;
+  bottom: 32px;
   transform: translateX(-50%);
   display: flex;
   gap: 6px;
