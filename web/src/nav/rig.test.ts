@@ -141,12 +141,16 @@ describe('nav rig · isla completa', () => {
         camera.updateMatrixWorld(true);
         const project = (p: Vector3) => p.sub(new Vector3(ISLAND_CENTER.x, 0, ISLAND_CENTER.z))
           .applyAxisAngle(axis, yaw).project(camera);
-        const target = project(center.clone().setY(height * 0.45));
-        expect(Math.hypot(target.x, target.y), landmark.id).toBeLessThan(0.001);
+        const target = center.clone().setY(height * 0.45)
+          .sub(new Vector3(ISLAND_CENTER.x, 0, ISLAND_CENTER.z)).applyAxisAngle(axis, yaw);
+        const axisError = target.sub(camera.position).normalize().distanceTo(camera.getWorldDirection(new Vector3()));
+        expect(axisError, landmark.id).toBeLessThan(0.001);
         for (const x of [bounds.min.x, bounds.max.x]) for (const y of [bounds.min.y, bounds.max.y])
           for (const z of [bounds.min.z, bounds.max.z]) {
             const p = project(new Vector3(x, y, z));
             expect(Math.max(Math.abs(p.x), Math.abs(p.y)), landmark.id).toBeLessThan(0.95);
+            // El primer 30 % de pantalla queda libre para la ficha.
+            expect(p.y, landmark.id).toBeLessThan(0.401);
           }
       }
       bus.emit({ type: 'swipe', direction: 'right' });

@@ -40,7 +40,7 @@ const ISLAND_SKYLINE = 250;
 const PITCH = { up: 0.40, back: 0.92 };
 
 /** Ajusta el cilindro envolvente del modelo en cualquier orientación, con 3 % de margen. */
-function focusDistance(camera: PerspectiveCamera, bounds: Box3, aimY: number): number {
+function focusFrame(camera: PerspectiveCamera, bounds: Box3, aimY: number) {
   const { min, max } = bounds;
   const radius = Math.hypot(Math.max(-min.x, max.x), Math.max(-min.z, max.z));
   const tanY = 0.94 * Math.tan(camera.getEffectiveFOV() * Math.PI / 360);
@@ -57,7 +57,19 @@ function focusDistance(camera: PerspectiveCamera, bounds: Box3, aimY: number): n
       distance = Math.max(distance, (depth + clearance) / norm);
     }
   }
-  return distance;
+  // Conserva la mirada a 45 % de la altura, pero desplaza la proyección si la
+  // silueta alcanzaría la ficha. NDC +0.40 corresponde a 30 % desde arriba.
+  let top = 0, bottom = 0;
+  for (const dy of [min.y - aimY, max.y - aimY]) {
+    for (const dz of [-radius, radius]) {
+      const depth = distance * norm * norm - up * dy - back * dz;
+      const ndc = (back * dy - up * dz) / depth * 0.94 / tanY;
+      top = Math.max(top, ndc);
+      bottom = Math.min(bottom, ndc);
+    }
+  }
+  const scale = Math.max(1, (top - bottom) / (0.40 + 0.94));
+  return { distance, scale, shift: Math.max(0, top / scale - 0.40) };
 }
 
 /** Distancia de la cámara de reposo a la que la isla cabe con `ISLAND_MARGIN` por lado. */
@@ -108,6 +120,7 @@ export function createRig(opts: RigOptions): Rig {
   const lookGoal = new Vector3();
   const Y = new Vector3(0, 1, 0);
   const worldLook = new Vector3();
+  let scale = 1, shift = 0, orbit = 0;
 
   const goTo = (i: number): void => {
     const n = landmarks.length;
@@ -177,6 +190,9 @@ export function createRig(opts: RigOptions): Rig {
         }
       }
       // Solo el reposo encuadra la isla completa.
+      let scaleGoal = 1, shiftGoal = 0;
+      const yaw = opts.islandYaw?.() ?? 0;
+      let orbitGoal = 0;
       if (state !== 'idle' && landmarks.length > 0) {
         lookGoal.copy(targets[index]);
         distGoal = state === 'focused' ? NEAR_DIST : FAR_DIST;
@@ -184,7 +200,12 @@ export function createRig(opts: RigOptions): Rig {
           const bounds = opts.landmarkBounds?.(landmarks[index].id);
           if (bounds) {
             lookGoal.y = bounds.min.y + (bounds.max.y - bounds.min.y) * 0.45;
-            distGoal = focusDistance(camera, bounds, lookGoal.y);
+            const frame = focusFrame(camera, bounds, lookGoal.y);
+            distGoal = frame.distance;
+            scaleGoal = frame.scale;
+            shiftGoal = frame.shift;
+            // Mantener la fachada de frente y evitar que la torre vecina cruce la Latino.
+            orbitGoal = yaw + (landmarks[index].id === 'torre-latino' ? 0.28 : 0);
           }
         }
       } else {
@@ -195,9 +216,20 @@ export function createRig(opts: RigOptions): Rig {
       look.lerp(lookGoal, k);
       distance += (distGoal - distance) * k;
       // Interpolar en la isla para no arrastrar la mirada detrás del hito al girar.
-      worldLook.copy(look).applyAxisAngle(Y, opts.islandYaw?.() ?? 0);
-      camera.position.set(worldLook.x, worldLook.y + distance * PITCH.up, worldLook.z + distance * PITCH.back);
+      worldLook.copy(look).applyAxisAngle(Y, yaw);
+      orbit += Math.atan2(Math.sin(orbitGoal - orbit), Math.cos(orbitGoal - orbit)) * k;
+      camera.position.set(0, distance * PITCH.up, distance * PITCH.back).applyAxisAngle(Y, orbit).add(worldLook);
       camera.lookAt(worldLook);
+      if (Math.abs(scaleGoal - scale) + Math.abs(shiftGoal - shift) > 1e-6) {
+        scale += (scaleGoal - scale) * k;
+        shift += (shiftGoal - shift) * k;
+        const w = camera.aspect;
+        camera.setViewOffset(w, 1, w * (1 - scale) / 2, (1 - scale - shift * scale) / 2, w * scale, scale);
+      } else if (shiftGoal === 0 && camera.view?.enabled) {
+        scale = 1;
+        shift = 0;
+        camera.clearViewOffset();
+      }
     },
     dispose() {
       offs.forEach((off) => off());
