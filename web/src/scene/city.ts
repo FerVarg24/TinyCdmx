@@ -351,7 +351,7 @@ function buildingMaterial(): MeshStandardMaterial {
        float windowLight = 0.0;
        if (abs(vWorldNormal.y) < 0.5) {
          float y = vWorldPos.y;
-         vec2 cell = vec2(vFacade.z / 3.0 + vFacade.y, y / 3.8);
+         vec2 cell = vec2(vFacade.z / 3.0 + vFacade.y, y / 3.6);
          vec2 d = abs(fract(cell) - 0.5);
          vec2 aa = clamp(fwidth(cell) * 0.5, 0.015, 0.5);
          vec2 size = vec2(0.23 + 0.06 * vFacade.y, 0.21);
@@ -361,9 +361,11 @@ function buildingMaterial(): MeshStandardMaterial {
          float band = smoothstep(0.465 - aa.y, 0.465 + aa.y, d.y) * detail;
          float cornice = 1.0 - smoothstep(0.16, 0.38 + fwidth(y), vFacade.x - y);
          float tall = smoothstep(25.0, 40.0, vFacade.x);
+         float floorBand = band;
+         float groundFloor = 1.0 - smoothstep(3.2, 4.0, y);
          diffuseColor.rgb *= mix(vec3(1.0), mix(vec3(0.78, 0.82, 0.86), vec3(0.66, 0.71, 0.78), tall), glass);
-         diffuseColor.rgb *= (1.0 - 0.08 * band) * (1.0 - 0.12 * cornice);
-         diffuseColor.rgb *= mix(0.85, 1.0, smoothstep(0.0, 6.0, y));
+         diffuseColor.rgb *= (1.0 - 0.1 * floorBand) * (1.0 - 0.12 * cornice);
+         diffuseColor.rgb *= mix(1.0, 0.8, groundFloor);
          float lit = fract(sin(dot(floor(cell), vec2(12.9898, 78.233)) + vFacade.y) * 43758.5453);
          windowLight = glass * step(0.55, lit) + (1.0 - detail) * 0.09;
        }
