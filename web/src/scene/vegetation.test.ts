@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { InstancedMesh } from 'three';
+import { InstancedMesh, Matrix4, Vector3 } from 'three';
 import type { Park } from '../contracts';
-import { buildTreeMesh, pointInPolygon, scatterTrees } from './vegetation';
+import realData from '../../public/data/cdmx-osm.json';
+import { buildTreeMesh, pointInPolygon, scatterTrees, treeTones } from './vegetation';
+import { insideIsland } from './city';
+
+const real = realData as unknown as { parks: Park[] };
 
 const parks: Park[] = [
   { name: 'Alameda', polygon: [[0, 0], [100, 0], [100, 100], [0, 100]] },
@@ -24,5 +28,32 @@ describe('vegetación', () => {
     expect(mesh).toBeInstanceOf(InstancedMesh);
     expect(mesh.count).toBe(trees.length);
     expect(Array.isArray(mesh.material)).toBe(false);
+  });
+
+  it('scatters_at_least_2000_trees_with_real_parks', () => {
+    const trees = scatterTrees(real.parks);
+    expect(trees.length).toBeGreaterThanOrEqual(2000);
+    const mesh = buildTreeMesh(trees);
+    expect(mesh).toBeInstanceOf(InstancedMesh);
+    expect(mesh.count).toBe(trees.length);
+  });
+
+  it('trees_have_varied_scale_and_two_tones', () => {
+    const mesh = buildTreeMesh(scatterTrees(real.parks));
+    const scales = new Set<number>();
+    for (let i = 0; i < mesh.count; i += 7) {
+      const m = new Matrix4();
+      mesh.getMatrixAt(i, m);
+      scales.add(Math.round(new Vector3().setFromMatrixScale(m).y * 100));
+    }
+    expect(scales.size).toBeGreaterThanOrEqual(4);
+    expect(mesh.instanceColor).not.toBeNull();
+    expect(treeTones(mesh).length).toBe(2);
+  });
+
+  it('trees_and_traffic_are_clipped_to_island', () => {
+    const outside: Park[] = [{ name: 'Fuera', polygon: [[9000, 9000], [9100, 9000], [9100, 9100], [9000, 9100]] }];
+    expect(scatterTrees(outside, 0.05)).toEqual([]);
+    for (const t of scatterTrees(real.parks)) expect(insideIsland(t)).toBe(true);
   });
 });

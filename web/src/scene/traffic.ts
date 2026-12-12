@@ -1,10 +1,31 @@
 import { BufferAttribute, BufferGeometry, Points, PointsMaterial } from 'three';
 import type { AppContext, Point2, Road } from '../contracts';
-import { ATARDECER } from '../theme/palette';
+import { ATARDECER, type ThemeName } from '../theme/palette';
+import { insideIsland } from './city';
 
 export const TRAFFIC_ROADS = ['Reforma', 'Juárez'];
 const SPEED = 25; // m/s
 const HEIGHT = 1.5;
+/** Luces de tráfico en Noche Neón: cian casi blanco. */
+export const NEON_TRAFFIC = '#9ff6ff'; // design-lint: ok · color de material, no de UI
+/** Partículas por avenida y tamaño en píxeles (sin atenuación) para leerse desde la vista de isla; ajustables. */
+export const TRAFFIC_COUNT = 260;
+export const TRAFFIC_SIZE = 3;
+
+/** Tramos continuos de la polilínea que quedan dentro de la isla. */
+export function clipLine(line: Point2[]): Point2[][] {
+  const runs: Point2[][] = [];
+  let cur: Point2[] = [];
+  for (const p of line) {
+    if (insideIsland(p)) cur.push(p);
+    else {
+      if (cur.length >= 2) runs.push(cur);
+      cur = [];
+    }
+  }
+  if (cur.length >= 2) runs.push(cur);
+  return runs;
+}
 
 function norm(s: string): string {
   return s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase();
@@ -34,12 +55,13 @@ export function pointAlong(line: Point2[], dist: number): Point2 {
 export interface Traffic {
   points: Points;
   update(dt: number): void;
+  setTheme(name: ThemeName): void;
 }
 
 /** Partículas que recorren en bucle las vías cuyo nombre contiene `name`. Null si no hay ninguna. */
-export function createTraffic(roads: Road[], name: string, count = 60, color: string = ATARDECER.traffic): Traffic | null {
+export function createTraffic(roads: Road[], name: string, count = TRAFFIC_COUNT, color: string = ATARDECER.traffic): Traffic | null {
   const key = norm(name);
-  const lines = roads.filter((r) => r.name && norm(r.name).includes(key) && r.polyline.length >= 2).map((r) => r.polyline);
+  const lines = roads.filter((r) => r.name && norm(r.name).includes(key) && r.polyline.length >= 2).flatMap((r) => clipLine(r.polyline));
   if (lines.length === 0) return null;
   const lengths = lines.map(polylineLength);
   const total = lengths.reduce((a, b) => a + b, 0);
@@ -57,7 +79,7 @@ export function createTraffic(roads: Road[], name: string, count = 60, color: st
   const positions = new Float32Array(count * 3);
   const geometry = new BufferGeometry();
   geometry.setAttribute('position', new BufferAttribute(positions, 3));
-  const points = new Points(geometry, new PointsMaterial({ color, size: 6, sizeAttenuation: true }));
+  const points = new Points(geometry, new PointsMaterial({ color, size: TRAFFIC_SIZE, sizeAttenuation: false }));
   points.name = `traffic:${name}`;
   points.frustumCulled = false;
 
@@ -72,6 +94,9 @@ export function createTraffic(roads: Road[], name: string, count = 60, color: st
 
   return {
     points,
+    setTheme(name: ThemeName) {
+      (points.material as PointsMaterial).color.set(name === 'neon' ? NEON_TRAFFIC : color);
+    },
     update(dt: number) {
       for (const s of state) s.dist += s.speed * dt;
       write();
@@ -87,6 +112,11 @@ export function init(ctx: AppContext): void {
     ctx.scene.add(t.points);
     active.push(t);
   }
+  let current: ThemeName = 'atardecer';
+  ctx.bus.on('theme-toggle', () => {
+    current = current === 'atardecer' ? 'neon' : 'atardecer';
+    for (const t of active) t.setTheme(current);
+  });
   if (active.length === 0 || typeof requestAnimationFrame !== 'function') return;
   let last = performance.now();
   const tick = (now: number) => {
