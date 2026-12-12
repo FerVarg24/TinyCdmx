@@ -56,4 +56,47 @@ describe('mountCard', () => {
     expect(card().classList.contains('tcx-card--out')).toBe(false);
     expect(card().hidden).toBe(false);
   });
+
+  it('card_shows_title_era_summary_and_bullets', () => {
+    const { bus, card } = setup();
+    bus.emit({ type: 'focus', landmarkId: 'torre-latino' });
+    const lm = LANDMARKS.find((l) => l.id === 'torre-latino')!;
+    expect(card().querySelector('.tcx-card__title')?.textContent).toBe(lm.name);
+    expect(card().querySelector('.tcx-card__era')?.textContent).toBe(lm.era);
+    expect(card().querySelector('.tcx-card__summary')?.textContent).toBe(lm.summary);
+    const bullets = [...card().querySelectorAll('.tcx-card__facts li')].map((li) => li.textContent);
+    expect(bullets).toEqual(lm.facts);
+  });
+
+  it('card_falls_back_to_blurb_without_facts', () => {
+    const lm = { ...LANDMARKS[0], id: 'y', era: undefined, summary: undefined, facts: undefined, blurb: 'uno\ndos' };
+    const b = createBus();
+    document.body.innerHTML = '';
+    mountCard(document.body, b, [lm]);
+    b.emit({ type: 'focus', landmarkId: 'y' });
+    expect((document.body.querySelector('.tcx-card__text') as HTMLElement).hidden).toBe(false);
+    expect(document.body.querySelector('.tcx-card__text')?.textContent).toContain('dos');
+    expect(document.body.querySelectorAll('.tcx-card__facts li')).toHaveLength(0);
+  });
+
+  it('card_stays_under_45_visible_words', () => {
+    for (const lm of LANDMARKS) {
+      const { bus, card } = setup();
+      bus.emit({ type: 'focus', landmarkId: lm.id });
+      const visible = [...card().querySelectorAll('.tcx-card > *:not([hidden])')].map((e) => e.textContent).join(' ');
+      const words = visible.trim().split(/\s+/).filter((w) => /[\p{L}\p{N}]/u.test(w));
+      expect(words.length, lm.id).toBeLessThanOrEqual(45);
+    }
+  });
+
+  it('card_is_anchored_to_top_edge', () => {
+    const { bus, card } = setup();
+    bus.emit({ type: 'focus', landmarkId: 'templo-mayor' });
+    expect(card().closest('[data-anchor="top"]')).not.toBeNull();
+    // La posición (top: 24px, sin centrado vertical) vive en CSS; aquí solo que no haya estilos en línea que la muevan.
+    expect(card().classList.contains('tcx-card--top')).toBe(true);
+    expect(card().style.top).toBe('');
+    expect(card().style.bottom).toBe('');
+    expect(card().style.transform).toBe('');
+  });
 });

@@ -13,6 +13,16 @@ export function mountCard(root: HTMLElement, bus: EventBus, landmarks: Landmark[
   const card = createCard(band);
   card.el.classList.add('tcx-card--top');
 
+  const textEl = card.el.querySelector('.tcx-card__text') as HTMLElement;
+  const era = document.createElement('p');
+  era.className = 'tcx-card__era';
+  const summary = document.createElement('p');
+  summary.className = 'tcx-card__summary';
+  const facts = document.createElement('ul');
+  facts.className = 'tcx-card__facts';
+  card.el.insertBefore(era, textEl);
+  textEl.after(summary, facts);
+
   const attribution = document.createElement('small');
   attribution.className = 'tcx-attribution';
   attribution.textContent = '© OpenStreetMap contributors';
@@ -25,7 +35,16 @@ export function mountCard(root: HTMLElement, bus: EventBus, landmarks: Landmark[
     if (!lm) return;
     clearTimeout(timer);
     card.el.classList.remove('tcx-card--out');
+    const bullets = (lm.facts ?? []).slice(0, 3);
+    const rich = bullets.length > 0 && !!lm.summary;
     card.show({ title: lm.name, years: lm.years, lines: lm.blurb.split('\n').slice(0, 2) });
+    textEl.hidden = rich;
+    summary.textContent = rich ? (lm.summary as string) : '';
+    summary.hidden = !rich;
+    era.textContent = rich ? (lm.era ?? '') : '';
+    era.hidden = !era.textContent;
+    facts.replaceChildren(...(rich ? bullets : []).map((f) => Object.assign(document.createElement('li'), { textContent: f })));
+    facts.hidden = !rich;
   });
   const offUnfocus = bus.on('unfocus', () => {
     if (card.el.hidden) return;
