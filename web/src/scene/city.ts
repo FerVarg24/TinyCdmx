@@ -341,12 +341,16 @@ function swap(ctx: AppContext, data: OsmData): void {
   ctx.scene.add(island);
 }
 
+// Los módulos que arrancan con el fixture pueden esperar al único intercambio de isla.
+const loading = new WeakMap<AppContext, Promise<void>>();
+export const cityReady = (ctx: AppContext) => loading.get(ctx) ?? Promise.resolve();
+
 export function init(ctx: AppContext): void {
   swap(ctx, ctx.data);
   if (typeof fetch !== 'function') return;
-  void loadCityData().then((data) => {
+  loading.set(ctx, loadCityData().then((data) => {
     if (data === (osmMini as unknown as OsmData)) return;
     ctx.data = data;
     swap(ctx, data);
-  });
+  }));
 }

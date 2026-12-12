@@ -25,7 +25,12 @@ float blurAmount(float y) {
   return t * t * (3.0 - 2.0 * t);
 }
 
-void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor) {
+void mainImage(const in vec4 inputColor, const in vec2 uv, const in float depth, out vec4 outputColor) {
+  // Sin geometría: ni el bloom ni la convolución deben iluminar la pared.
+  if (depth >= 1.0) {
+    outputColor = vec4(0.0, 0.0, 0.0, 1.0);
+    return;
+  }
   float amount = blurAmount(uv.y) * strength;
   if (amount <= 0.0) {
     outputColor = inputColor;
@@ -47,7 +52,7 @@ void mainImage(const in vec4 inputColor, const in vec2 uv, out vec4 outputColor)
 export class TiltShiftEffect extends Effect {
   constructor() {
     super('TiltShiftEffect', fragmentShader, {
-      attributes: EffectAttribute.CONVOLUTION, // pasada propia: lee el búfer ya expuesto y con tone mapping
+      attributes: EffectAttribute.CONVOLUTION | EffectAttribute.DEPTH,
       blendFunction: BlendFunction.NORMAL,
       uniforms: new Map([
         ['focusHalf', new Uniform(FOCUS_HALF)],

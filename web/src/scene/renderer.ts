@@ -40,7 +40,7 @@ export function init(ctx: AppContext): void {
     camera.far = radius * 20;
     camera.lookAt(0, 0, 0);
     camera.updateProjectionMatrix();
-    const reach = radius * 1.5;
+    const reach = radius * 1.1;
     sun.position.set(-reach * 1.2, reach * 0.55, reach * 0.5);
     const sc = sun.shadow.camera;
     sc.left = -reach; sc.right = reach; sc.top = reach; sc.bottom = -reach;

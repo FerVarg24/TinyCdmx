@@ -2,12 +2,12 @@ import { BufferAttribute, Color, ConeGeometry, CylinderGeometry, DynamicDrawUsag
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { AppContext, Park, Point2 } from '../contracts';
 import { PALETTES, type ThemeName } from '../theme/palette';
-import { insideIsland } from './city';
+import { cityReady, insideIsland } from './city';
 
 /** Árboles por m² de parque. */
 export const DEFAULT_DENSITY = 0.004;
 /** Tope duro para mantener la escena ligera. */
-export const MAX_TREES = 6000;
+export const MAX_TREES = 9000;
 
 function mulberry32(seed: number): () => number {
   let a = seed >>> 0;
@@ -108,7 +108,7 @@ export function buildTreeMesh(points: Point2[], theme: ThemeName = 'atardecer'):
   mesh.instanceMatrix.setUsage(DynamicDrawUsage);
   const m = new Matrix4();
   points.forEach(([x, y], i) => {
-    const s = 0.6 + ((i * 37) % 11) / 10;
+    const s = 3 * (0.6 + ((i * 37) % 11) / 10);
     m.makeScale(s, s, s).setPosition(x, 0, -y);
     mesh.setMatrixAt(i, m);
   });
@@ -120,9 +120,19 @@ export function buildTreeMesh(points: Point2[], theme: ThemeName = 'atardecer'):
 }
 
 export function init(ctx: AppContext): void {
-  const mesh = buildTreeMesh(scatterTrees(ctx.data.parks));
+  const initial = ctx.data.parks;
+  let mesh = buildTreeMesh(scatterTrees(initial));
   ctx.scene.add(mesh);
   let current: ThemeName = 'atardecer';
+  void cityReady(ctx).then(() => {
+    if (ctx.data.parks === initial) return;
+    mesh.removeFromParent();
+    mesh.dispose();
+    mesh.geometry.dispose();
+    (mesh.material as MeshLambertMaterial).dispose();
+    mesh = buildTreeMesh(scatterTrees(ctx.data.parks), current);
+    ctx.scene.add(mesh);
+  });
   ctx.bus.on('theme-toggle', () => {
     current = current === 'atardecer' ? 'neon' : 'atardecer';
     applyTreeTheme(mesh, current);
