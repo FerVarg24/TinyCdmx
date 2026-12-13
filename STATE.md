@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797140185
+Updated: 1797140195
 AVAILABLE: -
 CLAIMED: TCX-044 TCX-045 
 BLOCKED: -
@@ -15,11 +15,11 @@ TCX-045 | CLAIMED | fer-4 | until 1797142876
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797134785 | allow | fer | test change: TCX-042 | Why: sin supervision
 - 1797134804 | allow | fer | test change: TCX-043 | Why: sin supervision
 - 1797139770 | plan | fer/fer | tasks added: TCX-044 | Why: backlog without PR (Plan-Channel: claims)
 - 1797139797 | allow | fer | test change: TCX-044 | Why: sin supervision
 - 1797140095 | TCX-045 | follow-up of TCX-039 by fer-3: Cámara sin saltos al tocar: engage() en rig.ts pone userZoom=true con zoomT=0 y panOffset=0, así que al primer puño/pan/z
+- 1797140195 | allow | fer | test change: TCX-045 | Why: sin supervision
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.

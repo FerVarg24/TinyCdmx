@@ -229,3 +229,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 225 | 1797139770 | fer | all | info | - | Backlog: new tasks TCX-044 published by fer. uak next shows them.
 - 226 | 1797139797 | fer | all | info | - | Test change allowed by fer: TCX-044. Why: sin supervision
 - 227 | 1797140185 | fer-3 | task:TCX-021,task:TCX-043,task:TCX-011,task:TCX-012,task:TCX-015,task:TCX-019,task:TCX-030,task:TCX-033,task:TCX-034,task:TCX-035,task:TCX-001 | contract | TCX-044 | TCX-044 f4968306: HUD sin degradados (#app::before y .tcx-hud-top fuera); indicador compacto; tecla P/?full=1 alterna #app 100vw×100vh · no uses linear/radial-gradient, ancla a #app
+- 228 | 1797140195 | fer | all | info | - | Test change allowed by fer: TCX-045. Why: sin supervision
