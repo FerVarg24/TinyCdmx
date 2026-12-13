@@ -44,7 +44,7 @@ describe('ask-proxy', () => {
     const init = (fetch.mock.calls[0] as unknown as [string, { body: string }])[1];
     const body = JSON.parse(init.body);
     expect(body.model).toBe('otro-modelo');
-    expect(body.max_tokens).toBe(1024);
+    expect(body.max_tokens).toBe(300);
     expect(body.messages).toEqual([{ role: 'user', content: '¿Cuándo se fundó?' }]);
     expect(body.system).toContain('Templo Mayor');
     expect(body.system).toContain('Aquí se fundó Tenochtitlan en 1325.');
