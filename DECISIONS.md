@@ -29,3 +29,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797113234 | deadline decision/TCX-028-1797112186/1797113086 | REVERSIBLE_AND_LOG | Option: Agregar 4 hitos nuevos (Antropologia, Parque Mexico, Tres Culturas, Hemiciclo a Juarez) porque el Castillo ya existia; Why: Llegar a 12; coordenadas aproximadas marcadas sin verificar; no money, accounts, publishing or scope expansion.
 - 1797118480 | allow | fer | test change: TCX-027 | Why: radio de isla pasa a 4600 m; límite del test sube de 1600 a 5000
 - 1797119285 | TCX-030 | agua: lerp 14% al sol en theme.ts (palette fuera de Paths) | Why: Paths
+- 1797123249 | plan | fer/fer | tasks added: TCX-031 TCX-032 TCX-033 TCX-034 TCX-035 | Why: backlog without PR (Plan-Channel: claims)

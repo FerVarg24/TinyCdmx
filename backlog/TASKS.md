@@ -238,3 +238,77 @@ Append-only; added to .uak/TASKS.md from main. Why: adding tasks never waits for
 - **Tests:** max_trees_is_about_18000_single_instanced_mesh, about_12_percent_of_trees_are_jacaranda, water_color_is_muted_blue_grey
 - **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
 - **Next step:** subir `MAX_TREES`, agregar el tono jacaranda en `web/src/scene/vegetation.ts` y ajustar `water` en `theme.ts`, con tests.
+## TCX-031 · Rellenar Polanco, Chapultepec y orillas con edificios procedurales a lo largo de calles reales
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 2 h
+- **Rubric / Spec:** C1 · `IDEA.md` §0
+- **Depends on:** None
+- **Paths:** web/src/scene/infill.ts, web/src/scene/infill.test.ts, web/src/scene/city.ts#buildCityGeometry,#buildIsland
+- **Reads:** web/src/scene/city.ts, web/public/data/cdmx-osm.json, web/src/contracts/index.ts
+- **Freeze-Allowed:** no
+- **Acceptance:** Diagnóstico ya hecho: OSM no tiene huellas de edificios en Polanco/Anzures, Chapultepec y orillas (≈100 edificios/km² contra ≈1,500 en el centro), pero las calles sí están en todo el disco., `infill.ts` divide el disco en celdas de ~250 m y, donde haya pocos edificios OSM, genera edificios rectangulares a ambos lados de las calles reales (alineados al segmento, retirados del eje según el ancho de la vía), sin invadir parques, agua, calles ni edificios OSM existentes., Determinista (semilla fija): la misma entrada da la misma ciudad., Alturas por zona con paleta y gordura iguales a los OSM: Polanco/Anzures y Reforma más altos (6–20 niveles), colonias residenciales bajas (2–5), y casi nada dentro de Chapultepec salvo lo que OSM ya trae., Los edificios generados se fusionan en el mismo mesh de edificios (chunks si se pasa el límite de vértices), reciben tinacos dentro de `MAX_ROOFTOPS` y usan el mismo material (shader de fachadas y Neón incluidos)., Resultado: más del 85 % del área urbana del disco con densidad visible; reportar cuántos edificios OSM y cuántos generados quedaron, y FPS medido o el riesgo., No se rompen MediaPipe, teclado (`M`, `F`, `+`/`-`, flechas), ficha superior ni modos; fondo `#000000`.
+- **Tests:** infill_fills_sparse_cells_along_roads, infill_never_overlaps_parks_water_or_osm_buildings, infill_is_deterministic, infill_respects_zone_heights
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+- **Next step:** crear `web/src/scene/infill.ts` con `infillBuildings(data)` y sus tests; llamarlo desde `buildCityGeometry`.
+
+## TCX-032 · Cámara sin temblor: quitar el rebote al rotar con gesto y en reposo
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 1.5 h
+- **Rubric / Spec:** C3 · `IDEA.md` §0
+- **Depends on:** None
+- **Paths:** web/src/nav/rig.ts, web/src/nav/control.ts, web/src/nav/index.ts, web/src/nav/rig.test.ts, web/src/nav/controls.test.ts, web/src/nav/grab.test.ts, web/src/nav/jitter.test.ts
+- **Reads:** web/src/input/, web/src/core/events.ts, web/src/scene/city.ts
+- **Freeze-Allowed:** no
+- **Acceptance:** Reporte humano: al usar el gesto de rotar, y a veces sin tocar nada, la cámara tiembla como si chocara con algo e intentara pasar una y otra vez., Encontrar la causa real con un test que la reproduzca primero (sospechas: el freno de resorte del borde de la isla de TCX-025 contra el clamp peleando cada frame; límites de pitch/altura/distancia mínima que se corrigen y vuelven a violar; el radio nuevo de 4600 m; ruido de MediaPipe sin zona muerta; tour automático contra el imán)., Arreglo: ninguna componente de la cámara cambia de signo de velocidad en frames consecutivos cuando la entrada es constante o nula; los límites se aplican con amortiguamiento crítico, sin oscilación., El gesto de rotar tiene zona muerta y suavizado para que el ruido de la mano no haga vibrar., En reposo la cámara queda quieta (o en tour suave) sin micro-saltos., No se rompen MediaPipe, teclado (`M`, `F`, `+`/`-`, flechas), imán entre hitos ni tour.
+- **Tests:** camera_does_not_oscillate_against_island_edge, camera_is_still_when_idle_without_input, rotate_gesture_noise_is_filtered_by_deadzone, limits_are_critically_damped
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+- **Next step:** escribir `web/src/nav/jitter.test.ts` simulando 600 frames contra el borde y en reposo, verlo fallar, y corregir `rig.ts`.
+
+## TCX-033 · Hitos: quitar La Utopía y que la lista lleve exactamente al hito que dice
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 1 h
+- **Rubric / Spec:** C2 · `IDEA.md` §0
+- **Depends on:** None
+- **Paths:** web/src/data/landmarks.ts, web/src/scene/landmarks/, web/src/core/landmarks.test.ts, web/src/hud/dock/, web/src/hud/index.ts
+- **Reads:** web/src/nav/rig.ts, web/src/hud/card.ts, web/src/contracts/index.ts
+- **Freeze-Allowed:** no
+- **Acceptance:** Decisión humana: La Utopía se elimina por completo (de `LANDMARKS`, de la lista/dock, de su modelo en `procedural.ts` y de cualquier haz o resalte)., Reporte humano: algunos elementos de la lista no muestran el hito que dicen. Auditar la correspondencia nombre → índice → posición de cámara → modelo 3D → ficha para cada hito, en dock, flechas, imán y tour; corregir la causa (orden distinto, índice corrido, id mal emparejado o coordenada equivocada)., Revisar y corregir lon/lat de los 11 hitos restantes contra referencias conocidas (marcar "unverified" lo que no se pueda confirmar)., Test que recorra cada entrada de la lista y compruebe que la cámara y la ficha apuntan al mismo id., El test de cantidad pasa a 11 (cambio de test autorizado por humano)., No se rompen MediaPipe, teclado ni ficha superior.
+- **Tests:** dock_item_focuses_same_landmark_id, every_landmark_has_model_card_and_position, la_utopia_is_removed
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+- **Next step:** escribir el test de correspondencia dock → id, verlo fallar, y corregir.
+
+## TCX-034 · Canvas centrado en la pantalla
+
+- **Type:** bug
+- **Priority:** P0
+- **Estimate:** 0.5 h
+- **Rubric / Spec:** C4 · `IDEA.md` §0
+- **Depends on:** None
+- **Paths:** web/src/main.ts, web/src/index.css, web/src/core/main.test.ts
+- **Reads:** web/src/scene/renderer.ts, web/index.html
+- **Freeze-Allowed:** no
+- **Acceptance:** El canvas de 1280×720 queda centrado horizontal y verticalmente en cualquier tamaño de ventana o proyector (fondo `#000000` alrededor), sin scroll., La ficha superior, el dock y el indicador siguen en su lugar respecto al canvas., El modo espejo (pepper's ghost) sigue funcionando centrado.
+- **Tests:** canvas_is_centered_in_viewport
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+- **Next step:** centrar el canvas con CSS (grid/place-items o position fixed + translate) en `web/src/index.css`.
+
+## TCX-035 · Modo Holograma: tercer modo con M, el de arranque, pensado para pepper's ghost sobre tul
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** C1, C4 · `IDEA.md` §0
+- **Depends on:** TCX-034
+- **Paths:** web/src/theme/palette.ts, web/src/scene/theme.ts, web/src/scene/theme.test.ts, web/src/scene/holo.ts, web/src/scene/holo.test.ts, web/src/scene/postfx.ts, web/src/scene/postfx.test.ts, web/src/index.css, web/src/scene/city.ts#buildingMaterial
+- **Reads:** web/src/scene/neon/, web/src/scene/vegetation.ts, web/src/scene/traffic.ts, web/src/scene/landmarks/
+- **Freeze-Allowed:** no
+- **Acceptance:** Contexto: se proyecta sobre tul (pepper's ghost); el negro es transparente y solo se ve lo que emite luz. Objetivo: que parezca una mesa holográfica o un holograma de ciencia ficción, con lenguaje visual propio (no copia de ninguna película)., `M` rota Atardecer → Neón → Holograma → Atardecer, y la app arranca en Holograma., Holograma: escena casi monocroma cian/azul eléctrico con acentos blancos; edificios translúcidos con borde fresnel brillante y aristas luminosas; scanlines horizontales sutiles que suben lento; leve parpadeo/interferencia ocasional (sin marear, respeta reduced motion)., Base de mesa holográfica: el disco con anillo emisivo en el canto, retícula radial tenue en el suelo y un haz/cono de luz suave desde abajo; partículas finas flotando., Calles como líneas de luz, parques en malla de puntos o verde-cian tenue, agua como superficie de líneas; hitos con más brillo para que destaquen., Ficha superior con tokens `data-theme='holo'` en `index.css` (cian sobre negro, legible a 3 m)., Fondo `#000000` puro; bloom ajustado para que el brillo no lave el tul; 60 FPS sin costo extra notable (todo en shaders y materiales, sin geometría pesada nueva)., Atardecer y Neón siguen idénticos., No se rompen MediaPipe, teclado, ficha ni espejo.
+- **Tests:** m_cycles_atardecer_neon_holo, app_starts_in_holo, holo_keeps_pure_black_background, holo_building_material_has_fresnel_and_scanlines, reduced_motion_disables_flicker
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+- **Next step:** agregar `holo` a `ThemeName`/`PALETTES` y el ciclo de 3 en `web/src/scene/theme.ts`, con tests; luego `web/src/scene/holo.ts` con materiales y base.
