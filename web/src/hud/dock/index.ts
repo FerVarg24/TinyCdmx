@@ -43,6 +43,13 @@ export function mountDock(root: HTMLElement, bus: EventBus, landmarks: Landmark[
     active = index;
     paint();
   });
+  // El rig también se mueve solo (gira, imán, tour): la pill sigue al hito enfocado por id.
+  const offFocus = bus.on('focus', ({ landmarkId }) => {
+    const i = landmarks.findIndex((l) => l.id === landmarkId);
+    if (i < 0) return;
+    active = i;
+    paint();
+  });
   const offSwipe = bus.on('swipe', ({ direction }) => {
     if (n === 0) return;
     active = (active + (direction === 'right' ? 1 : -1) + n) % n;
@@ -51,6 +58,7 @@ export function mountDock(root: HTMLElement, bus: EventBus, landmarks: Landmark[
 
   return () => {
     offSelect();
+    offFocus();
     offSwipe();
     nav.remove();
   };

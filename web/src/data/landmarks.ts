@@ -1,5 +1,6 @@
 import type { Landmark } from '../contracts';
 
+// Coordenadas auditadas contra referencias públicas (OSM/Google Maps): diferencias < 150 m; las marcadas «sin verificar» son aproximadas.
 export const LANDMARKS: Landmark[] = [
   // Fuentes: INAH, Museo del Templo Mayor (fundación 1325; hallazgo del monolito de Coyolxauhqui, feb. 1978).
   {
@@ -132,18 +133,5 @@ export const LANDMARKS: Landmark[] = [
     era: 'Centenario',
     summary: 'Monumento de mármol a Benito Juárez.',
     facts: ['Se inauguró en 1910, por el centenario de la Independencia.', 'Su columnata semicircular es de mármol.'],
-  },
-  // Fuentes: IDEA.md (evento de inauguración 12–13 dic 2026); modelo procedural, sin verificar.
-  {
-    id: 'la-utopia',
-    name: 'La Utopía',
-    years: '2026',
-    // Ubicación aproximada (sin verificar): zona Alameda/Centro.
-    lat: 19.4365,
-    lon: -99.1385,
-    blurb: 'Sede de la inauguración de 2026.\nAquí la maqueta de la ciudad se controla con la mano.',
-    era: 'Hoy',
-    summary: 'Sede de la inauguración de 2026.',
-    facts: ['Inauguración: 12 y 13 de diciembre.', 'Aquí la maqueta se controla con la mano.'],
   },
 ];

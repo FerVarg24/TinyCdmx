@@ -56,11 +56,6 @@ describe('hitos procedurales', () => {
     const cuerpo = box(castillo.getObjectByName('palacio') as Mesh);
     expect(cuerpo.min.y).toBeGreaterThanOrEqual(cerro.max.y - 0.01);
     expect(cerro.max.x - cerro.min.x).toBeGreaterThan(cuerpo.max.x - cuerpo.min.x);
-
-    const utopia = buildProcedural('la-utopia');
-    expect(count(utopia, 'cupula')).toBe(1);
-    expect(count(utopia, 'aguja')).toBe(1);
-    expect(count(utopia, 'orbe')).toBe(1);
   });
 
   it('procedural_builds_model_for_each_new_landmark', () => {
