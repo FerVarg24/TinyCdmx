@@ -353,3 +353,15 @@ Append-only; added to .uak/TASKS.md from main. Why: adding tasks never waits for
 - **Acceptance:**
   - Voz: Haiku 5.5 piensa por defecto y con max_tokens 300 no deja texto (stop_reason max_tokens) → thinking disabled + effort low + max_tokens 1024 + manejar stop_reason; errores de dictado con mensaje por código (network = navegador sin dictado, usa Chrome)
 - **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+
+## TCX-039 · Cámara choca al rotar: en focused orbitGoal=yaw persigue la isla y deshace el giro (rig.ts:316); la zona muerta de drag acumula y suelta a saltos de 0.02 rad (rig.ts:357-361) → giro continuo suavizado y órbita fija al enfocar (follow-up of TCX-032)
+
+- **Type:** follow-up
+- **Priority:** P1
+- **Depends on:** TCX-032
+- **Follow-up of:** TCX-032
+- **Paths:** web/src/nav/rig.ts, web/src/nav/control.ts, web/src/nav/index.ts, web/src/nav/rig.test.ts, web/src/nav/controls.test.ts, web/src/nav/grab.test.ts, web/src/nav/jitter.test.ts
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Cámara choca al rotar: en focused orbitGoal=yaw persigue la isla y deshace el giro (rig.ts:316); la zona muerta de drag acumula y suelta a saltos de 0.02 rad (rig.ts:357-361) → giro continuo suavizado y órbita fija al enfocar
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
