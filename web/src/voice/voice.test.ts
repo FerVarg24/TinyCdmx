@@ -1,0 +1,141 @@
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { createBus } from '../core/events';
+import { LANDMARKS } from '../data/landmarks';
+import { mountVoice } from './voice';
+
+class FakeRecognition {
+  static last: FakeRecognition | null = null;
+  lang = '';
+  interimResults = false;
+  continuous = false;
+  onresult: ((e: unknown) => void) | null = null;
+  onend: (() => void) | null = null;
+  onerror: ((e: { error: string }) => void) | null = null;
+  started = 0;
+  stopped = 0;
+  aborted = 0;
+  constructor() {
+    FakeRecognition.last = this;
+  }
+  start() {
+    this.started++;
+  }
+  stop() {
+    this.stopped++;
+    this.onend?.();
+  }
+  abort() {
+    this.aborted++;
+    this.onend?.();
+  }
+  say(text: string, isFinal: boolean) {
+    this.onresult?.({ resultIndex: 0, results: [Object.assign([{ transcript: text }], { isFinal, length: 1 })] });
+  }
+}
+
+let unmountPrev: (() => void) | null = null;
+
+function setup(fetchImpl?: (url: string, init: { body: string }) => Promise<unknown>) {
+  unmountPrev?.();
+  document.body.innerHTML = '';
+  FakeRecognition.last = null;
+  const bus = createBus();
+  const fetch = vi.fn(fetchImpl ?? (async () => ({ ok: true, json: async () => ({ answer: 'Se fundó en 1325.' }) })));
+  const speak = vi.fn();
+  const cancel = vi.fn();
+  const unmount = mountVoice(document.body, bus, {
+    Recognition: FakeRecognition as never,
+    fetch: fetch as never,
+    synth: { speak, cancel } as never,
+    Utterance: class {
+      constructor(public text: string) {}
+    } as never,
+  });
+  unmountPrev = unmount;
+  const panel = () => document.body.querySelector('.tcx-voice') as HTMLElement;
+  const press = () => window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v' }));
+  return { bus, fetch, speak, cancel, unmount, panel, press };
+}
+
+beforeEach(() => vi.useFakeTimers());
+afterEach(() => {
+  unmountPrev?.();
+  unmountPrev = null;
+  vi.useRealTimers();
+});
+
+describe('mountVoice', () => {
+  it('voice_starts_only_when_landmark_focused', () => {
+    const { bus, press } = setup();
+    press();
+    expect(FakeRecognition.last).toBeNull();
+    window.dispatchEvent(new CustomEvent('tcx:voice-gesture'));
+    expect(FakeRecognition.last).toBeNull();
+    bus.emit({ type: 'focus', landmarkId: LANDMARKS[0].id });
+    window.dispatchEvent(new CustomEvent('tcx:voice-gesture'));
+    expect(FakeRecognition.last?.started).toBe(1);
+    expect(FakeRecognition.last?.lang).toBe('es-MX');
+  });
+
+  it('v_key_toggles_listening', () => {
+    const { bus, press, panel } = setup();
+    bus.emit({ type: 'focus', landmarkId: LANDMARKS[0].id });
+    press();
+    expect(panel().dataset.state).toBe('listening');
+    press();
+    expect(FakeRecognition.last?.aborted).toBe(1);
+    expect(panel().dataset.state).toBe('idle');
+    press();
+    expect(panel().dataset.state).toBe('listening');
+    vi.advanceTimersByTime(8100);
+    expect(FakeRecognition.last?.stopped).toBeGreaterThanOrEqual(1);
+  });
+
+  it('answer_panel_shows_states', async () => {
+    const { bus, press, panel, fetch, speak } = setup();
+    bus.emit({ type: 'focus', landmarkId: LANDMARKS[0].id });
+    press();
+    expect(panel().dataset.state).toBe('listening');
+    FakeRecognition.last?.say('¿cuándo se fundó?', false);
+    expect(panel().textContent).toContain('¿cuándo se fundó?');
+    FakeRecognition.last?.say('¿cuándo se fundó?', true);
+    FakeRecognition.last?.stop();
+    expect(panel().dataset.state).toBe('thinking');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(fetch).toHaveBeenCalledTimes(1);
+    const sent = JSON.parse((fetch.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+    expect(sent).toEqual({ landmarkId: LANDMARKS[0].id, question: '¿cuándo se fundó?' });
+    expect(panel().dataset.state).toBe('answering');
+    expect(panel().textContent).toContain('Se fundó en 1325.');
+    expect(speak).toHaveBeenCalledTimes(1);
+  });
+
+  it('answer_panel_shows_friendly_error_and_cooldown', async () => {
+    const { bus, press, panel, fetch } = setup(async () => {
+      throw new Error('red');
+    });
+    bus.emit({ type: 'focus', landmarkId: LANDMARKS[0].id });
+    press();
+    FakeRecognition.last?.say('hola', true);
+    FakeRecognition.last?.stop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(panel().dataset.state).toBe('error');
+    expect(panel().textContent).toMatch(/no pude|intenta/i);
+    press();
+    expect(FakeRecognition.last?.started).toBe(1); // cooldown 3 s: no abre otra
+    await vi.advanceTimersByTimeAsync(3100);
+    press();
+    expect(panel().dataset.state).toBe('listening');
+    expect(fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('unfocus_cancels_and_hides_panel', () => {
+    const { bus, press, panel, cancel } = setup();
+    bus.emit({ type: 'focus', landmarkId: LANDMARKS[0].id });
+    press();
+    bus.emit({ type: 'unfocus' });
+    expect(panel().dataset.state).toBe('idle');
+    expect(cancel).toHaveBeenCalled();
+    expect(panel().hidden).toBe(true);
+  });
+});

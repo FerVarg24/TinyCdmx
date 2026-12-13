@@ -1,0 +1,51 @@
+/* Panel de respuesta por voz, bajo la ficha (la ficha vive en src/index.css). */
+.tcx-voice {
+  --voice-bg: var(--card-bg);
+  --voice-text: var(--card-text);
+  --voice-accent: var(--card-year);
+  position: fixed;
+  top: 280px;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(760px, calc(100vw - 48px));
+  box-sizing: border-box;
+  padding: 14px 24px 16px;
+  background: var(--voice-bg);
+  border-left: 6px solid var(--voice-accent);
+  border-radius: 6px;
+  color: var(--voice-text);
+  pointer-events: none;
+}
+.tcx-voice[hidden] { display: none; }
+.tcx-voice__state {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--voice-accent);
+}
+.tcx-voice__text { margin: 8px 0 0; font-size: 26px; line-height: 1.3; }
+.tcx-voice__text[hidden] { display: none; }
+.tcx-voice[data-state='idle'] .tcx-voice__state { font-size: 20px; font-weight: 500; opacity: 0.75; }
+.tcx-voice[data-state='error'] { border-left-color: var(--card-accent); }
+.tcx-voice[data-state='error'] .tcx-voice__state { color: var(--card-accent); }
+.tcx-voice[data-state='listening'] .tcx-voice__state::before,
+.tcx-voice[data-state='thinking'] .tcx-voice__state::before {
+  content: '';
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  margin-right: 10px;
+  border-radius: 50%;
+  background: var(--voice-accent);
+}
+
+/* Atardecer (por defecto): sale de las variables de la ficha. */
+:root[data-theme='neon'] .tcx-voice { --voice-bg: #05080f; --voice-accent: #00f0ff; --voice-text: #c9e8f0; box-shadow: 0 0 18px rgba(0, 240, 255, 0.35); }
+:root[data-theme='holo'] .tcx-voice { --voice-bg: #02080c; --voice-accent: #4df3ff; --voice-text: #9fdcec; border: 1px solid rgba(77, 243, 255, 0.45); border-left-width: 6px; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .tcx-voice[data-state='listening'] .tcx-voice__state::before,
+  .tcx-voice[data-state='thinking'] .tcx-voice__state::before { animation: tcx-voice-pulse 1s ease-in-out infinite; }
+  @keyframes tcx-voice-pulse { 50% { opacity: 0.25; } }
+}
