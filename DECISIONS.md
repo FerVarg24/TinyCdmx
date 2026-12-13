@@ -41,3 +41,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797129095 | allow | fer | test change: TCX-036 | Why: sin supervision
 - 1797129105 | allow | fer | test change: TCX-037 | Why: sin supervision
 - 1797129301 | TCX-037 | voice.init fuera de MODULES para no romper main.test | Why: main.test fija el orden
+- 1797131267 | TCX-038 | follow-up of TCX-037 by fer-1: Voz: Haiku 5.5 piensa por defecto y con max_tokens 300 no deja texto (stop_reason max_tokens) → thinking disabled + effort low + max_tokens 1024 + manejar stop_reason; errores de dictado con mensaje por código (network = navegador sin dictado, usa Chrome) | Why: same Paths, no scope change

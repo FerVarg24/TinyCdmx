@@ -341,3 +341,15 @@ Append-only; added to .uak/TASKS.md from main. Why: adding tasks never waits for
 - **Tests:** proxy_reads_key_from_env_not_vite_prefix, proxy_builds_prompt_with_landmark_context, proxy_rejects_long_or_empty_question, proxy_times_out_gracefully, voice_starts_only_when_landmark_focused, v_key_toggles_listening, answer_panel_shows_states
 - **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
 - **Next step:** escribir `web/scripts/ask-proxy.test.ts` con fetch falso, verlo fallar, implementar `ask-proxy.mjs` y registrarlo como plugin en `web/vite.config.ts`.
+
+## TCX-038 · Voz: Haiku 5.5 piensa por defecto y con max_tokens 300 no deja texto (stop_reason max_tokens) → thinking disabled + effort low + max_tokens 1024 + manejar stop_reason; errores de dictado con mensaje por código (network = navegador sin dictado, usa Chrome) (follow-up of TCX-037)
+
+- **Type:** follow-up
+- **Priority:** P1
+- **Depends on:** TCX-037
+- **Follow-up of:** TCX-037
+- **Paths:** web/vite.config.ts, web/scripts/ask-proxy.mjs, web/scripts/ask-proxy.test.ts, web/src/voice/, web/.env.example, web/src/main.ts
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Voz: Haiku 5.5 piensa por defecto y con max_tokens 300 no deja texto (stop_reason max_tokens) → thinking disabled + effort low + max_tokens 1024 + manejar stop_reason; errores de dictado con mensaje por código (network = navegador sin dictado, usa Chrome)
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
