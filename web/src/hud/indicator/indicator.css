@@ -22,3 +22,7 @@
 @media (prefers-reduced-motion: reduce) {
   .tcx-indicator { transition: none; }
 }
+.tcx-indicator__engage { color: var(--card-year); font-size: 0.8em; }
+.tcx-indicator[data-engage='arming'] { border-style: dashed; }
+.tcx-indicator[data-engage='active'] .tcx-indicator__engage { color: var(--card-accent); font-weight: 600; }
+.tcx-indicator[data-engage='inactive'] { opacity: 0.7; }

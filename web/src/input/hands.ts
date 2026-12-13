@@ -13,6 +13,7 @@ export interface HandSource {
 
 const MODEL_URL = '/models/hand_landmarker.task';
 const WASM_URL = '/models/wasm';
+const MIN_CONFIDENCE = 0.6;
 
 /** Webcam + MediaPipe HandLandmarker, todo desde /models (sin red). */
 export function createWebcamHands(): HandSource {
@@ -42,7 +43,11 @@ export function createWebcamHands(): HandSource {
         if (video.readyState >= 2) {
           const t = performance.now();
           const res = landmarker.detectForVideo(video, t);
-          listener?.(res.landmarks[0] ?? null, t, res.landmarks[1] ?? null);
+          // Baja confianza = falso positivo (cara, fondo): se descarta antes de los gestos.
+          const sure = (i: number): HandFrame =>
+            (res.handedness?.[i]?.[0]?.score ?? 1) >= MIN_CONFIDENCE ? (res.landmarks[i] ?? null) : null;
+          const a = sure(0), b = sure(1);
+          listener?.(a ?? b, t, a ? b : null);
         }
         raf = requestAnimationFrame(loop);
       };
@@ -60,7 +65,7 @@ export function createWebcamHands(): HandSource {
 }
 
 export function init(ctx: AppContext, source: HandSource = createWebcamHands()): void {
-  const machine = createGestureMachine((e) => ctx.bus.emit(e), {}, navControl);
+  const machine = createGestureMachine((e) => ctx.bus.emit(e), { engage: true }, navControl);
   source.onFrame((frame, t, second) => machine.update(frame, t, second));
   source.start().catch((err) => {
     console.warn('[hands] sin cámara o sin permiso; la app sigue con teclado:', err);

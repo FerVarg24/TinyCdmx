@@ -36,3 +36,21 @@ describe('indicador de gesto', () => {
     expect(root.querySelector('.tcx-indicator')).toBeNull();
   });
 });
+
+describe('indicador de activación', () => {
+  it('indicator_shows_engage_state_inactive_arming_active', () => {
+    const { el, off } = setup();
+    const send = (state: string) => window.dispatchEvent(new CustomEvent('tcx:engage', { detail: { state } }));
+    send('arming');
+    expect(el().dataset.engage).toBe('arming');
+    expect(el().textContent).toContain('Armando');
+    send('active');
+    expect(el().textContent).toContain('Activo');
+    send('inactive');
+    expect(el().dataset.engage).toBe('inactive');
+    const node = el();
+    off();
+    send('active');
+    expect(node.dataset.engage).toBe('inactive');
+  });
+});
