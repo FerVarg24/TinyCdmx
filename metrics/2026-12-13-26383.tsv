@@ -1,5 +1,6 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797166631	hook-inbox	-	1	remote-unreachable	47000	fer-1	claude-code
 1797166634	next	-	0	-	47000	fer-3	claude-code
 1797163897	wait	-	4	-	998000	fer-1	other
@@ -214,3 +215,18 @@
 1797168213	status	TCX-048	0	-	53000	fer-1	claude-code
 1797168244	status	-	0	-	25000	fer-3	other
 1797168270	status	-	0	-	15000	fer-3	other
+1797168285	hook-next	-	0	-	1000	fer-3	claude-code
+1797168271	status	TCX-048	0	-	34000	fer-1	claude-code
+1797168284	wait	-	4	-	331000	fer-4	other
+1797168291	hook-inbox	-	0	-	57000	fer-3	claude-code
+1797168311	status	TCX-048	0	-	63000	fer-1	claude-code
+1797168379	tick	-	130	-	14000	fer-1	claude-code
+1797168336	wait	-	4	-	327000	fer-5	other
+1797168291	review	TCX-048	3	review-locked	125000	fer-3	claude-code
+1797168411	status	-	0	-	31000	fer-5	other
+1797168420	next	-	0	-	34000	fer-3	claude-code
+1797168428	status	TCX-048	0	-	36000	fer-1	claude-code
+1797168442	status	-	0	-	29000	fer-5	other
+1797168459	hook-away	-	130	-	20000	fer-3	claude-code
+1797168416	review	TCX-048	0	-	436000	fer-1	claude-code
+1797168471	status	-	0	-	35000	fer-5	other
