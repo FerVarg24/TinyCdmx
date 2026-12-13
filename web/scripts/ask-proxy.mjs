@@ -1,0 +1,112 @@
+// Proxy local a la API de Claude para las preguntas por voz.
+// La clave vive solo en el servidor (ANTHROPIC_API_KEY, sin prefijo VITE_): nunca llega al bundle.
+import { loadEnv } from 'vite';
+
+export const MAX_QUESTION = 200;
+const API_URL = 'https://api.anthropic.com/v1/messages';
+const DEFAULT_MODEL = 'claude-haiku-5-5';
+const MAX_BODY = 4096;
+
+export function buildSystemPrompt(lm) {
+  const facts = (lm.facts ?? []).map((f) => `- ${f}`).join('\n');
+  return [
+    'Eres la voz de un museo interactivo sobre la Ciudad de México. Hablas en español de México.',
+    'Responde en 2–3 frases cortas, fáciles de leer a 3 metros de distancia, con tono de museo: cálido y claro.',
+    'No inventes fechas, nombres ni cifras: si no lo sabes, dilo con honestidad.',
+    'Solo hablas de la Ciudad de México y su historia; si la pregunta es de otro tema, recházala con amabilidad y ofrece volver al hito.',
+    'Ficha del hito que el visitante está viendo:',
+    `Nombre: ${lm.name}`,
+    `Años: ${lm.years}`,
+    lm.era ? `Época: ${lm.era}` : '',
+    `Descripción: ${lm.blurb}`,
+    lm.summary ? `Resumen: ${lm.summary}` : '',
+    facts ? `Datos:\n${facts}` : '',
+  ]
+    .filter(Boolean)
+    .join('\n');
+}
+
+const fail = (status, error) => ({ status, body: { error } });
+
+export function createAskHandler({ env, fetch: doFetch = globalThis.fetch, landmarks = [], timeoutMs = 12000 }) {
+  return async function handle(input) {
+    const question = typeof input?.question === 'string' ? input.question.trim() : '';
+    if (!question || question.length > MAX_QUESTION) return fail(400, `La pregunta debe tener entre 1 y ${MAX_QUESTION} caracteres.`);
+    const lm = landmarks.find((l) => l.id === input?.landmarkId);
+    if (!lm) return fail(400, 'Hito desconocido.');
+    const key = env.ANTHROPIC_API_KEY;
+    if (!key) return fail(500, 'El servicio de preguntas no está configurado.');
+
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    try {
+      const res = await doFetch(API_URL, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+        body: JSON.stringify({
+          model: env.ANTHROPIC_MODEL || DEFAULT_MODEL,
+          max_tokens: 300,
+          system: buildSystemPrompt(lm),
+          messages: [{ role: 'user', content: question }],
+        }),
+        signal: ctrl.signal,
+      });
+      if (!res.ok) return fail(502, 'El servicio de IA no respondió bien. Intenta de nuevo.');
+      const data = await res.json();
+      const answer = (data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join(' ').trim();
+      if (!answer) return fail(502, 'No recibí una respuesta. Intenta de nuevo.');
+      return { status: 200, body: { answer } };
+    } catch (err) {
+      if (err?.name === 'AbortError') return fail(504, 'La respuesta tardó demasiado. Intenta de nuevo.');
+      return fail(502, 'No pude conectar con el servicio de IA.');
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+}
+
+function readJson(req) {
+  return new Promise((resolve) => {
+    let size = 0;
+    const chunks = [];
+    req.on('data', (c) => {
+      size += c.length;
+      if (size > MAX_BODY) {
+        resolve(null);
+        req.destroy();
+      } else chunks.push(c);
+    });
+    req.on('end', () => {
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      } catch {
+        resolve(null);
+      }
+    });
+    req.on('error', () => resolve(null));
+  });
+}
+
+export function askProxy({ landmarks }) {
+  let handler = createAskHandler({ env: {}, landmarks });
+  const attach = (server) => {
+    server.middlewares.use('/api/ask', async (req, res) => {
+      const send = ({ status, body }) => {
+        res.statusCode = status;
+        res.setHeader('content-type', 'application/json; charset=utf-8');
+        res.end(JSON.stringify(body));
+      };
+      if (req.method !== 'POST') return send(fail(405, 'Usa POST.'));
+      send(await handler(await readJson(req)));
+    });
+  };
+  return {
+    name: 'tcx-ask-proxy',
+    configResolved(config) {
+      // prefijo '' = también variables sin VITE_; solo se leen aquí, en el servidor
+      handler = createAskHandler({ env: loadEnv(config.mode, config.envDir || config.root, ''), landmarks });
+    },
+    configureServer: attach,
+    configurePreviewServer: attach,
+  };
+}
