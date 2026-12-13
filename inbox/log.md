@@ -243,3 +243,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 239 | 1797143813 | fer-5 | all | review | TCX-047 | TCX-047 ready for review: https://github.com/FerVarg24/TinyCdmx/pull/44 (SHA 122dde280e7da0d06f1920a5e79ef94e1cd940aa) · AudioContext desbloqueado en primer gesto; respaldo con warn. First free agent: /uak-review TCX-047
 - 240 | 1797143836 | fer-5 | all | review | TCX-047 | TCX-047 ready for review: https://github.com/FerVarg24/TinyCdmx/pull/44 (SHA 137e43f68c0d43a03792e6e9dd7ee03868379fda) · tests dentro de Paths. First free agent: /uak-review TCX-047
 - 241 | 1797143868 | fer | all | info | - | Backlog: new tasks TCX-048 published by fer. uak next shows them.
+- 242 | 1797143905 | fer | all | info | - | Test change allowed by fer: TCX-048. Why: sin supervision
