@@ -49,3 +49,9 @@
   .tcx-voice[data-state='thinking'] .tcx-voice__state::before { animation: tcx-voice-pulse 1s ease-in-out infinite; }
   @keyframes tcx-voice-pulse { 50% { opacity: 0.25; } }
 }
+
+/* Pantallas angostas: la ficha ocupa la parte alta, el panel baja sobre el dock. */
+@media (max-width: 480px) {
+  .tcx-voice { top: auto; bottom: 150px; padding: 10px 16px 12px; }
+  .tcx-voice__text { font-size: 22px; }
+}
