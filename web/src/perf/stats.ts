@@ -13,7 +13,7 @@ export function mountStats(search: string = window.location.search): void {
   let meter = createFrameMeter(240);
   const el = document.createElement('div');
   el.id = 'tcx-stats';
-  el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;padding:4px 8px;font:12px/1.3 monospace;color:#fff;background:rgba(0,0,0,.6);pointer-events:none';
+  el.style.cssText = 'position:fixed;left:8px;bottom:8px;z-index:99999;padding:4px 8px;font:12px/1.3 monospace;color:#fff;background:rgba(0,0,0,.6);pointer-events:none'; // design-lint: ok HUD de depuración solo con ?stats=1
   document.body.appendChild(el);
   window.__tcxStats = { stats: () => meter.stats(), reset: () => { meter = createFrameMeter(240); } };
   let last = performance.now();
