@@ -51,6 +51,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797119138	hook-next	-	0	-	2000	fer-1	claude-code
 1797119140	hook-inbox	-	0	-	2000	fer-1	claude-code
 1797119142	review	TCX-027	0	-	4000	fer-1	claude-code
@@ -4651,3 +4652,32 @@
 1797143868	plan	-	0	-	5000	fer	other
 1797143874	review	TCX-047	0	-	2000	fer-5	claude-code
 1797143876	next	-	0	-	2000	fer-5	claude-code
+1797143873	review	TCX-047	0	-	6000	fer-1	claude-code
+1797143880	status	-	0	-	1000	fer-4	claude-code
+1797143879	hook-inbox	-	0	-	2000	fer-5	claude-code
+1797143936
+1797143881	status	-	1	-	0	fer-4	claude-code
+1797143881	status	-	0	-	1000	fer-4	claude-code
+1797143881	review	TCX-047	3	review-locked	13000	fer-3	claude-code
+1797143882	hook-next	-	0	-	4000	fer-4	claude-code
+1797143886	next	-	0	-	1000	fer-3	claude-code
+1797143884	status	TCX-047	0	-	3000	fer-1	claude-code
+1797143885	hook-inbox	-	0	-	2000	fer-1	claude-code
+1797143881	hook-away	-	0	-	7000	fer-5	claude-code
+1797143886	hook-inbox	-	0	-	3000	fer-4	claude-code
+1797143888	review	TCX-047	3	review-locked	3000	fer-4	claude-code
+1797143890	hook-inbox	-	0	-	1000	fer-1	claude-code
+1797143889	hook-inbox	-	0	-	3000	fer-3	claude-code
+1797143892	status	TCX-047	0	-	2000	fer-1	claude-code
+1797143892	hook-away	-	0	-	4000	fer-3	claude-code
+1797143897	inbox	-	0	-	13000	fer-1	claude-code
+1797143893	next	-	0	-	14000	fer-4	claude-code
+1797143908	hook-inbox	-	0	-	2000	fer-4	claude-code
+1797143905	allow	-	0	-	13000	fer	other
+1797143910	hook-away	-	0	-	6000	fer-4	claude-code
+1797143916	wait	-	0	-	22000	fer-3	claude-code
+1797143926	wait	-	0	-	40000	fer-5	claude-code
+1797143929	status	-	0	-	0	fer-5	claude-code
+1797143931	hook-inbox	-	0	-	2000	fer-1	claude-code
+1797143930	status	-	0	-	5000	fer-5	claude-code
+1797143935	status	-	0	-	0	fer-5	claude-code
