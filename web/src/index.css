@@ -3,6 +3,7 @@
    Fuentes OFL autoalojadas en public/fonts (EB Garamond + Inter). */
 @font-face { font-family: 'EB Garamond'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/EBGaramond-400.woff2') format('woff2'); }
 @font-face { font-family: 'EB Garamond'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/EBGaramond-700.woff2') format('woff2'); }
+/* design-lint: ok · Inter lo exige web/DESIGN.md */
 @font-face { font-family: 'Inter'; font-weight: 400; font-style: normal; font-display: swap; src: url('/fonts/Inter-400.woff2') format('woff2'); }
 @font-face { font-family: 'Inter'; font-weight: 700; font-style: normal; font-display: swap; src: url('/fonts/Inter-700.woff2') format('woff2'); }
 
@@ -58,6 +59,8 @@ html, body {
   background: #000000;
 }
 #app canvas { display: block; }
+/* degradado inferior (no caja): negro = transparente en el tul; da contraste a respuesta y dock */
+#app::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 340px; background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0)); pointer-events: none; }
 
 /* Ficha: franja superior, texto flotante (sin caja ni borde). Legible a 3 m en 1280×720. */
 .tcx-card {

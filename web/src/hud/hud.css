@@ -1,5 +1,5 @@
 /* Franja superior de la ficha; la ficha misma vive en src/index.css. */
-.tcx-hud-top { position: fixed; top: 0; left: 0; right: 0; height: 240px; pointer-events: none; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.82), rgba(0, 0, 0, 0)); } /* degradado, no caja: negro = transparente en el tul */
+.tcx-hud-top { position: fixed; top: 0; left: 0; right: 0; height: 270px; pointer-events: none; background: linear-gradient(to bottom, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0)); } /* degradado, no caja: negro = transparente en el tul */
 .tcx-card--top { background: transparent; transition: opacity 240ms ease-out; opacity: 1; }
 .tcx-card--out { opacity: 0; }
 .tcx-attribution {
@@ -55,3 +55,5 @@
 .tcx-card--top .tcx-card__facts li + li { padding: 0 0 0 20px; border-left: 1px solid var(--card-rule); }
 .tcx-card--top .tcx-card__facts li:nth-child(n + 3) { display: none; }
 .tcx-card--top .tcx-card__summary[hidden], .tcx-card--top .tcx-card__text[hidden] { display: none; }
+
+.tcx-card--top .tcx-card__facts, .tcx-card--top .tcx-card__summary { text-shadow: 0 1px 10px #000000, 0 0 4px #000000, 0 0 18px #000000; }

@@ -27,6 +27,9 @@ Proyección sobre tul (pepper's ghost): el negro es transparente. **Nada de caja
 - Tokens por `data-theme` (`web/src/index.css`): `--card-title`, `--card-year`, `--card-text`, `--card-rule`, `--card-accent`.
 - Movimiento: entradas ≤250 ms con opacidad + desplazamiento leve de 6 px; con `prefers-reduced-motion` no hay animación.
 
+- Contraste sobre la escena: degradados negros arriba (270 px) y abajo (340 px) más `text-shadow`; no son cajas (el negro es transparente en el tul).
+- Excepción: la píldora «manos / En espera» es del indicador de gestos (`web/src/hud/indicator/`, otra tarea) y conserva su caja hasta que esa tarea la migre.
+
 ## Ficha histórica (HUD)
 - Franja superior (`top: 24px`, centrada, ancho máx. 1040 px), sin fondo ni borde.
 - Fila 1: nombre del hito en serif de exhibición 48 px (izquierda) y **año como cifra grande** 48 px alineada a la derecha (cifras tabulares).

@@ -22,14 +22,14 @@
   border-bottom: 1px solid transparent;
   background: transparent;
   color: var(--card-text);
-  opacity: 0.6;
+  opacity: 0.8;
   font: inherit;
   font-size: 15px;
   font-variant-caps: small-caps;
   letter-spacing: 0.12em;
   white-space: nowrap;
   cursor: pointer;
-  text-shadow: 0 1px 8px #000000;
+  text-shadow: 0 1px 8px #000000, 0 0 3px #000000;
   transition: opacity 200ms ease-out, border-color 200ms ease-out;
 }
 .tcx-dock__key { font-weight: 700; font-variant-numeric: lining-nums tabular-nums; color: var(--card-year); }
