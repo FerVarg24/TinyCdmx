@@ -1,22 +1,5 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+#sum		fail	19
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
@@ -4954,6 +4937,41 @@
 1797145366	status	-	0	-	1000	fer-4	claude-code
 1797145363	status	-	0	-	5000	fer-3	claude-code
 1797145368	status	-	0	-	1000	fer-3	claude-code
+1797152188	hook-inbox	-	0	-	3000	fer-5	claude-code
+1797152190	hook-inbox	-	0	-	2000	fer-5	claude-code
+1797152187	hook-pr-sync	TCX-048	0	-	11000	fer-5	claude-code
+1797150474	status	-	0	-	1724000	fer-3	claude-code
+1797149450	status	-	0	-	2751000	fer-1	claude-code
+1797147410	status	-	0	-	4792000	fer-4	claude-code
+1797152198	hook-status	-	0	-	6000	fer-5	claude-code
+1797149450	hook-inbox	-	0	-	2756000	fer-5	claude-code
+1797152202	status	-	0	-	4000	fer-4	claude-code
+1797152220	hook-inbox	-	0	-	2000	fer-5	claude-code
+1797151499	hook-inbox	-	0	-	724000	fer-5	claude-code
+1797152202	wait	-	4	-	473000	fer-3	claude-code
+1797152672	status	-	0	-	5000	fer-3	claude-code
+1797152205	wait	-	4	-	475000	fer-1	claude-code
+1797152224	wait	-	4	-	470000	fer-4	claude-code
+1797152677	status	-	0	-	2000	fer-3	claude-code
+1797152678	status	-	0	-	1000	fer-1	claude-code
+1797152678	status	-	0	-	1000	fer-4	claude-code
+1797152679	status	-	0	-	1000	fer-1	claude-code
+1797152679	status	-	0	-	1000	fer-4	claude-code
+1797152681	wait	-	4	-	1010000	fer-3	claude-code
+1797152683	wait	-	4	-	1010000	fer-1	claude-code
+1797152684	wait	-	4	-	1010000	fer-4	claude-code
+1797153689	hook-pr-sync	TCX-048	130	-	983000	fer-5	claude-code
+1797153689	hook-heartbeat	TCX-048	143	-	983000	fer-5	claude-code
+1797153690	status	-	0	-	983000	fer-1	claude-code
+1797154675	hook-pr-sync	TCX-048	130	-	958000	fer-5	claude-code
+1797154675	hook-heartbeat	TCX-048	143	-	958000	fer-5	claude-code
+1797156617	hook-inbox	-	130	-	1005000	fer-5	claude-code
+1797156612	hook-heartbeat	TCX-048	143	-	1010000	fer-5	claude-code
+1797156612	hook-pr-sync	TCX-048	130	-	1010000	fer-5	claude-code
+1797157625	hook-pr-sync	TCX-048	130	-	997000	fer-5	claude-code
+1797157625	hook-heartbeat	TCX-048	143	-	997000	fer-5	claude-code
+1797158625	hook-pr-sync	TCX-048	130	-	1012000	fer-5	claude-code
+1797158625	hook-heartbeat	TCX-048	143	-	1012000	fer-5	claude-code
 1797152188	hook-inbox	-	0	-	3000	fer-5	claude-code
 1797152190	hook-inbox	-	0	-	2000	fer-5	claude-code
 1797152187	hook-pr-sync	TCX-048	0	-	11000	fer-5	claude-code
