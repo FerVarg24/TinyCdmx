@@ -365,3 +365,15 @@ Append-only; added to .uak/TASKS.md from main. Why: adding tasks never waits for
 - **Acceptance:**
   - Cámara choca al rotar: en focused orbitGoal=yaw persigue la isla y deshace el giro (rig.ts:316); la zona muerta de drag acumula y suelta a saltos de 0.02 rad (rig.ts:357-361) → giro continuo suavizado y órbita fija al enfocar
 - **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+
+## TCX-040 · Voz con búsqueda web: Sonnet 5.5 + web_search_20260209 (máx 2 búsquedas, ubicación CDMX), thinking between_tools, effort low, max_tokens 1024, timeout 25 s, pause_turn reenviado; prompt usa conocimiento general y busca solo para datos recientes/listas; con modelo claude-haiku-* sin tools y thinking disabled; quitar el max_tokens 300 cuando hay ANTHROPIC_MODEL; panel muestra Buscando… tras 3 s (follow-up of TCX-038)
+
+- **Type:** follow-up
+- **Priority:** P1
+- **Depends on:** TCX-038
+- **Follow-up of:** TCX-038
+- **Paths:** web/vite.config.ts, web/scripts/ask-proxy.mjs, web/scripts/ask-proxy.test.ts, web/src/voice/, web/.env.example, web/src/main.ts
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Voz con búsqueda web: Sonnet 5.5 + web_search_20260209 (máx 2 búsquedas, ubicación CDMX), thinking between_tools, effort low, max_tokens 1024, timeout 25 s, pause_turn reenviado; prompt usa conocimiento general y busca solo para datos recientes/listas; con modelo claude-haiku-* sin tools y thinking disabled; quitar el max_tokens 300 cuando hay ANTHROPIC_MODEL; panel muestra Buscando… tras 3 s
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
