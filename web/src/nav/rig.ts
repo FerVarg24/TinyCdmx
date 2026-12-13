@@ -37,6 +37,7 @@ export const FAR_DIST = 1400;
 export const NEAR_DIST = 260;
 const TOUR_DWELL = 6;
 const SMOOTH = 3.2;
+const ENTRY_FADE = 0.35;
 /** Inclinación extra de cámara permitida (rad): sin ir bajo el suelo ni a cenital. */
 export const TILT_RANGE = { min: -0.2, max: 0.45 };
 const SPIN_DECAY = 3.5;
@@ -161,6 +162,10 @@ export function createRig(opts: RigOptions): Rig {
   let tilt = 0, tiltRaw = 0, tiltView = 0, zoomT = 0, spinVel = 0;
   let userZoom = false, grabbing = false, gestureFocus = false;
   const panOffset = new Vector3();
+  // Diferencia entre la mirada actual y la de la vista libre al entrar: se disipa y evita el salto de cámara.
+  const viewBias = new Vector3();
+  // Compensación del cambio de hito imantado: se disipa rápido.
+  const switchBias = new Vector3();
   const panRaw = new Vector3();
   const held = { yaw: 0, tilt: 0, px: 0, pz: 0 };
   const resetHeld = (): void => {
@@ -175,12 +180,33 @@ export function createRig(opts: RigOptions): Rig {
     zoomT = 0;
     panOffset.set(0, 0, 0);
     panRaw.set(0, 0, 0);
+    viewBias.set(0, 0, 0);
+    switchBias.set(0, 0, 0);
   };
+  const freeDist = (): number => islandDist * Math.pow((NEAR_DIST * 1.6) / islandDist, zoomT);
+  const freeLook = (out: Vector3, yaw: number): Vector3 => {
+    out.copy(panOffset).applyAxisAngle(Y, -yaw).multiplyScalar(zoomT);
+    // El imán se suspende mientras se agarra la isla.
+    if (landmarks.length > 0 && !grabbing) out.lerp(targets[index], zoomT * zoomT);
+    return out;
+  };
+  // Girar o inclinar no cambia el encuadre: solo pan y zoom entran a la vista libre.
   const engage = (): void => {
     idleFor = 0;
-    userZoom = true;
     if (state === 'tour' || state === 'idle') state = 'snapped';
   };
+  const engageFree = (): void => {
+    engage();
+    if (userZoom) return;
+    userZoom = true;
+    if (state === 'focused') return;
+    // Continuar desde la vista actual: zoomT y la mirada salen de lo que se ve ahora.
+    zoomT = clamp(Math.log(distance / islandDist) / Math.log((NEAR_DIST * 1.6) / islandDist), 0, 1);
+    panOffset.set(0, 0, 0);
+    panRaw.set(0, 0, 0);
+    viewBias.copy(look).sub(freeLook(tmp, opts.islandYaw?.() ?? 0));
+  };
+  const tmp = new Vector3();
   const nearest = (): number => {
     const yaw = opts.islandYaw?.() ?? 0;
     const c = panOffset.clone().applyAxisAngle(Y, -yaw);
@@ -297,11 +323,10 @@ export function createRig(opts: RigOptions): Rig {
       const freeView = userZoom && state !== 'focused';
       if (freeView) {
         // Vista libre: de la isla completa (zoom 0) al hito imantado (zoom 1).
-        const eff = panOffset.clone().applyAxisAngle(Y, -yaw).multiplyScalar(zoomT);
-        lookGoal.copy(eff);
-        // El imán se suspende mientras se agarra la isla.
-        if (landmarks.length > 0 && !grabbing) lookGoal.lerp(targets[index], zoomT * zoomT);
-        distGoal = islandDist * Math.pow((NEAR_DIST * 1.6) / islandDist, zoomT);
+        lookGoal.copy(freeLook(lookGoal, yaw)).add(viewBias).add(switchBias);
+        viewBias.multiplyScalar(Math.exp(-ENTRY_FADE * dt));
+        switchBias.multiplyScalar(Math.exp(-(grabbing ? SMOOTH * 4 : ENTRY_FADE) * dt));
+        distGoal = freeDist();
       } else if (state !== 'idle' && landmarks.length > 0) {
         lookGoal.copy(targets[index]);
         distGoal = state === 'focused' ? NEAR_DIST : FAR_DIST;
@@ -354,7 +379,9 @@ export function createRig(opts: RigOptions): Rig {
       return zoomT;
     },
     drag(rawYaw, rawTilt) {
-      engage();
+      // Desde reposo o recorrido la vista se congela donde está; desde un hito imantado no cambia.
+      if (state === 'idle' || state === 'tour') engageFree();
+      else engage();
       grabbing = true;
       // El giro se aplica cuadro a cuadro (sin acumular y soltar a saltos); el temblor ya lo filtra la zona muerta del gesto.
       const dyaw = rawYaw;
@@ -374,7 +401,7 @@ export function createRig(opts: RigOptions): Rig {
       resetHeld();
     },
     pan(rawX, rawZ) {
-      engage();
+      engageFree();
       held.px = held.px + rawX;
       held.pz = held.pz + rawZ;
       if (Math.hypot(held.px, held.pz) < DEAD.pan) return;
@@ -390,9 +417,18 @@ export function createRig(opts: RigOptions): Rig {
       if (len > 0) panOffset.multiplyScalar(softPanLen(len) / len);
     },
     zoom(delta) {
-      engage();
+      engageFree();
       zoomT = clamp(zoomT + delta, 0, 1);
-      if (state !== 'focused' && landmarks.length > 0) index = nearest();
+      if (state !== 'focused' && landmarks.length > 0) {
+        const next = nearest();
+        if (next !== index) {
+          // El imán cambia de hito: compensar para que la mirada siga igual este cuadro.
+          const yaw = opts.islandYaw?.() ?? 0;
+          switchBias.add(freeLook(tmp, yaw));
+          index = next;
+          switchBias.sub(freeLook(tmp, yaw));
+        }
+      }
       if (state !== 'focused' && zoomT >= FOCUS_ZOOM && landmarks.length > 0) {
         state = 'focused';
         gestureFocus = true;

@@ -183,3 +183,67 @@ describe('nav rig · giro continuo', () => {
     for (const s of steps) expect(Math.sign(s)).toBe(sign);
   });
 });
+
+/** Mayor salto de la cámara entre cuadros consecutivos durante `frames` cuadros. */
+function maxStep(camera: PerspectiveCamera, frames: number, act: (i: number) => void, step: (dt: number) => void): number {
+  let prev = camera.position.clone();
+  let worst = 0;
+  for (let i = 0; i < frames; i++) {
+    act(i);
+    step(DT);
+    worst = Math.max(worst, camera.position.distanceTo(prev));
+    prev = camera.position.clone();
+  }
+  return worst;
+}
+
+describe('nav continuity (TCX-045)', () => {
+  const settled = () => {
+    const bus = createBus();
+    const camera = new PerspectiveCamera(40, 16 / 9);
+    const island = new Object3D();
+    const rig = createRig({ camera, bus, landmarks: LANDMARKS, idleTourSeconds: 1e6, island: () => island, islandYaw: () => island.rotation.y });
+    bus.emit({ type: 'select-landmark', index: 3 });
+    for (let i = 0; i < 600; i++) rig.update(DT);
+    return { rig, camera, island };
+  };
+
+  it('first_grab_does_not_jump_camera', () => {
+    const { rig, camera } = settled();
+    const worst = maxStep(camera, 60, (i) => {
+      rig.drag(0.004 * Math.sin(i / 5), 0);
+    }, (dt) => rig.update(dt));
+    expect(worst).toBeLessThan(12);
+  });
+
+  it('first_zoom_continues_from_current_view', () => {
+    const { rig, camera } = settled();
+    const before = camera.position.clone();
+    rig.zoom(0.01);
+    rig.update(DT);
+    expect(camera.position.distanceTo(before)).toBeLessThan(5);
+    const worst = maxStep(camera, 20, () => rig.zoom(0.003), (dt) => rig.update(dt));
+    expect(worst).toBeLessThan(12);
+  });
+
+  it('first_pan_continues_from_current_view', () => {
+    const { rig, camera } = settled();
+    const worst = maxStep(camera, 60, (i) => rig.pan(i < 5 ? 8 : 0, 0), (dt) => rig.update(dt));
+    expect(worst).toBeLessThan(12);
+  });
+
+  it('nearest_switch_is_continuous', () => {
+    const { rig, camera } = settled();
+    rig.zoom(0.3);
+    for (let i = 0; i < 400; i++) rig.update(DT);
+    let worst = 0;
+    let prev = camera.position.clone();
+    for (let i = 0; i < 300; i++) {
+      rig.pan(i % 2 === 0 ? 14 : 0, 0);
+      rig.update(DT);
+      worst = Math.max(worst, camera.position.distanceTo(prev));
+      prev = camera.position.clone();
+    }
+    expect(worst).toBeLessThan(12);
+  });
+});
