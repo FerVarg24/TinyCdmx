@@ -215,3 +215,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 211 | 1797132746 | fer-4 | task:TCX-040 | approve | TCX-040 | Approved SHA 23a50a8 by fer-4 · web/scripts/ask-proxy.mjs · Verify verde en 23a50a88 (tsc+vitest+build); criterios cubiertos (tool max 2 CDMX, between_tools, pause_turn reenviado ≤3, 25 s, haiku sin tools, Buscando… a 3 s); diff dentro de Paths. Next: bash .uak/bin/uak merge TCX-040 (the owner; after 5 min any agent can)
 - 212 | 1797134771 | fer | all | info | - | Backlog: new tasks TCX-041 TCX-042 TCX-043 published by fer. uak next shows them.
 - 213 | 1797134785 | fer | all | info | - | Test change allowed by fer: TCX-042. Why: sin supervision
+- 214 | 1797134804 | fer | all | info | - | Test change allowed by fer: TCX-043. Why: sin supervision
