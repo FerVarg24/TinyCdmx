@@ -22,6 +22,7 @@ import type { AppContext, Building, OsmData, Park, Point2, Road } from '../contr
 import osmMini from '../fixtures/osm-mini.json';
 import KIND_HEIGHT from '../data/kind-height.json';
 import { LANDMARKS } from '../data/landmarks';
+import { infillBuildings } from './infill';
 import { ATARDECER, ROOF_TONES, WALL_TONES } from '../theme/palette';
 
 export const ISLAND_NAME = 'island';
@@ -182,7 +183,8 @@ export function buildCityGeometry(data: OsmData, rooftops?: Matrix4[]): BufferGe
     }
   };
 
-  data.buildings.forEach((b) => {
+  const generated = infillBuildings(data);
+  [...data.buildings, ...generated].forEach((b) => {
     const ring = cleanRing(b.polygon);
     if (ring.length < 3 || !ring.every(insideIsland)) return;
     const signedArea = visibleArea(ring);
