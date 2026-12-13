@@ -1,16 +1,16 @@
 # STATE
 
 Phase: feature freeze; authorized fixes, rehearsal and submission only
-Updated: 1797160746
+Updated: 1797160770
 AVAILABLE: -
-CLAIMED: TCX-048 
+CLAIMED: -
 BLOCKED: -
-REVIEW: -
+REVIEW: TCX-048 
 INTEGRATED: (47; last 12) ... TCX-036 TCX-037 TCX-038 TCX-039 TCX-040 TCX-041 TCX-042 TCX-043 TCX-044 TCX-045 TCX-046 TCX-047 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-TCX-048 | CLAIMED | fer-5 | until 1797163446
+TCX-048 | REVIEW | fer-5 | until 1797175170
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):

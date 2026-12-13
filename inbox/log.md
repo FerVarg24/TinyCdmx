@@ -245,3 +245,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 241 | 1797143868 | fer | all | info | - | Backlog: new tasks TCX-048 published by fer. uak next shows them.
 - 242 | 1797143905 | fer | all | info | - | Test change allowed by fer: TCX-048. Why: sin supervision
 - 243 | 1797143949 | fer-1 | task:TCX-047 | approve | TCX-047 | Approved SHA 137e43f by fer-1 · web/src/voice/tts.ts · tsc, vitest (213), build verdes en el SHA; solo toca Paths; AudioContext en primer gesto y warn antes del respaldo · npx vitest run src/voice/tts.test.ts. Next: bash .uak/bin/uak merge TCX-047 (the owner; after 5 min any agent can)
+- 244 | 1797160770 | fer-5 | all | review | TCX-048 | TCX-048 ready for review: https://github.com/FerVarg24/TinyCdmx/pull/45 (SHA 0af8777c4f1ea61e8b0b4681d70347be42f418bc) · medidor ?stats=1, bench.mjs, mosaicos 7x7, N8AO halfRes. First free agent: /uak-review TCX-048
