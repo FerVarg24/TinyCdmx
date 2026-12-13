@@ -116,5 +116,6 @@ export function init(ctx: AppContext): void {
     fx.composer.setSize(el.clientWidth || el.width, el.clientHeight || el.height, false);
   };
   window.addEventListener('resize', resize);
+  window.addEventListener('tcx:layout-changed', resize);
   resize();
 }

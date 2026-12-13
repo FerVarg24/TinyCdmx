@@ -36,6 +36,12 @@ export function init(ctx: AppContext): void {
   if (current) window.removeEventListener('keydown', current);
   current = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'p' || e.key === 'P') {
+      // Recuadro 1280×720 ↔ pantalla completa: evento DOM local, sin tocar el contrato del bus.
+      e.preventDefault();
+      window.dispatchEvent(new Event('tcx:layout-toggle'));
+      return;
+    }
     const event = mapKey(e.key);
     if (!event) return;
     e.preventDefault();

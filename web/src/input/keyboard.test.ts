@@ -76,3 +76,16 @@ describe('keyboard', () => {
     ]);
   });
 });
+
+describe('keyboard layout (TCX-044)', () => {
+  it('p_key_dispatches_layout_toggle_window_event', () => {
+    setup();
+    let n = 0;
+    const on = () => { n += 1; };
+    window.addEventListener('tcx:layout-toggle', on);
+    press('p');
+    press('P');
+    window.removeEventListener('tcx:layout-toggle', on);
+    expect(n).toBe(2);
+  });
+});

@@ -63,3 +63,22 @@ describe('estilos editoriales', () => {
     expect(/\.tcx-card--top\s*\{[^}]*background:\s*transparent/.test(hud)).toBe(true);
   });
 });
+
+describe('sin degradados en el HUD (TCX-044)', () => {
+  it('no_bottom_or_top_gradient_in_hud', () => {
+    for (const f of ['../index.css', './card.css', './hud.css', './indicator/indicator.css', '../voice/voice.css', './dock/dock.css']) {
+      const src = readFileSync(`${here}/${f}`, 'utf8');
+      expect(src, f).not.toMatch(/(linear|radial)-gradient/);
+    }
+    expect(read('../index.css')).not.toMatch(/#app::before/);
+  });
+
+  it('indicator_badge_is_compact', () => {
+    const src = readFileSync(`${here}/indicator/indicator.css`, 'utf8');
+    const block = /\.tcx-indicator\s*\{([^}]*)\}/.exec(src)?.[1] ?? '';
+    expect(Number(/font-size:\s*(\d+)px/.exec(block)?.[1])).toBeLessThanOrEqual(16);
+    expect(block).not.toMatch(/border-radius:\s*999px/);
+    expect(block).not.toMatch(/border:\s*1px solid var\(--card-accent\)/);
+    expect(Number(/padding:\s*(\d+)px/.exec(block)?.[1] ?? 0)).toBeLessThanOrEqual(4);
+  });
+});

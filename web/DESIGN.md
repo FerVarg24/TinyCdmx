@@ -27,8 +27,9 @@ Proyección sobre tul (pepper's ghost): el negro es transparente. **Nada de caja
 - Tokens por `data-theme` (`web/src/index.css`): `--card-title`, `--card-year`, `--card-text`, `--card-rule`, `--card-accent`.
 - Movimiento: entradas ≤250 ms con opacidad + desplazamiento leve de 6 px; con `prefers-reduced-motion` no hay animación.
 
-- Contraste sobre la escena: degradados negros arriba (270 px) y abajo (420 px) más `text-shadow`; no son cajas (el negro es transparente en el tul).
-- Excepción: la píldora «manos / En espera» es del indicador de gestos (`web/src/hud/indicator/`, otra tarea) y conserva su caja hasta que esa tarea la migre.
+- Contraste sobre la escena: **sin degradados ni viñetas** (ni `linear-gradient` ni `radial-gradient` en el HUD). El contraste sale de color, peso y un `text-shadow` sutil.
+- Indicador de gestos (`web/src/hud/indicator/`): texto compacto de 15 px («1 mano · Rotar · Activo»), sin píldora ni borde, `text-shadow` sutil.
+- Pantalla completa: la tecla `P` (o `?full=1`) alterna el recuadro 1280×720 centrado (por defecto, calibración del proyector) y `#app` a 100vw×100vh; renderer, postfx y `camera.aspect` siguen la ventana. Se recuerda en `localStorage`. Ficha, dock, respuesta e indicador siguen anclados a `#app`.
 
 ## Ficha histórica (HUD)
 - Franja superior (`top: 24px`, centrada, ancho máx. 1040 px), sin fondo ni borde.
