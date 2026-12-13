@@ -50,3 +50,33 @@ describe('infill', () => {
     expect(levelsFor('tall', 0.999)).toBe(20);
   });
 });
+
+describe('infill sobre datos reales', () => {
+  it('infill_covers_urban_disc_on_real_osm', async () => {
+    const data = (await import('../../public/data/cdmx-osm.json')).default as unknown as OsmData;
+    const t0 = performance.now();
+    const gen = infillBuildings(data);
+    const ms = performance.now() - t0;
+    const CELL = 250, C = { x: -2400, y: -100 }, R = 4600;
+    const key = (x: number, y: number) => `${Math.floor(x / CELL)},${Math.floor(y / CELL)}`;
+    const inDisc = (x: number, y: number) => Math.hypot(x - C.x, y - C.y) < R - CELL;
+    const urban = new Set<string>();
+    for (const r of data.roads) for (const [x, y] of r.polyline) if (inDisc(x, y)) urban.add(key(x, y));
+    const count = new Map<string, number>();
+    for (const b of [...data.buildings, ...gen]) {
+      const [x, y] = centroid(b);
+      count.set(key(x, y), (count.get(key(x, y)) ?? 0) + 1);
+    }
+    // Celdas dominadas por parque o agua no cuentan como área urbana construible.
+    const green = new Set<string>();
+    for (const a of [...data.parks, ...(data.water ?? [])]) {
+      const [x, y] = centroid({ polygon: a.polygon } as Building);
+      if (a.polygon.length > 2 && Math.abs(a.polygon[0][0] - x) + Math.abs(a.polygon[0][1] - y) > CELL * 0.6) green.add(key(x, y));
+    }
+    const cells = [...urban].filter(k => !green.has(k));
+    const covered = cells.filter(k => (count.get(k) ?? 0) >= 5).length;
+    const ratio = covered / cells.length;
+    console.log(`INFILL osm=${data.buildings.length} generados=${gen.length} celdas=${cells.length} cubiertas=${covered} cobertura=${(ratio * 100).toFixed(1)}% tiempo=${ms.toFixed(0)}ms`);
+    expect(ratio).toBeGreaterThan(0.85);
+  }, 30000);
+});
