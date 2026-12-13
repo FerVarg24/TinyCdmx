@@ -6,7 +6,7 @@ import { buildProcedural } from './landmarks/procedural';
 import { LANDMARKS } from '../data/landmarks';
 import { projectLonLat } from './landmarks';
 import fixture from '../fixtures/osm-mini.json';
-import { ISLAND_CENTER, ISLAND_RADIUS, ISLAND_NAME, adoptIntoIsland, buildCityGeometry, buildIsland, clipToIsland, loadCityData } from './city';
+import { ISLAND_CENTER, ISLAND_RADIUS, ISLAND_NAME, adoptIntoIsland, buildCityGeometry, buildIsland, clipToIsland, loadCityData, splitIntoTiles, TILE_GRID } from './city';
 import { Box3, InstancedMesh, Matrix4, ShaderLib } from 'three';
 import { BufferGeometry, Color, EdgesGeometry, Group, LineBasicMaterial, LineSegments, Mesh, MeshBasicMaterial, MeshStandardMaterial, Points, PointsMaterial, Scene } from 'three';
 
@@ -382,5 +382,33 @@ describe('altura y canto (TCX-019)', () => {
     expect((edge.material as MeshStandardMaterial).color.getHexString()).toBe('0c1420');
     syncIsland('atardecer', ctx);
     expect((edge.material as MeshStandardMaterial).color.getHexString()).toBe('2b2622');
+  });
+});
+
+describe('mosaicos de edificios', () => {
+  const spread = () => data(Array.from({ length: 300 }, (_, i) => ({
+    polygon: square(-2900 + (i % 20) * 160, -300 + Math.floor(i / 20) * 160), kind: 'house' as const, height: 12,
+  })));
+
+  it('city_tiles_cover_all_buildings_with_bounds', () => {
+    const osm = spread();
+    const full = buildCityGeometry(osm);
+    const tiles = splitIntoTiles(full, TILE_GRID);
+    expect(tiles.length).toBeGreaterThan(8);
+    expect(tiles.length).toBeLessThanOrEqual(TILE_GRID * TILE_GRID);
+    const total = tiles.reduce((n, t) => n + t.getAttribute('position').count, 0);
+    expect(total).toBe(full.getAttribute('position').count);
+    for (const t of tiles) {
+      expect(t.boundingSphere).not.toBeNull();
+      expect(t.boundingSphere!.radius).toBeGreaterThan(0);
+      for (const name of ['normal', 'color', 'facade']) expect(t.getAttribute(name).count).toBe(t.getAttribute('position').count);
+    }
+    // la isla dibuja los mosaicos con el mismo material que `buildings`
+    const island = buildIsland(osm);
+    const host = island.getObjectByName('buildings') as Mesh<BufferGeometry, MeshStandardMaterial>;
+    const meshes = host.children.filter((o): o is Mesh<BufferGeometry, MeshStandardMaterial> => o instanceof Mesh && o.name.startsWith('building-tile'));
+    expect(meshes.length).toBe(tiles.length);
+    expect(meshes.every((m) => m.material === host.material && m.frustumCulled)).toBe(true);
+    expect(meshes.reduce((n, m) => n + m.geometry.getAttribute('position').count, 0)).toBe(host.geometry.getAttribute('position').count);
   });
 });

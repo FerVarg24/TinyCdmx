@@ -87,3 +87,34 @@ describe('postproceso', () => {
     expect(fade.strength).toBeCloseTo(base);
   });
 });
+
+describe('composer (rendimiento)', () => {
+  it('composer_uses_half_res_ao_and_merged_passes', async () => {
+    const { createComposer } = await import('./postfx');
+    const { PerspectiveCamera, Scene } = await import('three');
+    const canvas = { width: 640, height: 360, clientWidth: 640, clientHeight: 360 };
+    const renderer = {
+      domElement: canvas,
+      toneMapping: 0,
+      capabilities: { isWebGL2: true },
+      getContext: () => ({ getContextAttributes: () => ({ alpha: false }) }),
+      getSize: (v: { set(x: number, y: number): void }) => v.set(640, 360),
+      getDrawingBufferSize: (v: { set(x: number, y: number): void }) => v.set(640, 360),
+      getPixelRatio: () => 1,
+      getRenderTarget: () => null,
+      setRenderTarget: () => {},
+      setSize: () => {},
+      setPixelRatio: () => {},
+      dispose: () => {},
+      info: { autoReset: true },
+      extensions: { has: () => true, get: () => ({}) },
+    };
+    const fx = createComposer(renderer as never, new Scene(), new PerspectiveCamera());
+    const ao = (fx.composer.passes as unknown as { configuration?: Record<string, number | boolean> }[]).find((p) => p.configuration && 'halfRes' in p.configuration)!;
+    expect(ao.configuration!.halfRes).toBe(true);
+    expect(ao.configuration!.aoSamples as number).toBeLessThan(16);
+    expect(ao.configuration!.denoiseSamples as number).toBeLessThan(8);
+    // Escena, AO, bloom+exposición+tone mapping fusionados y tilt-shift (convolución: pasada propia).
+    expect(fx.composer.passes.length).toBe(4);
+  });
+});
