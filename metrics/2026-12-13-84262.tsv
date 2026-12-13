@@ -3,6 +3,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797119138	hook-next	-	0	-	2000	fer-1	claude-code
 1797119140	hook-inbox	-	0	-	2000	fer-1	claude-code
 1797119142	review	TCX-027	0	-	4000	fer-1	claude-code
@@ -335,3 +336,12 @@
 1797123628	hook-away	-	0	-	4000	fer-1	claude-code
 1797123632	hook-away	-	130	-	20000	fer-4	claude-code
 1797123636	hook-inbox	-	0	-	3000	fer-3	claude-code
+1797123643	hook-next	-	0	-	0	fer-1	claude-code
+1797123644	hook-inbox	-	0	-	2000	fer-1	claude-code
+1797123643	done	TCX-031	3	region-scope	5000	fer-3	claude-code
+1797123648	review	TCX-032	0	-	4000	fer-1	claude-code
+1797123653	merge	TCX-032	3	-	7000	fer-1	claude-code
+1797123655	log	TCX-031	0	-	7000	fer-3	claude-code
+1797123662	msg	-	0	-	6000	fer-3	claude-code
+1797123668	hook-inbox	-	0	-	2000	fer-3	claude-code
+1797123672	hook-away	-	0	-	5000	fer-3	claude-code
