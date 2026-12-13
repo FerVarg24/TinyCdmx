@@ -54,3 +54,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797140195 | allow | fer | test change: TCX-045 | Why: sin supervision
 - 1797140429 | TCX-044 | banda gris es el barrido holo (holo.ts, otra tarea); dock.css fuera de Paths | Why: critic pidio contraste del indicador
 - 1797141481 | plan | fer/fer | tasks added: TCX-046 | Why: backlog without PR (Plan-Channel: claims)
+- 1797141491 | allow | fer | test change: TCX-046 | Why: sin supervision
