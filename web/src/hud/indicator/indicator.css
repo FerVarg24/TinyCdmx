@@ -11,17 +11,17 @@
   font-family: var(--font);
   font-size: 15px;
   letter-spacing: 0.02em;
-  text-shadow: 0 1px 8px #000000, 0 0 3px #000000;
+  text-shadow: 0 0 6px #000000, 0 1px 2px #000000, 0 0 14px #000000;
   pointer-events: none;
   z-index: 5;
   transition: opacity 200ms ease-out;
 }
-.tcx-indicator__hands { color: var(--card-year); font-variant-numeric: tabular-nums; }
+.tcx-indicator__hands { color: var(--card-title); font-variant-numeric: tabular-nums; }
 .tcx-indicator__action { font-weight: 600; }
 @media (prefers-reduced-motion: reduce) {
   .tcx-indicator { transition: none; }
 }
-.tcx-indicator__engage { color: var(--card-year); font-size: 0.9em; }
+.tcx-indicator__engage { color: var(--card-title); font-size: 0.9em; }
 .tcx-indicator[data-engage='arming'] .tcx-indicator__engage { font-style: italic; }
 .tcx-indicator[data-engage='active'] .tcx-indicator__engage { color: var(--card-accent); font-weight: 600; }
-.tcx-indicator[data-engage='inactive'] { opacity: 0.7; }
+.tcx-indicator[data-engage='inactive'] { opacity: 0.85; }
