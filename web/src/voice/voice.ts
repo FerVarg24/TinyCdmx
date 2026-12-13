@@ -1,4 +1,5 @@
 import type { AppContext, EventBus } from '../contracts';
+import { createTts } from './tts';
 import './voice.css';
 
 const LISTEN_MS = 8000;
@@ -29,6 +30,7 @@ export interface VoiceDeps {
   fetch?: typeof fetch;
   synth?: { speak(u: unknown): void; cancel(): void } | null;
   Utterance?: new (text: string) => UtteranceLike;
+  tts?: { speak(text: string): Promise<void>; cancel(): void } | null;
 }
 
 const LABELS: Record<VoiceState, string> = {
@@ -55,6 +57,18 @@ export function mountVoice(root: HTMLElement, bus: EventBus, deps: VoiceDeps = {
   const doFetch = deps.fetch ?? ((...a: Parameters<typeof fetch>) => globalThis.fetch(...a));
   const synth = deps.synth === undefined ? ((w.speechSynthesis ?? null) as VoiceDeps['synth']) : deps.synth;
   const Utterance = deps.Utterance ?? (w.SpeechSynthesisUtterance as VoiceDeps['Utterance']);
+
+  function speakFallback(text: string) {
+    if (!synth || !Utterance) return;
+    const u = new Utterance(text);
+    u.lang = 'es-MX';
+    synth.cancel();
+    synth.speak(u);
+  }
+  const tts =
+    deps.tts === undefined
+      ? createTts({ fallback: (t) => speakFallback(t) })
+      : deps.tts;
 
   const panel = document.createElement('aside');
   panel.className = 'tcx-voice';
@@ -87,6 +101,7 @@ export function mountVoice(root: HTMLElement, bus: EventBus, deps: VoiceDeps = {
   }
 
   function stopSpeech() {
+    tts?.cancel();
     synth?.cancel();
   }
 
@@ -127,12 +142,8 @@ export function mountVoice(root: HTMLElement, bus: EventBus, deps: VoiceDeps = {
       if (!res.ok || !data.answer) return fail(data.error || 'No pude responder ahora. Intenta de nuevo en un momento.', question);
       cooldownUntil = Date.now() + COOLDOWN_MS;
       render('answering', data.answer, question);
-      if (synth && Utterance) {
-        const u = new Utterance(data.answer);
-        u.lang = 'es-MX';
-        synth.cancel();
-        synth.speak(u);
-      }
+      if (tts) void tts.speak(data.answer);
+      else speakFallback(data.answer);
     } catch {
       if (mine === epoch) fail('No pude conectarme. Intenta de nuevo en un momento.', question);
     }

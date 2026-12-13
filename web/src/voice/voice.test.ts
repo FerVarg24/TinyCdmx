@@ -254,3 +254,30 @@ describe('respuesta editorial', () => {
     expect(panel().querySelector('.tcx-voice__text')?.textContent).toBe('Sin red.');
   });
 });
+
+describe('voz con ElevenLabs (TCX-046)', () => {
+  it('voice_uses_tts_player_when_given', async () => {
+    const speakTts = vi.fn(async () => {});
+    const cancelTts = vi.fn();
+    unmountPrev?.();
+    document.body.innerHTML = '';
+    FakeRecognition.last = null;
+    const bus = createBus();
+    unmountPrev = mountVoice(document.body, bus, {
+      Recognition: FakeRecognition as never,
+      fetch: (async () => ({ ok: true, json: async () => ({ answer: 'Hola museo.' }) })) as never,
+      synth: { speak: vi.fn(), cancel: vi.fn() } as never,
+      Utterance: class { constructor(public text: string) {} } as never,
+      tts: { speak: speakTts, cancel: cancelTts },
+    });
+    bus.emit({ type: 'focus', landmarkId: LANDMARKS[0].id });
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v' }));
+    FakeRecognition.last!.say('hola', true);
+    FakeRecognition.last!.stop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(speakTts).toHaveBeenCalledWith('Hola museo.');
+    expect(document.body.querySelector('.tcx-voice__text')!.textContent).toContain('Hola museo.');
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'v' }));
+    expect(cancelTts).toHaveBeenCalled();
+  });
+});
