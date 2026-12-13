@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797129102
+Updated: 1797129105
 AVAILABLE: TCX-037 
 CLAIMED: TCX-036 
 BLOCKED: -
@@ -14,11 +14,11 @@ TCX-036 | CLAIMED | fer-5 | until 1797131802
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797123776 | allow | fer | test change: TCX-031 | Why: sin supervision
 - 1797123823 | allow | fer | test change: TCX-034 | Why: sin supervision
 - 1797125291 | deadline decision/TCX-033-1797124388/1797125288 | BLOCKED_OTHER_TASK | Option: Borrar assert de la-utopia; atajo 1-8 de keyboard.ts queda fuera de Paths; Why: decisi
 - 1797129078 | plan | fer/fer | tasks added: TCX-036 TCX-037 | Why: backlog without PR (Plan-Channel: claims)
 - 1797129095 | allow | fer | test change: TCX-036 | Why: sin supervision
+- 1797129105 | allow | fer | test change: TCX-037 | Why: sin supervision
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.

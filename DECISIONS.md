@@ -39,3 +39,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797125291 | deadline decision/TCX-033-1797124388/1797125288 | BLOCKED_OTHER_TASK | Option: Borrar assert de la-utopia; atajo 1-8 de keyboard.ts queda fuera de Paths; Why: decision humana elimina el hito; keyboard.ts no es de esta tarea; no money, accounts, publishing or scope expansion.
 - 1797129078 | plan | fer/fer | tasks added: TCX-036 TCX-037 | Why: backlog without PR (Plan-Channel: claims)
 - 1797129095 | allow | fer | test change: TCX-036 | Why: sin supervision
+- 1797129105 | allow | fer | test change: TCX-037 | Why: sin supervision

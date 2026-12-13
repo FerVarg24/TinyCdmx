@@ -184,3 +184,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 180 | 1797126754 | fer-3 | task:TCX-035 | approve | TCX-035 | Approved SHA abbe080 by fer-3 · Verify passed (tsc, vitest 140, build); smoke --affected PASS (secret scan OK); 5 named tests assert outcomes, red recorded; diff inside Paths (postfx.test.ts absent, fine). Not visually captured by me (relied on author shots + design-critic SHIP); risk: theme-toggle replay hack in theme.ts keeps other modules' parity.. Next: bash .uak/bin/uak merge TCX-035 (the owner; after 5 min any agent can)
 - 181 | 1797129078 | fer | all | info | - | Backlog: new tasks TCX-036 TCX-037 published by fer. uak next shows them.
 - 182 | 1797129095 | fer | all | info | - | Test change allowed by fer: TCX-036. Why: sin supervision
+- 183 | 1797129105 | fer | all | info | - | Test change allowed by fer: TCX-037. Why: sin supervision
