@@ -32,3 +32,21 @@ export function handAt(x: number, open = true): HandFrame {
   });
   return pts;
 }
+
+/** Mano con la muñeca en (x, y); `scale` achica la mano (persona lejana). */
+export function handAtXY(x: number, y: number, open = true, scale = 1): HandFrame {
+  const pts = Array.from({ length: 21 }, () => ({ x, y, z: 0 }));
+  [8, 12, 16, 20].forEach((tip, i) => {
+    const dx = (i - 1.5) * 0.02 * scale;
+    pts[tip - 2] = { x: x + dx, y: y - 0.2 * scale, z: 0 };
+    pts[tip] = { x: x + dx, y: open ? y - 0.4 * scale : y - 0.15 * scale, z: 0 };
+  });
+  return pts;
+}
+
+/** Palma abierta con el pulgar tocando la punta del índice (pellizco). */
+export function pinchAt(x: number, y: number, scale = 1): HandFrame {
+  const pts = handAtXY(x, y, true, scale)!;
+  pts[4] = { ...pts[8] };
+  return pts;
+}

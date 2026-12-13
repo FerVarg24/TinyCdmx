@@ -1,5 +1,7 @@
 import type { AppEvent, GestureMode } from '../contracts';
 import type { NavControl } from '../nav/control';
+import { createEngage, isClosedFist, isOpenPalm, isPinch, type EngageState } from './engage';
+import { createDeadzone, createOneEuro, type OneEuro } from './filters';
 import type { HandFrame } from './hands';
 
 export interface GestureOptions {
@@ -15,6 +17,10 @@ export interface GestureOptions {
   lostFrames: number;
   /** Puño sostenido (ms) antes de agarrar la maqueta; deja pasar los swipes. */
   grabMs: number;
+  /** Exige activación explícita (palma abierta ~0.6 s en la caja), filtra posiciones y habilita el pellizco. */
+  engage: boolean;
+  /** Pellizco sostenido (ms) que dispara `tcx:voice-gesture`. */
+  pinchMs: number;
 }
 
 export const DEFAULT_GESTURES: GestureOptions = {
@@ -24,6 +30,8 @@ export const DEFAULT_GESTURES: GestureOptions = {
   holdMs: 1000,
   lostFrames: 5,
   grabMs: 250,
+  engage: false,
+  pinchMs: 800,
 };
 
 /** Giro completo de la isla ≈ 0.67 del ancho del cuadro. */
@@ -37,24 +45,8 @@ const SWIPE_MODE_MS = 400;
 const REARM_WINDOW_MS = 150;
 
 const WRIST = 0;
-const FINGERS: Array<[number, number]> = [
-  [8, 6],
-  [12, 10],
-  [16, 14],
-  [20, 18],
-];
-
-function isOpenPalm(frame: NonNullable<HandFrame>): boolean {
-  const wrist = frame[WRIST];
-  const dist = (i: number) => Math.hypot(frame[i].x - wrist.x, frame[i].y - wrist.y);
-  return FINGERS.every(([tip, pip]) => dist(tip) > dist(pip));
-}
-
-function isClosedFist(frame: NonNullable<HandFrame>): boolean {
-  const wrist = frame[WRIST];
-  const dist = (i: number) => Math.hypot(frame[i].x - wrist.x, frame[i].y - wrist.y);
-  return FINGERS.every(([tip, pip]) => dist(tip) < dist(pip));
-}
+/** Zona muerta (cuadro normalizado) sobre la posición ya filtrada. */
+const POS_DEADZONE = 0.0015;
 
 export interface GestureMachine {
   update(frame: HandFrame, t: number, second?: HandFrame): void;
@@ -84,12 +76,49 @@ export function createGestureMachine(
   let lastWrist: { x: number; y: number } | null = null;
   let lastSpread: number | null = null;
   let lastMid: { x: number; y: number } | null = null;
+  const gate = o.engage ? createEngage() : null;
+  const smooth = o.engage;
+  const mk = (): OneEuro | null => (smooth ? createOneEuro() : null);
+  const fx = mk(), fy = mk(), fSpread = mk(), fMx = mk(), fMy = mk();
+  const dzX = createDeadzone(POS_DEADZONE), dzY = createDeadzone(POS_DEADZONE);
+  const sm = (f: OneEuro | null, v: number, t: number): number => (f ? f.filter(v, t) : v);
+  let pinchSince: number | null = null;
+  let pinchFired = false;
+  let engageState: EngageState | null = null;
+
+  const setEngage = (next: EngageState): void => {
+    if (next === engageState) return;
+    engageState = next;
+    if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tcx:engage', { detail: { state: next } }));
+  };
+  const resetFilters = (): void => {
+    for (const f of [fx, fy, fSpread, fMx, fMy]) f?.reset();
+  };
 
   const report = (): void => {
     const key = `${mode}:${hands}`;
     if (key === reported) return;
     reported = key;
     emit({ type: 'gesture-state', mode, hands });
+  };
+  const lose = (): void => {
+    present = false;
+    missing = 0;
+    trail = [];
+    openSince = null;
+    holdFired = false;
+    fistSince = null;
+    grabLocked = false;
+    lastSpread = null;
+    lastMid = null;
+    pinchSince = null;
+    pinchFired = false;
+    resetFilters();
+    releaseGrab();
+    hands = 0;
+    mode = 'idle';
+    emit({ type: 'hand-lost' });
+    report();
   };
   const releaseGrab = (): void => {
     if (grabbed) controls?.release();
@@ -98,27 +127,23 @@ export function createGestureMachine(
   };
 
   return {
-    update(first, t, second) {
+    update(rawFirst, t, rawSecond) {
+      let first = rawFirst;
+      let second = rawSecond;
+      let deactivated = false;
+      if (gate) {
+        const g = gate.update(rawFirst, rawSecond ?? null, t);
+        first = g.first;
+        second = g.second;
+        deactivated = g.deactivated;
+        setEngage(g.state);
+      }
       const frame = first ?? second ?? null;
       const other = first ? (second ?? null) : null;
-      if (!frame) {
+      if (!frame || deactivated) {
         if (!present) return;
         missing++;
-        if (missing >= o.lostFrames) {
-          present = false;
-          trail = [];
-          openSince = null;
-          holdFired = false;
-          fistSince = null;
-          grabLocked = false;
-          lastSpread = null;
-          lastMid = null;
-          releaseGrab();
-          hands = 0;
-          mode = 'idle';
-          emit({ type: 'hand-lost' });
-          report();
-        }
+        if (missing >= o.lostFrames || deactivated) lose();
         return;
       }
       missing = 0;
@@ -132,8 +157,8 @@ export function createGestureMachine(
       if (other) {
         // Dos manos: zoom por separación y pan por el punto medio.
         const a = frame[WRIST], b = other[WRIST];
-        const spread = Math.hypot(a.x - b.x, a.y - b.y);
-        const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const spread = sm(fSpread, Math.hypot(a.x - b.x, a.y - b.y), t);
+        const mid = { x: sm(fMx, (a.x + b.x) / 2, t), y: sm(fMy, (a.y + b.y) / 2, t) };
         if (lastSpread !== null && lastMid) {
           controls?.zoom((spread - lastSpread) * ZOOM_GAIN);
           controls?.pan(-(mid.x - lastMid.x) * PAN_GAIN, -(mid.y - lastMid.y) * PAN_GAIN);
@@ -145,16 +170,27 @@ export function createGestureMachine(
         openSince = null;
         holdFired = false;
         fistSince = null;
+        pinchSince = null;
+        pinchFired = false;
+        fx?.reset();
+        fy?.reset();
         hands = 2;
         mode = 'two-hand-zoom';
         report();
         return;
+      }
+      if (lastSpread !== null) {
+        fSpread?.reset();
+        fMx?.reset();
+        fMy?.reset();
       }
       lastSpread = null;
       lastMid = null;
       hands = 1;
 
       const x = frame[WRIST].x;
+      const sx = smooth ? dzX(sm(fx, x, t)) : x;
+      const sy = smooth ? dzY(sm(fy, frame[WRIST].y, t)) : frame[WRIST].y;
       if (grabbed) trail = [];
       trail.push({ x, t });
       trail = trail.filter((p) => t - p.t <= o.swipeWindowMs);
@@ -183,6 +219,17 @@ export function createGestureMachine(
         }
       }
 
+      if (gate && isPinch(frame)) {
+        pinchSince ??= t;
+        if (!pinchFired && t - pinchSince >= o.pinchMs) {
+          pinchFired = true;
+          if (typeof window !== 'undefined') window.dispatchEvent(new CustomEvent('tcx:voice-gesture'));
+        }
+      } else {
+        pinchSince = null;
+        pinchFired = false;
+      }
+
       if (isOpenPalm(frame)) {
         openSince ??= t;
         if (!holdFired && t - openSince >= o.holdMs) {
@@ -198,13 +245,12 @@ export function createGestureMachine(
         fistSince ??= t;
         if (!grabbed && !grabLocked && t - fistSince >= o.grabMs) {
           grabbed = true;
-          lastWrist = { x, y: frame[WRIST].y };
+          lastWrist = { x: sx, y: sy };
         } else if (grabbed && lastWrist) {
-          const y = frame[WRIST].y;
-          if (x !== lastWrist.x || y !== lastWrist.y) {
-            controls?.drag((x - lastWrist.x) * YAW_GAIN, (y - lastWrist.y) * TILT_GAIN);
+          if (sx !== lastWrist.x || sy !== lastWrist.y) {
+            controls?.drag((sx - lastWrist.x) * YAW_GAIN, (sy - lastWrist.y) * TILT_GAIN);
           }
-          lastWrist = { x, y };
+          lastWrist = { x: sx, y: sy };
         }
       } else {
         fistSince = null;
