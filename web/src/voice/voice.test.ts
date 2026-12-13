@@ -139,3 +139,43 @@ describe('mountVoice', () => {
     expect(panel().hidden).toBe(true);
   });
 });
+
+describe('errores de dictado por código', () => {
+  const speakErr = (code: string) => {
+    const t = setup();
+    t.bus.emit({ type: 'focus', landmarkId: LANDMARKS[0].id });
+    t.press();
+    FakeRecognition.last?.onerror?.({ error: code });
+    return t;
+  };
+
+  it('network_error_tells_to_use_chrome', () => {
+    const { panel } = speakErr('network');
+    expect(panel().dataset.state).toBe('error');
+    expect(panel().textContent).toMatch(/no permite dictado.*Google Chrome/i);
+  });
+
+  it('audio_capture_error_says_no_microphone', () => {
+    const { panel } = speakErr('audio-capture');
+    expect(panel().textContent).toMatch(/No encuentro un micrófono/);
+  });
+
+  it('other_codes_show_the_code', () => {
+    const { panel } = speakErr('language-not-supported');
+    expect(panel().textContent).toContain('language-not-supported');
+  });
+
+  it('brave_is_warned_before_listening', () => {
+    (navigator as unknown as { brave?: unknown }).brave = { isBrave: async () => true };
+    try {
+      const { bus, press, panel } = setup();
+      bus.emit({ type: 'focus', landmarkId: LANDMARKS[0].id });
+      press();
+      expect(FakeRecognition.last?.started ?? 0).toBe(0);
+      expect(panel().dataset.state).toBe('error');
+      expect(panel().textContent).toMatch(/Brave.*Chrome/i);
+    } finally {
+      delete (navigator as unknown as { brave?: unknown }).brave;
+    }
+  });
+});
