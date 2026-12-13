@@ -40,3 +40,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797129078 | plan | fer/fer | tasks added: TCX-036 TCX-037 | Why: backlog without PR (Plan-Channel: claims)
 - 1797129095 | allow | fer | test change: TCX-036 | Why: sin supervision
 - 1797129105 | allow | fer | test change: TCX-037 | Why: sin supervision
+- 1797129301 | TCX-037 | voice.init fuera de MODULES para no romper main.test | Why: main.test fija el orden
