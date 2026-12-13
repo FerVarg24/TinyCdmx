@@ -27,7 +27,12 @@ html, body {
 /* Canvas 1280×720 centrado en cualquier ventana o proyector; negro alrededor. */
 #app {
   position: fixed;
-  inset: 0;
+  left: 50%;
+  top: 50%;
+  width: 1280px;
+  height: 720px;
+  /* el transform hace de #app el bloque contenedor de la ficha, dock e indicador (position: fixed) */
+  transform: translate(-50%, -50%);
   display: grid;
   place-items: center;
   overflow: hidden;

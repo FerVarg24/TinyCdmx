@@ -61,5 +61,9 @@ describe('main', () => {
     expect(app).toMatch(/place-items:\s*center/);
     expect(app).toMatch(/background:\s*#000000/);
     expect(app).toMatch(/overflow:\s*hidden/);
+    // HUD (ficha, dock, indicador) anclado al canvas 1280×720, no a la ventana
+    expect(app).toMatch(/width:\s*1280px/);
+    expect(app).toMatch(/height:\s*720px/);
+    expect(app).toMatch(/transform:\s*translate\(-50%,\s*-50%\)/);
   });
 });
