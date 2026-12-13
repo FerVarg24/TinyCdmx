@@ -1,5 +1,6 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797119138	hook-next	-	0	-	2000	fer-1	claude-code
 1797119140	hook-inbox	-	0	-	2000	fer-1	claude-code
 1797119142	review	TCX-027	0	-	4000	fer-1	claude-code
@@ -259,3 +260,32 @@
 1797123263	hook-inbox	-	0	-	21000	fer-3	claude-code
 1797123270	hook-pr-sync	TCX-031	0	-	15000	fer-3	claude-code
 1797123285	next	-	0	-	0	fer-1	claude-code
+1797123285	hook-status	-	0	-	2000	fer-3	claude-code
+1797123285	hook-inbox	-	0	-	3000	fer-1	claude-code
+1797123287	hook-inbox	-	0	-	2000	fer-1	claude-code
+1797123285	claim	TCX-032	0	-	5000	fer-4	claude-code
+1797123290	inbox	-	0	-	2000	fer-4	claude-code
+1797123292	status	TCX-032	0	-	3000	fer-4	claude-code
+1797123297	hook-inbox	-	0	-	1000	fer-4	claude-code
+1797123296	hook-pr-sync	TCX-032	0	-	7000	fer-4	claude-code
+1797123303	hook-status	-	0	-	0	fer-4	claude-code
+1797123296	hook-heartbeat	TCX-032	0	-	9000	fer-4	claude-code
+1797123305	hook-status	-	0	-	1000	fer-4	claude-code
+1797123306	hook-away	-	130	-	20000	fer-1	claude-code
+1797123342	hook-inbox	-	0	-	2000	fer-4	claude-code
+1797123341	status	TCX-031	0	-	3000	fer-3	claude-code
+1797123524	red	TCX-031	0	-	16000	fer-3	claude-code
+1797123327	hook-inbox	-	0	-	36000	fer-3	claude-code
+1797123362	hook-inbox	-	0	-	1000	fer-3	claude-code
+1797123380	status	TCX-032	0	-	4000	fer-4	claude-code
+1797123524	red	TCX-032	0	-	19000	fer-4	claude-code
+1797123421	msg	-	0	-	62000	fer-3	claude-code
+1797123482	done	TCX-031	3	region-scope	6000	fer-3	claude-code
+1797123524	decision	TCX-031	2	error	1000	fer-3	claude-code
+1797123496	log	TCX-031	0	-	3000	fer-3	claude-code
+1797123501	done	TCX-032	0	-	15000	fer-4	claude-code
+1797123504	hook-inbox	-	0	-	3000	fer-3	claude-code
+1797123508	hook-inbox	-	0	-	3000	fer-4	claude-code
+1797123507	hook-inbox	-	0	-	5000	fer-4	claude-code
+1797123508	hook-away	-	0	-	5000	fer-3	claude-code
+1797123521	wait	-	0	-	213000	fer-1	claude-code
