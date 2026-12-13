@@ -7,3 +7,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - TCX-027 | 1797118480 | fer | radio de isla pasa a 4600 m; límite del test sube de 1600 a 5000
 - TCX-032 | 1797123255 | fer | cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
 - TCX-033 | 1797123259 | fer | cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
+- TCX-035 | 1797123265 | fer | cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote

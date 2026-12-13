@@ -151,3 +151,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 147 | 1797123249 | fer | all | info | - | Backlog: new tasks TCX-031 TCX-032 TCX-033 TCX-034 TCX-035 published by fer. uak next shows them.
 - 148 | 1797123255 | fer | all | info | - | Test change allowed by fer: TCX-032. Why: cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
 - 149 | 1797123259 | fer | all | info | - | Test change allowed by fer: TCX-033. Why: cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
+- 150 | 1797123265 | fer | all | info | - | Test change allowed by fer: TCX-035. Why: cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
