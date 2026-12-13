@@ -1,6 +1,7 @@
 import type { EventBus, Landmark } from '../contracts';
 import { createCard } from '../lib/ui/card';
 import './hud.css';
+import './card.css';
 
 const FADE_MS = 240;
 

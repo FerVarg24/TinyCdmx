@@ -56,7 +56,7 @@ describe('estilos editoriales', () => {
   });
 
   it('card_has_hairline_rule_and_two_visible_facts', () => {
-    const hud = readFileSync(`${here}/hud.css`, 'utf8');
+    const hud = readFileSync(`${here}/card.css`, 'utf8');
     expect(hud).toMatch(/\.tcx-card__rule\s*\{[^}]*1px/);
     expect(hud).toMatch(/small-caps/);
     expect(hud).toMatch(/nth-child\(n\s*\+\s*3\)/);
