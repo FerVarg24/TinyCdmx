@@ -1,6 +1,8 @@
 // Proxy local a la API de Claude para las preguntas por voz.
 // La clave vive solo en el servidor (ANTHROPIC_API_KEY, sin prefijo VITE_): nunca llega al bundle.
+import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
+import { createKnowledge } from './knowledge.mjs';
 
 export const MAX_QUESTION = 200;
 const API_URL = 'https://api.anthropic.com/v1/messages';
@@ -35,9 +37,22 @@ export function buildSystemPrompt(lm, { search = false } = {}) {
     .join('\n');
 }
 
+// Texto estable primero (cacheable); la pregunta del visitante va en messages, al final.
+export function buildSystem(lm, { search = false, knowledge = '' } = {}) {
+  const card = buildSystemPrompt(lm, { search });
+  if (!knowledge) return card;
+  const rules = [
+    'Responde primero con la base de conocimiento de abajo, luego con tu conocimiento general de la Ciudad de México.',
+    search ? 'Usa la búsqueda web solo para lo que no esté ahí.' : '',
+    'Nunca digas "no está en mi ficha" ni menciones la ficha o la base de conocimiento; si de verdad no sabes, ofrece un dato relacionado que sí sepas.',
+  ].filter(Boolean);
+  return [{ type: 'text', text: `${card}\n${rules.join('\n')}\nBase de conocimiento:\n${knowledge}`, cache_control: { type: 'ephemeral' } }];
+}
+
 const fail = (status, error) => ({ status, body: { error } });
 
-export function createAskHandler({ env, fetch: doFetch = globalThis.fetch, landmarks = [], timeoutMs = 25000 }) {
+export function createAskHandler({ env, fetch: doFetch = globalThis.fetch, landmarks = [], timeoutMs = 25000, knowledgeDir }) {
+  const knowledgeBase = createKnowledge(knowledgeDir);
   return async function handle(input) {
     const question = typeof input?.question === 'string' ? input.question.trim() : '';
     if (!question || question.length > MAX_QUESTION) return fail(400, `La pregunta debe tener entre 1 y ${MAX_QUESTION} caracteres.`);
@@ -55,7 +70,7 @@ export function createAskHandler({ env, fetch: doFetch = globalThis.fetch, landm
       max_tokens: search || model.startsWith('claude-haiku') ? 1024 : 300,
       thinking: { type: search ? 'between_tools' : 'disabled' },
       output_config: { effort: 'low' },
-      system: buildSystemPrompt(lm, { search }),
+      system: buildSystem(lm, { search, knowledge: knowledgeBase.forLandmark(lm.id) }),
       ...(search ? { tools: [SEARCH_TOOL] } : {}),
     };
     const messages = [{ role: 'user', content: question }];
@@ -118,8 +133,10 @@ function readJson(req) {
   });
 }
 
+const KNOWLEDGE_DIR = fileURLToPath(new URL('../src/data/knowledge/', import.meta.url));
+
 export function askProxy({ landmarks }) {
-  let handler = createAskHandler({ env: {}, landmarks });
+  let handler = createAskHandler({ env: {}, landmarks, knowledgeDir: KNOWLEDGE_DIR });
   const attach = (server) => {
     server.middlewares.use('/api/ask', async (req, res) => {
       const send = ({ status, body }) => {
@@ -135,7 +152,7 @@ export function askProxy({ landmarks }) {
     name: 'tcx-ask-proxy',
     configResolved(config) {
       // prefijo '' = también variables sin VITE_; solo se leen aquí, en el servidor
-      handler = createAskHandler({ env: loadEnv(config.mode, config.envDir || config.root, ''), landmarks });
+      handler = createAskHandler({ env: loadEnv(config.mode, config.envDir || config.root, ''), landmarks, knowledgeDir: KNOWLEDGE_DIR });
     },
     configureServer: attach,
     configurePreviewServer: attach,
