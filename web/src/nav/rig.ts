@@ -43,6 +43,9 @@ const SPIN_DECAY = 3.5;
 /** Franja (rad) donde la inclinación frena con suavidad antes del límite. */
 const TILT_SOFT = 0.15;
 const MAX_SPIN = 4;
+/** Zona muerta del gesto: lo que no la supera es temblor de la mano y no mueve la cámara. */
+const DEAD = { yaw: 0.02, tilt: 0.006, pan: 6 };
+
 const FOCUS_ZOOM = 0.7;
 const UNFOCUS_ZOOM = 0.5;
 const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
@@ -159,6 +162,10 @@ export function createRig(opts: RigOptions): Rig {
   let userZoom = false, grabbing = false, gestureFocus = false;
   const panOffset = new Vector3();
   const panRaw = new Vector3();
+  const held = { yaw: 0, tilt: 0, px: 0, pz: 0 };
+  const resetHeld = (): void => {
+    held.yaw = held.tilt = held.px = held.pz = 0;
+  };
   const panView = new Vector3();
   const tilted = Math.atan2(PITCH.up, PITCH.back);
   const pitchNorm = Math.hypot(PITCH.up, PITCH.back);
@@ -343,9 +350,16 @@ export function createRig(opts: RigOptions): Rig {
     get zoomLevel() {
       return zoomT;
     },
-    drag(dyaw, dtilt) {
+    drag(rawYaw, rawTilt) {
       engage();
       grabbing = true;
+      // Zona muerta: el movimiento pequeño se retiene (el temblor de posición se cancela solo); si crece, se aplica entero.
+      held.yaw = held.yaw + rawYaw;
+      held.tilt = held.tilt + rawTilt;
+      let dyaw = 0, dtilt = 0;
+      if (Math.abs(held.yaw) >= DEAD.yaw) { dyaw = held.yaw; held.yaw = 0; }
+      if (Math.abs(held.tilt) >= DEAD.tilt) { dtilt = held.tilt; held.tilt = 0; }
+      if (dyaw === 0 && dtilt === 0) return;
       const island = opts.island?.();
       if (island) island.rotation.y += dyaw;
       spinVel = clamp(spinVel * 0.5 + dyaw * 30, -MAX_SPIN, MAX_SPIN);
@@ -354,9 +368,15 @@ export function createRig(opts: RigOptions): Rig {
     },
     release() {
       grabbing = false;
+      resetHeld();
     },
-    pan(dx, dz) {
+    pan(rawX, rawZ) {
       engage();
+      held.px = held.px + rawX;
+      held.pz = held.pz + rawZ;
+      if (Math.hypot(held.px, held.pz) < DEAD.pan) return;
+      const dx = held.px, dz = held.pz;
+      held.px = held.pz = 0;
       panRaw.x += dx;
       panRaw.z += dz;
       const raw = Math.hypot(panRaw.x, panRaw.z);
