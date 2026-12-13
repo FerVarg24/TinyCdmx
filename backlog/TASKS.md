@@ -461,3 +461,15 @@ Append-only; added to .uak/TASKS.md from main. Why: adding tasks never waits for
 - **Tests:** tts_proxy_reads_key_from_env_not_vite_prefix, tts_proxy_rejects_long_or_empty_text, tts_proxy_caches_repeated_text, tts_proxy_errors_on_quota_or_timeout, client_falls_back_to_speech_synthesis, new_question_cancels_previous_audio
 - **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
 - **Next step:** escribir `web/scripts/tts-proxy.test.ts` con fetch falso, verlo fallar, implementar `tts-proxy.mjs` y registrarlo en `web/vite.config.ts`.
+
+## TCX-047 · ElevenLabs no suena en Safari: /api/tts sí devuelve audio/mpeg (probado con curl), pero audio.play() en tts.ts corre segundos después de la tecla V (tras Claude + TTS), fuera de la activación de usuario, Safari lo bloquea (NotAllowedError) y cae a speechSynthesis. Arreglo: desbloquear audio en la primera interacción (keydown/pointerdown/touchstart, incluida V) con un AudioContext reanudado ahí, y reproducir el mp3 con decodeAudioData + AudioBufferSource (o un único HTMLAudioElement reutilizado ya desbloqueado con un clip silencioso); console.warn con el motivo cuando se use el respaldo. Tests nuevos: audio_unlocks_on_first_interaction, plays_elevenlabs_after_async_answer_without_fallback, fallback_logs_reason. (follow-up of TCX-046)
+
+- **Type:** follow-up
+- **Priority:** P1
+- **Depends on:** TCX-046
+- **Follow-up of:** TCX-046
+- **Paths:** web/scripts/tts-proxy.mjs, web/scripts/tts-proxy.test.ts, web/vite.config.ts, web/.env.example, web/src/voice/voice.ts, web/src/voice/voice.test.ts, web/src/voice/tts.ts, web/src/voice/tts.test.ts
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - ElevenLabs no suena en Safari: /api/tts sí devuelve audio/mpeg (probado con curl), pero audio.play() en tts.ts corre segundos después de la tecla V (tras Claude + TTS), fuera de la activación de usuario, Safari lo bloquea (NotAllowedError) y cae a speechSynthesis. Arreglo: desbloquear audio en la primera interacción (keydown/pointerdown/touchstart, incluida V) con un AudioContext reanudado ahí, y reproducir el mp3 con decodeAudioData + AudioBufferSource (o un único HTMLAudioElement reutilizado ya desbloqueado con un clip silencioso); console.warn con el motivo cuando se use el respaldo. Tests nuevos: audio_unlocks_on_first_interaction, plays_elevenlabs_after_async_answer_without_fallback, fallback_logs_reason.
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
