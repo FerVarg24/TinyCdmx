@@ -56,6 +56,17 @@ describe('ask-proxy', () => {
     expect(JSON.parse((fetch.mock.calls[1] as unknown as [string, { body: string }])[1].body).model).toBe('claude-haiku-5-5');
   });
 
+  it('proxy_haiku_model_uses_1024_tokens_without_tools', async () => {
+    const fetch = vi.fn(async () => okResponse('ok'));
+    const h = createAskHandler({ env: { ANTHROPIC_API_KEY: 'k', ANTHROPIC_MODEL: 'claude-haiku-5-5' }, fetch, landmarks: LM });
+    await h({ landmarkId: 'templo-mayor', question: 'hola' });
+    const body = JSON.parse((fetch.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+    expect(body.max_tokens).toBe(1024);
+    expect(body.thinking).toEqual({ type: 'disabled' });
+    expect(body.output_config).toEqual({ effort: 'low' });
+    expect(body.tools).toBeUndefined();
+  });
+
   it('proxy_rejects_long_or_empty_question', async () => {
     const fetch = vi.fn(async () => okResponse('ok'));
     const h = createAskHandler({ env: { ANTHROPIC_API_KEY: 'k' }, fetch, landmarks: LM });

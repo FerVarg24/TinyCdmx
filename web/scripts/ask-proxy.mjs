@@ -39,13 +39,14 @@ export function createAskHandler({ env, fetch: doFetch = globalThis.fetch, landm
 
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+    const model = env.ANTHROPIC_MODEL || DEFAULT_MODEL;
     try {
       const res = await doFetch(API_URL, {
         method: 'POST',
         headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({
-          model: env.ANTHROPIC_MODEL || DEFAULT_MODEL,
-          max_tokens: env.ANTHROPIC_MODEL ? 300 : 1024,
+          model,
+          max_tokens: model.startsWith('claude-haiku') ? 1024 : 300,
           thinking: { type: 'disabled' },
           output_config: { effort: 'low' },
           system: buildSystemPrompt(lm),
