@@ -45,16 +45,27 @@ export function createAskHandler({ env, fetch: doFetch = globalThis.fetch, landm
         headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({
           model: env.ANTHROPIC_MODEL || DEFAULT_MODEL,
-          max_tokens: 300,
+          max_tokens: 1024,
+          thinking: { type: 'disabled' },
+          output_config: { effort: 'low' },
           system: buildSystemPrompt(lm),
           messages: [{ role: 'user', content: question }],
         }),
         signal: ctrl.signal,
       });
-      if (!res.ok) return fail(502, 'El servicio de IA no respondió bien. Intenta de nuevo.');
+      if (!res.ok) {
+        console.warn(`[ask] la API respondió ${res.status}`);
+        return fail(502, 'El servicio de IA no respondió bien. Intenta de nuevo.');
+      }
       const data = await res.json();
       const answer = (data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join(' ').trim();
-      if (!answer) return fail(502, 'No recibí una respuesta. Intenta de nuevo.');
+      if (!answer) {
+        const types = (data.content ?? []).map((b) => b.type).join(',') || 'ninguno';
+        console.warn(`[ask] sin texto: status=${res.status} stop_reason=${data.stop_reason ?? '?'} bloques=${types}`);
+        if (data.stop_reason === 'refusal') return fail(502, 'No puedo responder eso. Prueba con otra pregunta sobre el hito.');
+        if (data.stop_reason === 'max_tokens') return fail(502, 'La respuesta se cortó antes de tiempo. Intenta de nuevo.');
+        return fail(502, 'No recibí una respuesta. Intenta de nuevo.');
+      }
       return { status: 200, body: { answer } };
     } catch (err) {
       if (err?.name === 'AbortError') return fail(504, 'La respuesta tardó demasiado. Intenta de nuevo.');

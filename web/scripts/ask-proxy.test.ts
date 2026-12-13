@@ -44,7 +44,7 @@ describe('ask-proxy', () => {
     const init = (fetch.mock.calls[0] as unknown as [string, { body: string }])[1];
     const body = JSON.parse(init.body);
     expect(body.model).toBe('otro-modelo');
-    expect(body.max_tokens).toBe(300);
+    expect(body.max_tokens).toBe(1024);
     expect(body.messages).toEqual([{ role: 'user', content: '¿Cuándo se fundó?' }]);
     expect(body.system).toContain('Templo Mayor');
     expect(body.system).toContain('Aquí se fundó Tenochtitlan en 1325.');
@@ -77,5 +77,43 @@ describe('ask-proxy', () => {
     const res = await h({ landmarkId: 'templo-mayor', question: 'hola' });
     expect(res.status).toBe(504);
     expect(res.body.error).toMatch(/tard/i);
+  });
+});
+
+describe('ask-proxy · Haiku 5.5 sin pensar', () => {
+  const ask = (fetch: unknown) =>
+    createAskHandler({ env: { ANTHROPIC_API_KEY: 'k' }, fetch, landmarks: LM }) as (i: unknown) => Promise<{ status: number; body: { answer?: string; error?: string } }>;
+  const json = (data: unknown) => ({ ok: true, status: 200, json: async () => data }) as unknown as Response;
+
+  it('proxy_disables_thinking_effort_low_and_1024_tokens', async () => {
+    const fetch = vi.fn(async () => okResponse('ok'));
+    await ask(fetch)({ landmarkId: 'templo-mayor', question: 'hola' });
+    const body = JSON.parse((fetch.mock.calls[0] as unknown as [string, { body: string }])[1].body);
+    expect(body.max_tokens).toBe(1024);
+    expect(body.thinking).toEqual({ type: 'disabled' });
+    expect(body.output_config).toEqual({ effort: 'low' });
+  });
+
+  it('proxy_only_thinking_block_gives_clear_error_and_warns_without_key', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fetch = vi.fn(async () => json({ stop_reason: 'max_tokens', content: [{ type: 'thinking', thinking: 'hmm' }] }));
+    const res = await ask(fetch)({ landmarkId: 'templo-mayor', question: 'hola' });
+    expect(res.status).toBe(502);
+    expect(res.body.error).toMatch(/respuesta|corta|intenta/i);
+    const logged = warn.mock.calls.flat().join(' ');
+    expect(logged).toContain('max_tokens');
+    expect(logged).toContain('thinking');
+    expect(logged).not.toContain('sk-');
+    expect(logged).not.toMatch(/\bk\b/);
+    warn.mockRestore();
+  });
+
+  it('proxy_refusal_gives_clear_message', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fetch = vi.fn(async () => json({ stop_reason: 'refusal', content: [] }));
+    const res = await ask(fetch)({ landmarkId: 'templo-mayor', question: 'hola' });
+    expect(res.status).toBe(502);
+    expect(res.body.error).toMatch(/reformul|no puedo|otra pregunta/i);
+    warn.mockRestore();
   });
 });

@@ -39,6 +39,15 @@ const LABELS: Record<VoiceState, string> = {
   error: 'Algo falló',
 };
 
+const BRAVE_MESSAGE = 'Brave no permite dictado: abre la app en Google Chrome.';
+
+function dictationError(code: string): string {
+  if (code === 'not-allowed' || code === 'service-not-allowed') return 'Necesito permiso para usar el micrófono.';
+  if (code === 'network') return 'Este navegador no permite dictado: abre la app en Google Chrome.';
+  if (code === 'audio-capture') return 'No encuentro un micrófono.';
+  return `No pude escuchar (${code}). Intenta de nuevo.`;
+}
+
 export function mountVoice(root: HTMLElement, bus: EventBus, deps: VoiceDeps = {}): () => void {
   const w = window as unknown as Record<string, unknown>;
   const Recognition = deps.Recognition === undefined ? ((w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null) as VoiceDeps['Recognition']) : deps.Recognition;
@@ -122,6 +131,7 @@ export function mountVoice(root: HTMLElement, bus: EventBus, deps: VoiceDeps = {
 
   function listen(landmarkId: string) {
     if (!Recognition) return fail('Este navegador no tiene reconocimiento de voz.');
+    if ((navigator as unknown as { brave?: unknown }).brave) return fail(BRAVE_MESSAGE);
     const r = new Recognition();
     rec = r;
     r.lang = 'es-MX';
@@ -140,7 +150,7 @@ export function mountVoice(root: HTMLElement, bus: EventBus, deps: VoiceDeps = {
       rec = null;
       clearTimeout(listenTimer);
       if (e.error === 'no-speech' || e.error === 'aborted') return render('idle');
-      fail(e.error === 'not-allowed' || e.error === 'service-not-allowed' ? 'Necesito permiso para usar el micrófono.' : 'No pude escuchar. Intenta de nuevo.');
+      fail(dictationError(e.error));
     };
     r.onend = () => {
       if (rec !== r) return;
