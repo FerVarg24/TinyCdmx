@@ -39,6 +39,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797119138	hook-next	-	0	-	2000	fer-1	claude-code
 1797119140	hook-inbox	-	0	-	2000	fer-1	claude-code
 1797119142	review	TCX-027	0	-	4000	fer-1	claude-code
@@ -3522,3 +3523,48 @@
 1797138862	hook-inbox	-	0	-	2000	fer-5	claude-code
 1797138864	hook-away	-	0	-	6000	fer-5	claude-code
 1797138880	status	-	0	-	2000	fer-5	claude-code
+1797138883	hook-next	-	0	-	1000	fer-5	claude-code
+1797138885	hook-inbox	-	0	-	3000	fer-5	claude-code
+1797138844	status	TCX-043	0	-	47000	-	claude-code
+1797138886	next	-	0	-	18000	fer-5	claude-code
+1797138892	wait	-	4	-	61000	fer-1	claude-code
+1797138911	status	-	0	-	4000	fer-1	claude-code
+1797138915	status	-	0	-	1000	fer-1	claude-code
+1797138905	wait	-	4	-	61000	fer-3	claude-code
+1797138926	status	-	0	-	3000	fer-3	claude-code
+1797138930	status	-	0	-	1000	fer-3	claude-code
+1797138904	inbox	-	0	-	38000	fer-5	claude-code
+1797138943	hook-inbox	-	0	-	2000	fer-5	claude-code
+1797138945	review	TCX-043	0	-	6000	fer-5	claude-code
+1797138956	status	TCX-043	0	-	2000	fer-5	claude-code
+1797138961	status	TCX-043	0	-	4000	fer-5	claude-code
+1797138968	hook-inbox	-	0	-	6000	fer-5	claude-code
+1797138964	wait	-	4	-	61000	fer-1	claude-code
+1797138974	review	TCX-043	0	-	65000	fer-5	claude-code
+1797138977	status	-	0	-	5000	fer-1	claude-code
+1797138982	status	-	0	-	1000	fer-1	claude-code
+1797138982	status	TCX-043	0	-	2000	fer-5	claude-code
+1797138987	inbox	-	0	-	3000	fer-5	claude-code
+1797138990	wait	-	4	-	61000	fer-3	claude-code
+1797138992	status	-	0	-	2000	fer-3	claude-code
+1797138994	status	-	0	-	6000	fer-3	claude-code
+1797139038	hook-inbox	-	0	-	4000	fer-5	claude-code
+1797138986	wait	-	4	-	61000	fer-1	claude-code
+1797139045	status	-	0	-	5000	fer-1	claude-code
+1797139049	status	-	0	-	1000	fer-1	claude-code
+1797139004	wait	-	4	-	62000	fer-3	claude-code
+1797139062	status	-	0	-	4000	fer-3	claude-code
+1797139066	status	-	0	-	1000	fer-3	claude-code
+1797139083	review	TCX-043	0	-	7000	fer-5	claude-code
+1797139091	merge	TCX-043	3	-	8000	fer-5	claude-code
+1797139096	review	TCX-043	0	-	46000	fer-5	claude-code
+1797139101	merge	TCX-043	3	-	8000	fer-5	claude-code
+1797139108	wait	-	4	-	60000	fer-1	claude-code
+1797139110	hook-inbox	-	0	-	4000	fer-5	claude-code
+1797139110	status	-	0	-	3000	-	claude-code
+1797139112	hook-inbox	-	0	-	3000	fer-5	claude-code
+1797139112	status	-	0	-	4000	fer-1	claude-code
+1797139117	status	-	0	-	3000	-	claude-code
+1797139115	hook-away	-	0	-	6000	fer-5	claude-code
+1797139132	status	-	0	-	1000	fer-5	claude-code
+1797139133	merge	TCX-043	3	-	10000	fer-5	claude-code
