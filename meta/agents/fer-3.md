@@ -1,12 +1,12 @@
 # fer-3
 Agent: fer-3
 Started: 1797060549
-Events: 134
-Events-Since-Checkpoint: 61
-Checkpoints: 5
+Events: 135
+Events-Since-Checkpoint: 0
+Checkpoints: 6
 Sessions: 25
-Last-Checkpoint: 1797101244
+Last-Checkpoint: 1797140429
 Human: FerVarg24
 Last-Session: fer-3-1797139826
-Updated: 1797139870
+Updated: 1797140429
 Session-Ended: 1797139692
