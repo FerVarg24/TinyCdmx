@@ -30,6 +30,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797119138	hook-next	-	0	-	2000	fer-1	claude-code
 1797119140	hook-inbox	-	0	-	2000	fer-1	claude-code
 1797119142	review	TCX-027	0	-	4000	fer-1	claude-code
@@ -2285,3 +2286,32 @@
 1797132960	status	-	0	-	0	fer-4	claude-code
 1797132960	status	-	0	-	0	fer-4	claude-code
 1797132961	status	-	0	-	1000	fer-4	claude-code
+1797132961	hook-next	-	0	-	1000	fer-4	claude-code
+1797132962	hook-inbox	-	0	-	2000	fer-4	claude-code
+1797132964	hook-inbox	-	0	-	2000	fer-4	claude-code
+1797132967	wait	-	4	-	60000	fer-5	claude-code
+1797133006	wait	-	4	-	60000	fer-3	claude-code
+1797133013	status	-	0	-	2000	fer-3	claude-code
+1797133015	status	-	0	-	0	fer-3	claude-code
+1797132991	status	-	0	-	54000	fer-5	claude-code
+1797133045	status	-	0	-	3000	fer-5	claude-code
+1797132966	review	TCX-040	3	conflict	83000	fer-4	claude-code
+1797133051	next	-	0	-	1000	fer-4	claude-code
+1797132978	wait	-	4	-	93000	fer-1	claude-code
+1797133049	hook-inbox	-	0	-	3000	fer-4	claude-code
+1797133052	status	-	0	-	0	fer-1	claude-code
+1797133052	status	-	0	-	1000	fer-1	claude-code
+1797133052	hook-away	-	0	-	5000	fer-4	claude-code
+1797133068	wait	-	4	-	60000	fer-5	claude-code
+1797133108	status	-	0	-	3000	fer-5	claude-code
+1797133111	status	-	0	-	0	fer-5	claude-code
+1797133072	wait	-	4	-	61000	fer-1	claude-code
+1797133114	status	-	0	-	1000	fer-1	claude-code
+1797133115	status	-	0	-	0	fer-1	claude-code
+1797133061	wait	-	4	-	60000	fer-4	claude-code
+1797133066	wait	-	4	-	102000	fer-3	claude-code
+1797133118	status	-	0	-	1000	fer-4	claude-code
+1797133118	status	-	0	-	1000	fer-3	claude-code
+1797133119	status	-	0	-	0	fer-4	claude-code
+1797133119	status	-	0	-	0	fer-3	claude-code
+1797133119	status	-	0	-	1000	fer-4	claude-code
