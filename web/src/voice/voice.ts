@@ -39,6 +39,7 @@ const LABELS: Record<VoiceState, string> = {
   error: 'Algo falló',
 };
 
+const SEARCH_AFTER_MS = 3000;
 const BRAVE_MESSAGE = 'Brave no permite dictado: abre la app en Google Chrome.';
 
 function dictationError(code: string): string {
@@ -70,9 +71,11 @@ export function mountVoice(root: HTMLElement, bus: EventBus, deps: VoiceDeps = {
   let rec: RecognitionLike | null = null;
   let listenTimer: ReturnType<typeof setTimeout> | undefined;
   let cooldownUntil = 0;
+  let searchTimer: ReturnType<typeof setTimeout> | undefined;
   let epoch = 0; // invalida respuestas viejas al cambiar de hito o cancelar
 
   function render(next: VoiceState, text = '') {
+    clearTimeout(searchTimer);
     state = next;
     panel.dataset.state = next;
     stateEl.textContent = LABELS[next];
@@ -107,6 +110,9 @@ export function mountVoice(root: HTMLElement, bus: EventBus, deps: VoiceDeps = {
   async function ask(landmarkId: string, question: string) {
     const mine = ++epoch;
     render('thinking', question);
+    searchTimer = setTimeout(() => {
+      if (mine === epoch && state === 'thinking') stateEl.textContent = 'Buscando…';
+    }, SEARCH_AFTER_MS);
     try {
       const res = await doFetch('/api/ask', {
         method: 'POST',

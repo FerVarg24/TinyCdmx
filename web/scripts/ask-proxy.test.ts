@@ -128,3 +128,81 @@ describe('ask-proxy · Haiku 5.5 sin pensar', () => {
     warn.mockRestore();
   });
 });
+
+describe('ask-proxy · Sonnet 5.5 con búsqueda web', () => {
+  const json = (data: unknown) => ({ ok: true, status: 200, json: async () => data }) as unknown as Response;
+  const make = (model: string, fetch: unknown, extra: Record<string, unknown> = {}) =>
+    createAskHandler({ env: { ANTHROPIC_API_KEY: 'k', ANTHROPIC_MODEL: model }, fetch, landmarks: LM, ...extra }) as (i: unknown) => Promise<{ status: number; body: { answer?: string; error?: string } }>;
+  const bodyOf = (fetch: { mock: { calls: unknown[][] } }, i = 0) => JSON.parse((fetch.mock.calls[i] as unknown as [string, { body: string }])[1].body);
+  const Q = { landmarkId: 'templo-mayor', question: '¿Qué hay cerca?' };
+
+  it('proxy_sonnet_sends_web_search_tool_and_between_tools_thinking', async () => {
+    const fetch = vi.fn(async () => okResponse('ok'));
+    await make('claude-sonnet-5-5', fetch)(Q);
+    const body = bodyOf(fetch);
+    expect(body.max_tokens).toBe(1024);
+    expect(body.thinking).toEqual({ type: 'between_tools' });
+    expect(body.output_config).toEqual({ effort: 'low' });
+    expect(body.tools).toHaveLength(1);
+    expect(body.tools[0]).toMatchObject({ type: 'web_search_20260209', name: 'web_search', max_uses: 2 });
+    expect(body.tools[0].user_location).toMatchObject({ type: 'approximate', country: 'MX', timezone: 'America/Mexico_City' });
+    expect(body.tools[0].user_location.city).toMatch(/M[eé]xico/);
+  });
+
+  it('proxy_haiku_keeps_no_tools_and_thinking_disabled', async () => {
+    const fetch = vi.fn(async () => okResponse('ok'));
+    await make('claude-haiku-5-5', fetch)(Q);
+    const body = bodyOf(fetch);
+    expect(body.tools).toBeUndefined();
+    expect(body.thinking).toEqual({ type: 'disabled' });
+    expect(body.max_tokens).toBe(1024);
+  });
+
+  it('proxy_sonnet_prompt_prefers_general_knowledge_and_searches_recent_only', () => {
+    const p = buildSystemPrompt(LM[0], { search: true });
+    expect(p).toMatch(/conocimiento general/i);
+    expect(p).toMatch(/busca (en la web )?solo/i);
+    expect(p).toMatch(/recientes|actuales/i);
+    expect(buildSystemPrompt(LM[0])).not.toMatch(/busca (en la web )?solo/i);
+  });
+
+  it('proxy_sonnet_resends_pause_turn_until_final_answer', async () => {
+    const paused = { stop_reason: 'pause_turn', content: [{ type: 'server_tool_use', id: 's1', name: 'web_search', input: { query: 'x' } }] };
+    const fetch = vi
+      .fn()
+      .mockResolvedValueOnce(json(paused))
+      .mockResolvedValueOnce(json({ stop_reason: 'end_turn', content: [{ type: 'text', text: 'Respuesta final' }] }));
+    const res = await make('claude-sonnet-5-5', fetch)(Q);
+    expect(res).toEqual({ status: 200, body: { answer: 'Respuesta final' } });
+    expect(fetch).toHaveBeenCalledTimes(2);
+    const second = bodyOf(fetch, 1);
+    expect(second.messages).toHaveLength(2);
+    expect(second.messages[1]).toEqual({ role: 'assistant', content: paused.content });
+  });
+
+  it('proxy_pause_turn_loop_is_bounded', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const fetch = vi.fn(async () => json({ stop_reason: 'pause_turn', content: [{ type: 'server_tool_use', id: 's', name: 'web_search', input: {} }] }));
+    const res = await make('claude-sonnet-5-5', fetch)(Q);
+    expect(res.status).toBe(502);
+    expect(fetch.mock.calls.length).toBeLessThanOrEqual(4);
+    warn.mockRestore();
+  });
+
+  it('proxy_default_timeout_is_25s_for_search', async () => {
+    vi.useFakeTimers();
+    const fetch = vi.fn(
+      (_u: string, init: { signal: AbortSignal }) =>
+        new Promise((_, reject) => init.signal.addEventListener('abort', () => reject(Object.assign(new Error('a'), { name: 'AbortError' })))),
+    );
+    const p = make('claude-sonnet-5-5', fetch)(Q);
+    await vi.advanceTimersByTimeAsync(24000);
+    let settled = false;
+    void p.then(() => (settled = true));
+    await vi.advanceTimersByTimeAsync(0);
+    expect(settled).toBe(false);
+    await vi.advanceTimersByTimeAsync(1500);
+    expect((await p).status).toBe(504);
+    vi.useRealTimers();
+  });
+});

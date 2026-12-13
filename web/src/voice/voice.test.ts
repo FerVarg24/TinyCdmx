@@ -179,3 +179,38 @@ describe('errores de dictado por código', () => {
     }
   });
 });
+
+describe('mountVoice · búsqueda web', () => {
+  it('panel_shows_searching_after_3s_of_thinking', async () => {
+    const { bus, press, panel } = setup(() => new Promise(() => {}));
+    bus.emit({ type: 'focus', landmarkId: LANDMARKS[0].id });
+    press();
+    FakeRecognition.last?.say('¿qué hay cerca?', true);
+    FakeRecognition.last?.stop();
+    expect(panel().dataset.state).toBe('thinking');
+    expect(panel().textContent).toContain('Pensando');
+    await vi.advanceTimersByTimeAsync(2900);
+    expect(panel().textContent).not.toContain('Buscando');
+    await vi.advanceTimersByTimeAsync(200);
+    expect(panel().dataset.state).toBe('thinking');
+    expect(panel().textContent).toContain('Buscando…');
+    expect(panel().textContent).toContain('¿qué hay cerca?');
+  });
+
+  it('panel_searching_label_clears_on_answer', async () => {
+    let done: (v: unknown) => void = () => {};
+    const { bus, press, panel } = setup(() => new Promise((r) => (done = r)));
+    bus.emit({ type: 'focus', landmarkId: LANDMARKS[0].id });
+    press();
+    FakeRecognition.last?.say('hola', true);
+    FakeRecognition.last?.stop();
+    await vi.advanceTimersByTimeAsync(3100);
+    done({ ok: true, json: async () => ({ answer: 'Listo.' }) });
+    await vi.advanceTimersByTimeAsync(0);
+    expect(panel().dataset.state).toBe('answering');
+    expect(panel().textContent).not.toContain('Buscando');
+    await vi.advanceTimersByTimeAsync(5000);
+    expect(panel().textContent).not.toContain('Buscando');
+  });
+});
+
