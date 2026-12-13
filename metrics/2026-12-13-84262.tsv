@@ -33,6 +33,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797119138	hook-next	-	0	-	2000	fer-1	claude-code
 1797119140	hook-inbox	-	0	-	2000	fer-1	claude-code
 1797119142	review	TCX-027	0	-	4000	fer-1	claude-code
@@ -2927,3 +2928,28 @@
 1797135611
 1797135606	next	-	1	-	2000	fer-5	claude-code
 1797135607	status	TCX-042	0	-	1000	fer-5	claude-code
+1797135554	hook-inbox	-	0	-	64000	fer-5	claude-code
+1797135619	hook-pr-sync	TCX-043	0	-	3000	fer-4	claude-code
+1797135617	hook-away	-	0	-	10000	fer-5	claude-code
+1797135620	hook-inbox	-	0	-	2000	fer-4	claude-code
+1797135622	hook-status	-	0	-	3000	fer-4	claude-code
+1797135626	review	TCX-041	0	-	7000	fer-1	claude-code
+1797135633	merge	TCX-041	3	-	6000	fer-1	claude-code
+1797135639	hook-inbox	-	0	-	2000	fer-4	claude-code
+1797135640	hook-inbox	-	0	-	4000	fer-1	claude-code
+1797135643	wait	-	0	-	24000	fer-5	claude-code
+1797135644	hook-away	-	0	-	4000	fer-1	claude-code
+1797135639	hook-inbox	-	0	-	13000	fer-4	claude-code
+1797135655	review	TCX-041	0	-	4000	fer-4	claude-code
+1797135661	hook-inbox	-	0	-	2000	fer-4	claude-code
+1797135599	hook-pr-sync	TCX-042	0	-	66000	fer-3	claude-code
+1797135665	hook-status	-	0	-	3000	fer-3	claude-code
+1797135662	merge	TCX-041	3	-	7000	fer-4	claude-code
+1797135669	hook-inbox	-	0	-	1000	fer-4	claude-code
+1797135669	inbox	-	0	-	6000	fer-4	claude-code
+1797135676	status	-	0	-	1000	fer-5	claude-code
+1797135682	hook-inbox	-	0	-	2000	fer-3	claude-code
+1797135687	hook-inbox	-	0	-	2000	fer-3	claude-code
+1797135659	status	-	0	-	47000	fer-1	claude-code
+1797135705	status	TCX-042	0	-	4000	fer-3	claude-code
+1797135706	merge	TCX-041	3	-	8000	fer-1	claude-code
