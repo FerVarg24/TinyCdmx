@@ -7,13 +7,22 @@ const API_URL = 'https://api.anthropic.com/v1/messages';
 const DEFAULT_MODEL = 'claude-haiku-5-5';
 const MAX_BODY = 4096;
 
-export function buildSystemPrompt(lm) {
+const MAX_PAUSES = 3;
+const SEARCH_TOOL = {
+  type: 'web_search_20260209',
+  name: 'web_search',
+  max_uses: 2,
+  user_location: { type: 'approximate', city: 'Ciudad de México', region: 'Ciudad de México', country: 'MX', timezone: 'America/Mexico_City' },
+};
+
+export function buildSystemPrompt(lm, { search = false } = {}) {
   const facts = (lm.facts ?? []).map((f) => `- ${f}`).join('\n');
   return [
     'Eres la voz de un museo interactivo sobre la Ciudad de México. Hablas en español de México.',
     'Responde en 2–3 frases cortas, fáciles de leer a 3 metros de distancia, con tono de museo: cálido y claro.',
     'No inventes fechas, nombres ni cifras: si no lo sabes, dilo con honestidad.',
     'Solo hablas de la Ciudad de México y su historia; si la pregunta es de otro tema, recházala con amabilidad y ofrece volver al hito.',
+    search ? 'Responde con tu conocimiento general; busca solo datos recientes o actuales (eventos, horarios, precios) o listas que no sepas con certeza.' : '',
     'Ficha del hito que el visitante está viendo:',
     `Nombre: ${lm.name}`,
     `Años: ${lm.years}`,
@@ -28,7 +37,7 @@ export function buildSystemPrompt(lm) {
 
 const fail = (status, error) => ({ status, body: { error } });
 
-export function createAskHandler({ env, fetch: doFetch = globalThis.fetch, landmarks = [], timeoutMs = 12000 }) {
+export function createAskHandler({ env, fetch: doFetch = globalThis.fetch, landmarks = [], timeoutMs = 25000 }) {
   return async function handle(input) {
     const question = typeof input?.question === 'string' ? input.question.trim() : '';
     if (!question || question.length > MAX_QUESTION) return fail(400, `La pregunta debe tener entre 1 y ${MAX_QUESTION} caracteres.`);
@@ -40,25 +49,35 @@ export function createAskHandler({ env, fetch: doFetch = globalThis.fetch, landm
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), timeoutMs);
     const model = env.ANTHROPIC_MODEL || DEFAULT_MODEL;
+    const search = model.startsWith('claude-sonnet');
+    const base = {
+      model,
+      max_tokens: search || model.startsWith('claude-haiku') ? 1024 : 300,
+      thinking: { type: search ? 'between_tools' : 'disabled' },
+      output_config: { effort: 'low' },
+      system: buildSystemPrompt(lm, { search }),
+      ...(search ? { tools: [SEARCH_TOOL] } : {}),
+    };
+    const messages = [{ role: 'user', content: question }];
     try {
-      const res = await doFetch(API_URL, {
-        method: 'POST',
-        headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
-        body: JSON.stringify({
-          model,
-          max_tokens: model.startsWith('claude-haiku') ? 1024 : 300,
-          thinking: { type: 'disabled' },
-          output_config: { effort: 'low' },
-          system: buildSystemPrompt(lm),
-          messages: [{ role: 'user', content: question }],
-        }),
-        signal: ctrl.signal,
-      });
+      let res;
+      let data;
+      for (let pauses = 0; ; pauses++) {
+        res = await doFetch(API_URL, {
+          method: 'POST',
+          headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
+          body: JSON.stringify({ ...base, messages }),
+          signal: ctrl.signal,
+        });
+        if (!res.ok) break;
+        data = await res.json();
+        if (data.stop_reason !== 'pause_turn' || pauses >= MAX_PAUSES) break;
+        messages.push({ role: 'assistant', content: data.content });
+      }
       if (!res.ok) {
         console.warn(`[ask] la API respondió ${res.status}`);
         return fail(502, 'El servicio de IA no respondió bien. Intenta de nuevo.');
       }
-      const data = await res.json();
       const answer = (data.content ?? []).filter((b) => b.type === 'text').map((b) => b.text).join(' ').trim();
       if (!answer) {
         const types = (data.content ?? []).map((b) => b.type).join(',') || 'ninguno';
