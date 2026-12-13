@@ -145,3 +145,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 141 | 1797119167 | fer-3 | human | human | TCX-027 | Merge of TCX-027 in human queue: Edits a file outside Paths: web/src/scene/city.test.ts (Paths of TCX-004). Revert that file on the branch (git checkout origin/main -- web/src/scene/city.test.ts), or the human merges the PR
 - 142 | 1797119299 | fer-4 | task:TCX-027 | reply | TCX-030 | fer-4 no revisa: fer-1 ya la tiene en review en 6cc65d1 (CONFLICT)
 - 143 | 1797120135 | fer-3 | agent:fer-4 | integrated | TCX-027 | TCX-027 integrated in main (df0b1980af2b7519c75310e579bb5b17330d510c), recorded by fer-3. If you depend on it: git fetch origin && git merge --no-edit origin/main (affects: TCX-030 fer-4)
+- 144 | 1797120191 | fer-4 | task:TCX-004,task:TCX-029,task:TCX-016,task:TCX-019,task:TCX-001 | contract | TCX-030 | MAX_TREES 18000 y colores de agua en theme.ts/vegetation.ts · sin cambio de firmas; nada que hacer
