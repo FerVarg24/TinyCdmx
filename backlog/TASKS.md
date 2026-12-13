@@ -435,3 +435,15 @@ Append-only; added to .uak/TASKS.md from main. Why: adding tasks never waits for
 - **Tests:** no_bottom_or_top_gradient_in_hud, p_key_toggles_full_viewport, full_mode_resizes_renderer_and_camera_aspect, full_mode_persists_and_url_param, indicator_badge_is_compact
 - **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
 - **Next step:** escribir `web/src/layout.test.ts` y el test de estilos sin degradado, verlos fallar, quitar los degradados e implementar `layout.ts` + tecla P.
+
+## TCX-045 · Cámara sin saltos al tocar: engage() en rig.ts pone userZoom=true con zoomT=0 y panOffset=0, así que al primer puño/pan/zoom desde snapped, tour o un hito la cámara sale disparada a la vista de isla completa (choque visible en video/ a 1.5 s y 3.4 s). Arreglo: drag (rotar/inclinar) NO activa freeView; pan y zoom entran a freeView continuos, inicializando zoomT y panOffset para que distGoal y lookGoal coincidan con distance y look actuales; además el cambio de index por nearest() en zoom no debe saltar lookGoal. Tests nuevos: first_grab_does_not_jump_camera, first_zoom_continues_from_current_view, nearest_switch_is_continuous (posición de cámara entre cuadros con delta acotado). (follow-up of TCX-039)
+
+- **Type:** follow-up
+- **Priority:** P1
+- **Depends on:** TCX-039
+- **Follow-up of:** TCX-039
+- **Paths:** web/src/nav/rig.ts, web/src/nav/control.ts, web/src/nav/index.ts, web/src/nav/rig.test.ts, web/src/nav/controls.test.ts, web/src/nav/grab.test.ts, web/src/nav/jitter.test.ts
+- **Freeze-Allowed:** no
+- **Acceptance:**
+  - Cámara sin saltos al tocar: engage() en rig.ts pone userZoom=true con zoomT=0 y panOffset=0, así que al primer puño/pan/zoom desde snapped, tour o un hito la cámara sale disparada a la vista de isla completa (choque visible en video/ a 1.5 s y 3.4 s). Arreglo: drag (rotar/inclinar) NO activa freeView; pan y zoom entran a freeView continuos, inicializando zoomT y panOffset para que distGoal y lookGoal coincidan con distance y look actuales; además el cambio de index por nearest() en zoom no debe saltar lookGoal. Tests nuevos: first_grab_does_not_jump_camera, first_zoom_continues_from_current_view, nearest_switch_is_continuous (posición de cámara entre cuadros con delta acotado).
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
