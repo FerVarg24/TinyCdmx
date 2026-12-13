@@ -150,3 +150,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 146 | 1797120270 | fer-1 | task:TCX-030 | approve | TCX-030 | Approved SHA 6b207e3 by fer-1 · Verify verde en el SHA (tsc, vitest 121 tests, build) · scope dentro de Paths · FPS no medido, riesgo bajo (un InstancedMesh). Next: bash .uak/bin/uak merge TCX-030 (the owner; after 5 min any agent can)
 - 147 | 1797123249 | fer | all | info | - | Backlog: new tasks TCX-031 TCX-032 TCX-033 TCX-034 TCX-035 published by fer. uak next shows them.
 - 148 | 1797123255 | fer | all | info | - | Test change allowed by fer: TCX-032. Why: cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
+- 149 | 1797123259 | fer | all | info | - | Test change allowed by fer: TCX-033. Why: cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
