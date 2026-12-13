@@ -12,3 +12,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - TCX-034 | 1797123823 | fer | sin supervision
 - TCX-036 | 1797129095 | fer | sin supervision
 - TCX-037 | 1797129105 | fer | sin supervision
+- TCX-042 | 1797134785 | fer | sin supervision
