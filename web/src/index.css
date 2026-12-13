@@ -59,7 +59,7 @@ html, body {
 }
 #app canvas { display: block; }
 /* degradado inferior (no caja): negro = transparente en el tul; da contraste a respuesta y dock */
-#app::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 340px; background: linear-gradient(to top, rgba(0, 0, 0, 0.88), rgba(0, 0, 0, 0)); pointer-events: none; }
+#app::before { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 420px; background: linear-gradient(to top, rgba(0, 0, 0, 0.92) 0%, rgba(0, 0, 0, 0.75) 45%, rgba(0, 0, 0, 0)); pointer-events: none; }
 
 /* Ficha: franja superior, texto flotante (sin caja ni borde). Legible a 3 m en 1280×720. */
 .tcx-card {
