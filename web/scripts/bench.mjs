@@ -1,5 +1,5 @@
 // Mide tiempo de cuadro (media y p95) en 3 recorridos fijos con Chromium + GPU.
-// Uso: node scripts/bench.mjs [--url http://localhost:4173] [--shots DIR] [--label antes]
+// Uso: node scripts/bench.mjs [--url http://localhost:4173] [--shots DIR] [--label antes] [--reps N] [--only TEXTO] [--nostats]
 // Requiere la app sirviéndose (npm run build && npx vite preview) y el paquete `playwright`
 // (resuelto desde node_modules, o desde PW_MODULE_DIR, p. ej. un directorio con playwright instalado).
 import { createRequire } from 'node:module';
@@ -14,6 +14,7 @@ const shots = arg('shots', '');
 const label = arg('label', '');
 const reps = Number(arg('reps', '3'));
 const only = arg('only', '');
+const noStats = process.argv.includes('--nostats'); // línea base sin medidor: solo capturas (con --reps 0)
 
 async function loadPlaywright() {
   try {
@@ -31,7 +32,7 @@ const ARGS = ['--use-gl=angle', '--use-angle=metal', '--ignore-gpu-blocklist', '
 async function open(browser, query = '') {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 }, reducedMotion: 'reduce' });
   await page.goto(`${base}/?stats=1${query}`, { waitUntil: 'load' });
-  await page.waitForFunction(() => window.__tcxStats && window.__tcxStats.stats().count > 30, null, { timeout: 60000 });
+  if (!noStats) await page.waitForFunction(() => window.__tcxStats && window.__tcxStats.stats().count > 30, null, { timeout: 60000 });
   await sleep(4000); // la ciudad real llega por fetch y reemplaza al fixture
   return page;
 }
@@ -78,20 +79,27 @@ for (const [name, run] of Object.entries(tours)) {
 
 if (shots) {
   mkdirSync(shots, { recursive: true });
-  const page = await open(browser);
-  for (const theme of ['atardecer', 'neon', 'holo']) {
-    if (theme !== 'atardecer') await page.keyboard.press('m');
-    await sleep(2500);
-    await page.screenshot({ path: `${shots}/${label ? `${label}-` : ''}${theme}-isla.png` });
+  const themes = ['atardecer', 'neon', 'holo'];
+  const pre = label ? `${label}-` : '';
+  for (const theme of themes) {
+    // Página nueva por tema: la isla se captura antes de enfocar, sin arrastrar estado del hito anterior.
+    const page = await open(browser);
+    // El tema inicial puede no ser Atardecer: se alterna con M hasta llegar al pedido.
+    for (let k = 0; k < 3 && (await page.evaluate(() => document.documentElement.dataset.theme)) !== theme; k++) {
+      await page.keyboard.press('m');
+      await sleep(300);
+    }
+    await sleep(3000);
+    const got = await page.evaluate(() => document.documentElement.dataset.theme);
+    if (got !== theme) throw new Error(`tema esperado ${theme}, hay ${got}`);
+    await page.screenshot({ path: `${shots}/${pre}${theme}-isla.png` });
     await page.keyboard.press('1');
     await sleep(500);
     await page.keyboard.press('Enter');
     await sleep(5000);
-    await page.screenshot({ path: `${shots}/${label ? `${label}-` : ''}${theme}-hito.png` });
-    await page.keyboard.press('Escape');
-    await sleep(2500);
+    await page.screenshot({ path: `${shots}/${pre}${theme}-hito.png` });
+    await page.close();
   }
-  await page.close();
 }
 await browser.close();
 
