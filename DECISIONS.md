@@ -49,3 +49,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797134785 | allow | fer | test change: TCX-042 | Why: sin supervision
 - 1797134804 | allow | fer | test change: TCX-043 | Why: sin supervision
 - 1797139770 | plan | fer/fer | tasks added: TCX-044 | Why: backlog without PR (Plan-Channel: claims)
+- 1797139797 | allow | fer | test change: TCX-044 | Why: sin supervision
