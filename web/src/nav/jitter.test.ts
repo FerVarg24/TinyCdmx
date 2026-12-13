@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { Object3D, PerspectiveCamera } from 'three';
+import { Box3, Object3D, PerspectiveCamera, Vector3 } from 'three';
 import { createBus } from '../core/events';
 import { LANDMARKS } from '../data/landmarks';
 import { ISLAND_RADIUS } from '../scene/city';
@@ -120,5 +120,66 @@ describe('nav jitter', () => {
     }
     expect(signFlips(settle, 1e-4)).toBe(0);
     expect(signFlips(pitch, 1e-4)).toBe(0);
+  });
+});
+
+function setupFocus() {
+  const bus = createBus();
+  const camera = new PerspectiveCamera(45, 16 / 9, 1, 100000);
+  const island = new Object3D();
+  const rig = createRig({ camera, bus, landmarks: LANDMARKS, idleTourSeconds: 1e6, island: () => island, islandYaw: () => island.rotation.y,
+    landmarkBounds: () => new Box3(new Vector3(-20, 0, -20), new Vector3(20, 150, 20)) });
+  return { bus, rig, camera, island };
+}
+
+/** Rotación por cuadro con un arrastre lento y constante. */
+function slowDrag(rig: ReturnType<typeof setup>['rig'], island: Object3D, step: number) {
+  const deltas: number[] = [];
+  let prev = island.rotation.y;
+  for (let i = 0; i < 120; i++) {
+    rig.drag(step, 0);
+    rig.update(DT);
+    deltas.push(island.rotation.y - prev);
+    prev = island.rotation.y;
+  }
+  return deltas;
+}
+
+function expectEven(deltas: number[]) {
+  const mags = deltas.slice(10).map(Math.abs);
+  expect(Math.min(...mags)).toBeGreaterThan(0);
+  expect(Math.max(...mags) / Math.min(...mags)).toBeLessThan(3);
+}
+
+describe('nav rig · giro continuo', () => {
+  it('slow_drag_rotates_island_evenly_in_overview', () => {
+    const { rig, island } = setupFocus();
+    expectEven(slowDrag(rig, island, 0.005));
+  });
+
+  it('slow_drag_rotates_island_evenly_when_focused', () => {
+    const { bus, rig, island } = setupFocus();
+    bus.emit({ type: 'hold-open' });
+    for (let i = 0; i < 300; i++) rig.update(DT);
+    expect(rig.state).toBe('focused');
+    expectEven(slowDrag(rig, island, 0.005));
+  });
+
+  it('focused_camera_orbits_the_landmark_monotonically', () => {
+    const { bus, rig, camera, island } = setupFocus();
+    bus.emit({ type: 'hold-open' });
+    for (let i = 0; i < 300; i++) rig.update(DT);
+    const angles: number[] = [];
+    for (let i = 0; i < 120; i++) {
+      rig.drag(0.005, 0);
+      rig.update(DT);
+      // Ángulo de la cámara respecto a la isla: dirección cámara→mirada en el marco de la isla.
+      const dir = camera.getWorldDirection(new Vector3()).applyAxisAngle(new Vector3(0, 1, 0), -island.rotation.y);
+      angles.push(Math.atan2(dir.x, dir.z));
+    }
+    const steps = angles.slice(10).map((a, i, all) => (i ? a - all[i - 1] : 0)).slice(1);
+    const sign = Math.sign(steps[0]);
+    expect(sign).not.toBe(0);
+    for (const s of steps) expect(Math.sign(s)).toBe(sign);
   });
 });

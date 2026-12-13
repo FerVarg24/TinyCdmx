@@ -157,7 +157,7 @@ export function createRig(opts: RigOptions): Rig {
   const lookGoal = new Vector3();
   const Y = new Vector3(0, 1, 0);
   const worldLook = new Vector3();
-  let scale = 1, shift = 0, orbit = 0;
+  let scale = 1, shift = 0, orbit = 0, focusYaw = 0, focusKey = -1;
   let tilt = 0, tiltRaw = 0, tiltView = 0, zoomT = 0, spinVel = 0;
   let userZoom = false, grabbing = false, gestureFocus = false;
   const panOffset = new Vector3();
@@ -293,6 +293,7 @@ export function createRig(opts: RigOptions): Rig {
       let scaleGoal = 1, shiftGoal = 0;
       const yaw = opts.islandYaw?.() ?? 0;
       let orbitGoal = 0;
+      if (state !== 'focused') focusKey = -1;
       const freeView = userZoom && state !== 'focused';
       if (freeView) {
         // Vista libre: de la isla completa (zoom 0) al hito imantado (zoom 1).
@@ -313,7 +314,9 @@ export function createRig(opts: RigOptions): Rig {
             scaleGoal = frame.scale;
             shiftGoal = frame.shift;
             // Mantener la fachada de frente y evitar que la torre vecina cruce la Latino.
-            orbitGoal = yaw + (landmarks[index].id === 'torre-latino' ? 0.28 : 0);
+            // La órbita se fija al enfocar: girar la isla orbita el hito en vez de ser perseguido.
+            if (focusKey !== index) { focusKey = index; focusYaw = yaw; }
+            orbitGoal = focusYaw + (landmarks[index].id === 'torre-latino' ? 0.28 : 0);
           }
         }
       } else {
@@ -353,16 +356,16 @@ export function createRig(opts: RigOptions): Rig {
     drag(rawYaw, rawTilt) {
       engage();
       grabbing = true;
-      // Zona muerta: el movimiento pequeño se retiene (el temblor de posición se cancela solo); si crece, se aplica entero.
-      held.yaw = held.yaw + rawYaw;
+      // El giro se aplica cuadro a cuadro (sin acumular y soltar a saltos); el temblor ya lo filtra la zona muerta del gesto.
+      const dyaw = rawYaw;
       held.tilt = held.tilt + rawTilt;
-      let dyaw = 0, dtilt = 0;
-      if (Math.abs(held.yaw) >= DEAD.yaw) { dyaw = held.yaw; held.yaw = 0; }
+      let dtilt = 0;
       if (Math.abs(held.tilt) >= DEAD.tilt) { dtilt = held.tilt; held.tilt = 0; }
       if (dyaw === 0 && dtilt === 0) return;
       const island = opts.island?.();
       if (island) island.rotation.y += dyaw;
-      spinVel = clamp(spinVel * 0.5 + dyaw * 30, -MAX_SPIN, MAX_SPIN);
+      // La inercia solo nace de un giro deliberado: el temblor no empuja al soltar.
+      if (Math.abs(dyaw) >= DEAD.yaw) spinVel = clamp(spinVel * 0.5 + dyaw * 30, -MAX_SPIN, MAX_SPIN);
       tiltRaw = clamp(tiltRaw + dtilt, TILT_RANGE.min - 3 * TILT_SOFT, TILT_RANGE.max + 3 * TILT_SOFT);
       tilt = softTilt(tiltRaw);
     },
