@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797124973
+Updated: 1797125291
 AVAILABLE: TCX-035 
 CLAIMED: -
 BLOCKED: -
@@ -14,11 +14,11 @@ TCX-034 | REVIEW | fer-5 | until 1797139058
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797123259 | allow | fer | test change: TCX-033 | Why: cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
 - 1797123265 | allow | fer | test change: TCX-035 | Why: cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
 - 1797123764 | plan --amend | fer/fer | amended: TCX-031 Paths: web/src/scene/infill.ts, web/src/scene/infill.test.ts, web/src/scene/city.ts#buildCityGeometry,#buildIsland → web/
 - 1797123776 | allow | fer | test change: TCX-031 | Why: sin supervision
 - 1797123823 | allow | fer | test change: TCX-034 | Why: sin supervision
+- 1797125291 | deadline decision/TCX-033-1797124388/1797125288 | BLOCKED_OTHER_TASK | Option: Borrar assert de la-utopia; atajo 1-8 de keyboard.ts queda fuera de Paths; Why: decisi
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
