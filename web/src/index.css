@@ -24,6 +24,17 @@ html, body {
   font-family: var(--font);
 }
 
+/* Canvas 1280×720 centrado en cualquier ventana o proyector; negro alrededor. */
+#app {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: #000000;
+}
+#app canvas { display: block; }
+
 /* Ficha: franja superior (nunca al centro por la franja oscura de la pared).
    Legible a 3 m en 1280×720: titular 44 px, año 28 px, texto 26 px. */
 .tcx-card {

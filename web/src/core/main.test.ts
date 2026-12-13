@@ -1,4 +1,8 @@
+/// <reference types="vite/client" />
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+const fsId: string = 'node:fs';
+const { readFileSync } = (await import(/* @vite-ignore */ fsId)) as { readFileSync: (p: string, enc: string) => string };
+const css = readFileSync(decodeURI(new globalThis.URL('../index.css', import.meta.url).pathname), 'utf8');
 
 const paths = [
   '../scene/renderer',
@@ -49,5 +53,13 @@ describe('main', () => {
     // renderer primero, hud al final
     expect(calls[0]).toBe('../scene/renderer');
     expect(root.querySelector('canvas')).not.toBeNull();
+  });
+
+  it('canvas_is_centered_in_viewport', () => {
+    const app = /#app\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(app).toMatch(/display:\s*grid/);
+    expect(app).toMatch(/place-items:\s*center/);
+    expect(app).toMatch(/background:\s*#000000/);
+    expect(app).toMatch(/overflow:\s*hidden/);
   });
 });
