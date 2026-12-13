@@ -46,6 +46,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797119138	hook-next	-	0	-	2000	fer-1	claude-code
 1797119140	hook-inbox	-	0	-	2000	fer-1	claude-code
 1797119142	review	TCX-027	0	-	4000	fer-1	claude-code
@@ -4262,3 +4263,28 @@
 1797142202	status	-	0	-	3000	fer-3	claude-code
 1797142205	status	-	0	-	2000	fer-3	claude-code
 1797142207	status	-	0	-	2000	fer-3	claude-code
+1797142204	inbox	-	0	-	14000	fer-4	claude-code
+1797142220	hook-inbox	-	0	-	6000	fer-3	claude-code
+1797142213	hook-next	-	0	-	17000	fer-3	claude-code
+1797142223	review	TCX-046	3	review-locked	9000	fer-3	claude-code
+1797142233	hook-inbox	-	0	-	5000	fer-3	claude-code
+1797142233	hook-away	-	130	-	20000	fer-4	claude-code
+1797142235	next	-	0	-	7000	fer-3	claude-code
+1797142243	status	-	0	-	7000	fer-3	claude-code
+1797142243	wait	-	4	-	62000	fer-5	claude-code
+1797142253	hook-inbox	-	0	-	8000	fer-3	claude-code
+1797142256	hook-inbox	-	0	-	6000	fer-3	claude-code
+1797142261	status	-	0	-	7000	fer-5	claude-code
+1797142263	hook-away	-	0	-	13000	fer-3	claude-code
+1797142270	status	-	0	-	10000	fer-5	claude-code
+1797142274	wait	-	4	-	61000	fer-4	claude-code
+1797142302	hook-inbox	-	0	-	3000	fer-5	claude-code
+1797142305	status	-	0	-	7000	fer-4	claude-code
+1797142311	status	-	0	-	3000	fer-4	claude-code
+1797142339	wait	-	4	-	66000	fer-3	claude-code
+1797142341	wait	-	4	-	65000	fer-5	claude-code
+1797142344	status	-	0	-	7000	fer-3	claude-code
+1797142347	status	-	0	-	5000	fer-5	claude-code
+1797142352	status	-	0	-	1000	fer-3	claude-code
+1797142353	status	-	0	-	1000	fer-5	claude-code
+1797142354	status	-	0	-	1000	fer-3	claude-code
