@@ -21,7 +21,6 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import type { AppContext, Building, OsmData, Park, Point2, Road } from '../contracts';
 import osmMini from '../fixtures/osm-mini.json';
 import KIND_HEIGHT from '../data/kind-height.json';
-import { infillBuildings } from './infill';
 import { LANDMARKS } from '../data/landmarks';
 import { ATARDECER, ROOF_TONES, WALL_TONES } from '../theme/palette';
 
@@ -183,7 +182,10 @@ export function buildCityGeometry(data: OsmData, rooftops?: Matrix4[]): BufferGe
     }
   };
 
-  [...data.buildings, ...infillBuildings(data)].forEach((b) => {
+  type InfillMod = { infillBuildings: (d: OsmData) => Building[] };
+  const infillMods = (import.meta as unknown as { glob: (p: string, o: { eager: true }) => Record<string, InfillMod> }).glob('./infill.ts', { eager: true });
+  const generated = Object.values(infillMods).flatMap((m) => m.infillBuildings(data));
+  [...data.buildings, ...generated].forEach((b) => {
     const ring = cleanRing(b.polygon);
     if (ring.length < 3 || !ring.every(insideIsland)) return;
     const signedArea = visibleArea(ring);
