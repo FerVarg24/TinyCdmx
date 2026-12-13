@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797123807
+Updated: 1797123823
 AVAILABLE: TCX-033 TCX-034 TCX-035 
 CLAIMED: -
 BLOCKED: -
@@ -15,11 +15,11 @@ TCX-032 | REVIEW | fer-4 | until 1797137901
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797123255 | allow | fer | test change: TCX-032 | Why: cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
 - 1797123259 | allow | fer | test change: TCX-033 | Why: cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
 - 1797123265 | allow | fer | test change: TCX-035 | Why: cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
 - 1797123764 | plan --amend | fer/fer | amended: TCX-031 Paths: web/src/scene/infill.ts, web/src/scene/infill.test.ts, web/src/scene/city.ts#buildCityGeometry,#buildIsland → web/
 - 1797123776 | allow | fer | test change: TCX-031 | Why: sin supervision
+- 1797123823 | allow | fer | test change: TCX-034 | Why: sin supervision
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.

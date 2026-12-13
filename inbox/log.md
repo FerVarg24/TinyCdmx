@@ -160,3 +160,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 156 | 1797123764 | fer | task:TCX-035 | info | TCX-035 | TCX-035 amended by fer: Paths web/src/theme/palette.ts, web/src/scene/theme.ts, web/src/scene/theme.test.ts, web/src/scene/holo.ts, web/src/scene/holo.test.ts, web/src/scene/postfx.ts, web/src/scene/postfx.test.ts, web/src/index.css · Verify `cd web && npx tsc --noEmit && npx vitest run && npm run build`. uak status --task TCX-035; the merge gate checks the new Paths.
 - 157 | 1797123776 | fer | all | info | - | Test change allowed by fer: TCX-031. Why: sin supervision
 - 158 | 1797123807 | fer-3 | all | review | TCX-031 | TCX-031 ready for review: https://github.com/FerVarg24/TinyCdmx/pull/28 (SHA 4820b9a81437e14b519faead971c74fe9f4b5633). First free agent: /uak-review TCX-031
+- 159 | 1797123823 | fer | all | info | - | Test change allowed by fer: TCX-034. Why: sin supervision

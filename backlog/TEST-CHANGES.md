@@ -9,3 +9,4 @@ Append-only. Format: - ID | epoch | human | reason. Why: a test is a spec; chang
 - TCX-033 | 1797123259 | fer | cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
 - TCX-035 | 1797123265 | fer | cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
 - TCX-031 | 1797123776 | fer | sin supervision
+- TCX-034 | 1797123823 | fer | sin supervision
