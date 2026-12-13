@@ -377,3 +377,47 @@ Append-only; added to .uak/TASKS.md from main. Why: adding tasks never waits for
 - **Acceptance:**
   - Voz con búsqueda web: Sonnet 5.5 + web_search_20260209 (máx 2 búsquedas, ubicación CDMX), thinking between_tools, effort low, max_tokens 1024, timeout 25 s, pause_turn reenviado; prompt usa conocimiento general y busca solo para datos recientes/listas; con modelo claude-haiku-* sin tools y thinking disabled; quitar el max_tokens 300 cuando hay ANTHROPIC_MODEL; panel muestra Buscando… tras 3 s
 - **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+## TCX-041 · Base de conocimiento curada y con fuentes para los 11 hitos
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 2 h
+- **Rubric / Spec:** C2 · `IDEA.md` §0
+- **Depends on:** None
+- **Paths:** web/src/data/knowledge/, web/src/data/knowledge.test.ts
+- **Reads:** web/src/data/landmarks.ts
+- **Freeze-Allowed:** no
+- **Acceptance:** Reporte humano: la IA contesta muy pocas preguntas ("no tengo en mi ficha el nombre del arquitecto")., Un archivo `web/src/data/knowledge/<id>.md` por cada uno de los 11 hitos de `LANDMARKS` más `cdmx.md` (contexto general de la ciudad), en español., Cada archivo cubre, en secciones cortas: historia y fechas clave; autores (arquitectos, ingenieros, artistas, urbanistas); construcción y materiales; eventos y personajes notables (por ejemplo artistas que se han presentado en Bellas Artes, murales y sus autores); transformaciones y sismos; curiosidades; cómo visitarlo hoy. Entre 500 y 1200 palabras., Cada dato sale de fuentes reales consultadas en la web (Wikipedia en español/inglés, INAH, INBAL, Gobierno CDMX, sitios oficiales de cada recinto); al final de cada archivo, sección `## Fuentes` con las URLs realmente usadas. Nada inventado: lo que no se pudo confirmar va marcado "(sin verificar)" o se omite., Test: hay un archivo por cada id de `LANDMARKS`, cada uno con al menos 8 datos y al menos 2 URLs en Fuentes, y ninguno pasa de 1500 palabras., Solo datos (Markdown); no toca código de la app.
+- **Tests:** knowledge_file_exists_for_every_landmark, knowledge_files_have_sources, knowledge_files_within_size
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+- **Next step:** escribir `web/src/data/knowledge.test.ts`, verlo fallar, e investigar hito por hito con búsqueda web.
+
+## TCX-042 · Conectar la base de conocimiento a las respuestas de voz
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 1 h
+- **Rubric / Spec:** C2 · `IDEA.md` §0
+- **Depends on:** TCX-040, TCX-041
+- **Paths:** web/scripts/ask-proxy.mjs, web/scripts/ask-proxy.test.ts, web/scripts/knowledge.mjs, web/scripts/knowledge.test.ts
+- **Reads:** web/src/data/knowledge/, web/src/data/landmarks.ts, web/vite.config.ts
+- **Freeze-Allowed:** no
+- **Acceptance:** El proxy carga `web/src/data/knowledge/<id>.md` del hito enfocado más `cdmx.md` (lectura de disco al arrancar el servidor, en caché) y los pone en el system prompt como bloque con `cache_control: {type: 'ephemeral'}` (texto estable primero, la pregunta al final)., El prompt manda: responde primero con la base de conocimiento, luego con tu conocimiento general de CDMX, y usa la búsqueda web (si el modelo la tiene) solo para lo que no esté ahí; nunca digas "no está en mi ficha"; si de verdad no sabes, ofrece un dato relacionado que sí sepas., Si falta el archivo de un hito, sigue funcionando con la ficha como hoy., Tests con fetch falso: el system incluye el texto del hito correcto y `cdmx.md`, lleva `cache_control`, y un hito sin archivo no rompe.
+- **Tests:** system_prompt_includes_landmark_knowledge, knowledge_block_is_cached, missing_knowledge_falls_back_to_card
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+- **Next step:** escribir `web/scripts/knowledge.test.ts` con un directorio temporal, verlo fallar, e implementar `knowledge.mjs`.
+
+## TCX-043 · UI editorial de museo: ficha, respuesta de la IA y lista de hitos sin cajas
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** C4 · `IDEA.md` §0
+- **Depends on:** TCX-040
+- **Paths:** web/DESIGN.md, web/src/hud/card.ts, web/src/hud/card.css, web/src/hud/card.test.ts, web/src/hud/hud-styles.test.ts, web/src/hud/dock/, web/src/voice/, web/src/index.css, web/public/fonts/
+- **Reads:** web/src/scene/theme.ts, web/src/theme/palette.ts, web/src/hud/indicator/
+- **Freeze-Allowed:** no
+- **Acceptance:** Decisión humana: dirección "Editorial de museo". Hoy la ficha y el panel de respuesta se ven poco profesionales ("AI slop": cajas oscuras con borde, etiqueta de estado en cian, texto genérico)., Contexto: proyección sobre tul (pepper's ghost); el negro es transparente, así que nada de cajas con fondo ni bordes de tarjeta: texto que flota con contraste propio., Primero actualizar la receta de la ficha/respuesta/dock en `web/DESIGN.md` con esta dirección; luego construir desde ahí., Ficha: nombre del hito en serif de exhibición grande, año como cifra grande alineada a la derecha, filete fino de 1 px, época en versalitas con tracking, 1 línea de resumen y 2 datos separados por un divisor vertical; jerarquía clara, legible a 3 m en 1280×720., Respuesta de la IA: como subtítulo de documental en el tercio inferior, centrada, sin recuadro, entre comillas tipográficas, máximo ~3 líneas con ancho de medida cómodo; arriba en pequeño y tenue la pregunta transcrita ("— ¿quién la diseñó?"); estados escuchando/buscando/pensando como una línea discreta animada (sin palabras en mayúscula tipo "Respondiendo"); errores en el mismo tono., Lista de hitos (dock): números y nombres en versalitas pequeñas, el activo marcado con un filete, no con una píldora de color., Máximo 2 familias tipográficas con licencia OFL, servidas desde `web/public/fonts/` (sin depender de Google Fonts en vivo)., Funciona y se ve bien en Atardecer, Neón y Holograma (tokens por `data-theme`); fondo `#000000`., Movimiento: entradas cortas (≤250 ms) con opacidad/desplazamiento leve; respeta reduced motion., Capturas en `.uak-shots/TCX-043/` (1280 y 390) de: ficha abierta, respuesta de la IA y estado escuchando, y veredicto `VERDICT: SHIP` del subagente design-critic; si el subagente no puede correr, marca BLOCKED con el error exacto (no escribas tú el veredicto)., No se rompen teclado, gestos, voz ni modos.
+- **Tests:** card_renders_editorial_hierarchy, answer_renders_as_caption_without_box, dock_marks_active_with_rule, themes_have_card_tokens, fonts_are_self_hosted
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+- **Next step:** reescribir la receta en `web/DESIGN.md`, luego `card.css` y `voice.css`, con capturas de Playwright para comparar.
