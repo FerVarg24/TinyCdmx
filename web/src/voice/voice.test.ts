@@ -214,3 +214,43 @@ describe('mountVoice · búsqueda web', () => {
   });
 });
 
+
+const fsId: string = 'node:fs';
+const { readFileSync } = (await import(/* @vite-ignore */ fsId)) as { readFileSync: (p: URL | string, enc: string) => string };
+const here = (import.meta as unknown as { dirname: string }).dirname;
+
+describe('respuesta editorial', () => {
+  it('answer_renders_as_caption_without_box', async () => {
+    const { bus, press, panel } = setup();
+    bus.emit({ type: 'focus', landmarkId: LANDMARKS[0].id });
+    press();
+    FakeRecognition.last?.say('¿quién la diseñó?', true);
+    FakeRecognition.last?.stop();
+    await vi.advanceTimersByTimeAsync(0);
+    expect(panel().dataset.state).toBe('answering');
+    expect(panel().querySelector('.tcx-voice__q')?.textContent).toBe('— ¿quién la diseñó?');
+    expect(panel().querySelector('.tcx-voice__text')?.textContent).toBe('“Se fundó en 1325.”');
+    expect((panel().querySelector('.tcx-voice__state') as HTMLElement).hidden).toBe(true);
+    expect(panel().textContent).not.toContain('Respondiendo');
+    const css = readFileSync(`${here}/voice.css`, 'utf8');
+    const rule = /\.tcx-voice\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(rule).not.toMatch(/border\s*:/);
+    expect(rule).not.toMatch(/box-shadow/);
+    expect(rule).not.toMatch(/background\s*:\s*(?!none|transparent)/);
+    expect(rule).toMatch(/text-align:\s*center/);
+    expect(css).not.toMatch(/text-transform:\s*uppercase/);
+  });
+
+  it('answer_state_line_is_quiet_and_errors_keep_the_tone', async () => {
+    const { bus, press, panel } = setup(async () => ({ ok: false, json: async () => ({ error: 'Sin red.' }) }));
+    bus.emit({ type: 'focus', landmarkId: LANDMARKS[0].id });
+    press();
+    expect(panel().querySelector('.tcx-voice__state')?.textContent).toBe('Escuchando…');
+    FakeRecognition.last?.say('¿y el techo?', true);
+    FakeRecognition.last?.stop();
+    expect(panel().querySelector('.tcx-voice__q')?.textContent).toBe('— ¿y el techo?');
+    await vi.advanceTimersByTimeAsync(0);
+    expect(panel().dataset.state).toBe('error');
+    expect(panel().querySelector('.tcx-voice__text')?.textContent).toBe('Sin red.');
+  });
+});

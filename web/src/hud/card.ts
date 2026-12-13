@@ -1,8 +1,9 @@
 import type { EventBus, Landmark } from '../contracts';
 import { createCard } from '../lib/ui/card';
 import './hud.css';
+import './card.css';
 
-const FADE_MS = 300;
+const FADE_MS = 240;
 
 export function mountCard(root: HTMLElement, bus: EventBus, landmarks: Landmark[] = []): () => void {
   const band = document.createElement('div');
@@ -14,12 +15,16 @@ export function mountCard(root: HTMLElement, bus: EventBus, landmarks: Landmark[
   card.el.classList.add('tcx-card--top');
 
   const textEl = card.el.querySelector('.tcx-card__text') as HTMLElement;
+  const rule = document.createElement('hr');
+  rule.className = 'tcx-card__rule';
+  rule.setAttribute('aria-hidden', 'true');
   const era = document.createElement('p');
   era.className = 'tcx-card__era';
   const summary = document.createElement('p');
   summary.className = 'tcx-card__summary';
   const facts = document.createElement('ul');
   facts.className = 'tcx-card__facts';
+  card.el.insertBefore(rule, textEl);
   card.el.insertBefore(era, textEl);
   textEl.after(summary, facts);
 

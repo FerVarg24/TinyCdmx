@@ -42,3 +42,25 @@ describe('dock', () => {
     expect(active(root)).toBe(4);
   });
 });
+
+const fsId: string = 'node:fs';
+const { readFileSync } = (await import(/* @vite-ignore */ fsId)) as { readFileSync: (p: URL | string, enc: string) => string };
+const here = (import.meta as unknown as { dirname: string }).dirname;
+
+describe('dock editorial', () => {
+  it('dock_marks_active_with_rule', () => {
+    const { root } = setup();
+    const pills = [...root.querySelectorAll('.tcx-dock__pill')];
+    expect(pills[0].classList.contains('tcx-dock__pill--active')).toBe(true);
+    expect(pills[0].getAttribute('aria-current')).toBe('true');
+    const css = readFileSync(`${here}/dock.css`, 'utf8');
+    const active = /\.tcx-dock__pill--active\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(active).toMatch(/border-bottom|box-shadow|text-decoration/); // filete
+    expect(active).not.toMatch(/background\s*:\s*var\(--card-year\)/);
+    const dock = /\.tcx-dock\s*\{([^}]*)\}/.exec(css)?.[1] ?? '';
+    expect(dock).not.toMatch(/border\s*:/);
+    expect(dock).not.toMatch(/border-radius/);
+    expect(/\.tcx-dock__pill\s*\{([^}]*)\}/.exec(css)?.[1] ?? '').not.toMatch(/border-radius/);
+    expect(css).toMatch(/small-caps/);
+  });
+});

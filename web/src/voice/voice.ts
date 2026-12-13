@@ -35,7 +35,7 @@ const LABELS: Record<VoiceState, string> = {
   idle: 'Pulsa V para preguntar',
   listening: 'Escuchando…',
   thinking: 'Pensando…',
-  answering: 'Respondiendo',
+  answering: '',
   error: 'Algo falló',
 };
 
@@ -61,7 +61,8 @@ export function mountVoice(root: HTMLElement, bus: EventBus, deps: VoiceDeps = {
   panel.setAttribute('role', 'status');
   panel.setAttribute('aria-live', 'polite');
   panel.hidden = true;
-  panel.innerHTML = '<p class="tcx-voice__state"></p><p class="tcx-voice__text"></p>';
+  panel.innerHTML = '<p class="tcx-voice__q"></p><p class="tcx-voice__state"></p><p class="tcx-voice__text"></p>';
+  const qEl = panel.querySelector('.tcx-voice__q') as HTMLElement;
   const stateEl = panel.querySelector('.tcx-voice__state') as HTMLElement;
   const textEl = panel.querySelector('.tcx-voice__text') as HTMLElement;
   root.appendChild(panel);
@@ -74,12 +75,14 @@ export function mountVoice(root: HTMLElement, bus: EventBus, deps: VoiceDeps = {
   let searchTimer: ReturnType<typeof setTimeout> | undefined;
   let epoch = 0; // invalida respuestas viejas al cambiar de hito o cancelar
 
-  function render(next: VoiceState, text = '') {
+  function render(next: VoiceState, text = '', question = '') {
     clearTimeout(searchTimer);
     state = next;
     panel.dataset.state = next;
     stateEl.textContent = LABELS[next];
-    textEl.textContent = text;
+    stateEl.hidden = !LABELS[next];
+    qEl.textContent = question ? `— ${question}` : '';
+    textEl.textContent = next === 'answering' && text ? `“${text}”` : text;
     textEl.hidden = !text;
   }
 
@@ -102,14 +105,14 @@ export function mountVoice(root: HTMLElement, bus: EventBus, deps: VoiceDeps = {
     panel.hidden = focused === null;
   }
 
-  function fail(message: string) {
+  function fail(message: string, question = '') {
     cooldownUntil = Date.now() + COOLDOWN_MS;
-    render('error', message);
+    render('error', message, question);
   }
 
   async function ask(landmarkId: string, question: string) {
     const mine = ++epoch;
-    render('thinking', question);
+    render('thinking', '', question);
     searchTimer = setTimeout(() => {
       if (mine === epoch && state === 'thinking') stateEl.textContent = 'Buscando…';
     }, SEARCH_AFTER_MS);
@@ -121,9 +124,9 @@ export function mountVoice(root: HTMLElement, bus: EventBus, deps: VoiceDeps = {
       });
       const data = (await res.json()) as { answer?: string; error?: string };
       if (mine !== epoch) return;
-      if (!res.ok || !data.answer) return fail(data.error || 'No pude responder ahora. Intenta de nuevo en un momento.');
+      if (!res.ok || !data.answer) return fail(data.error || 'No pude responder ahora. Intenta de nuevo en un momento.', question);
       cooldownUntil = Date.now() + COOLDOWN_MS;
-      render('answering', data.answer);
+      render('answering', data.answer, question);
       if (synth && Utterance) {
         const u = new Utterance(data.answer);
         u.lang = 'es-MX';
@@ -131,7 +134,7 @@ export function mountVoice(root: HTMLElement, bus: EventBus, deps: VoiceDeps = {
         synth.speak(u);
       }
     } catch {
-      if (mine === epoch) fail('No pude conectarme. Intenta de nuevo en un momento.');
+      if (mine === epoch) fail('No pude conectarme. Intenta de nuevo en un momento.', question);
     }
   }
 

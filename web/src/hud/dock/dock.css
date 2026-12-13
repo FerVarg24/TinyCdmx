@@ -1,38 +1,39 @@
-/* Dock inferior: barra delgada y traslúcida con una pill por hito. */
+/* Dock inferior editorial: versalitas pequeñas sin cajas; el activo lleva un filete de 1 px. */
 .tcx-dock {
   position: fixed;
   left: 50%;
-  bottom: 40px;
+  bottom: 28px;
   transform: translateX(-50%);
   display: flex;
-  gap: 6px;
-  padding: 6px;
+  gap: 4px;
+  padding: 0;
   max-width: calc(100vw - 24px);
   overflow-x: auto;
   scrollbar-width: none;
-  border-radius: 999px;
-  background: #000;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(8px);
+  background: transparent;
   z-index: 5;
 }
 .tcx-dock__pill {
   display: inline-flex;
-  align-items: center;
+  align-items: baseline;
   gap: 6px;
-  padding: 6px 14px;
+  padding: 6px 12px 7px;
   border: 0;
-  border-radius: 999px;
+  border-bottom: 1px solid transparent;
   background: transparent;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--card-text);
+  opacity: 0.8;
   font: inherit;
-  font-size: 20px;
+  font-size: 15px;
+  font-variant-caps: small-caps;
+  letter-spacing: 0.12em;
   white-space: nowrap;
   cursor: pointer;
-  transition: background 200ms ease-out, color 200ms ease-out;
+  text-shadow: 0 1px 8px #000000, 0 0 3px #000000;
+  transition: opacity 200ms ease-out, border-color 200ms ease-out;
 }
-.tcx-dock__key { font-weight: 700; font-variant-numeric: tabular-nums; }
-.tcx-dock__pill--active { background: var(--card-year); color: #000; }
+.tcx-dock__key { font-weight: 700; font-variant-numeric: lining-nums tabular-nums; color: var(--card-year); }
+.tcx-dock__pill--active { opacity: 1; border-bottom: 1px solid var(--card-year); }
 @media (prefers-reduced-motion: reduce) {
   .tcx-dock__pill { transition: none; }
 }

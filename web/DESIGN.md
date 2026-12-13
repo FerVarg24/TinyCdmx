@@ -21,11 +21,31 @@ Dirección elegida por el agente de noche (ver `uak decision`): **Atardecer Maqu
 
 Look de escena (tarea de render): Atardecer = sombras suaves PCF, AO, tilt-shift, tono ACES cálido. Neón = edificios oscuros con aristas emisivas y bloom sobre negro.
 
+## Dirección "Editorial de museo" (decisión humana, TCX-043)
+Proyección sobre tul (pepper's ghost): el negro es transparente. **Nada de cajas con fondo ni bordes de tarjeta**; el texto flota con contraste propio. `--card-bg` es `#000000` y la ficha lo anula con `transparent`.
+- Tipografía (2 familias OFL, servidas desde `web/public/fonts/`, sin Google Fonts en vivo): **EB Garamond** (serif de exhibición: nombre, año, respuesta) e **Inter** (versalitas pequeñas, datos, dock).
+- Tokens por `data-theme` (`web/src/index.css`): `--card-title`, `--card-year`, `--card-text`, `--card-rule`, `--card-accent`.
+- Movimiento: entradas ≤250 ms con opacidad + desplazamiento leve de 6 px; con `prefers-reduced-motion` no hay animación.
+
+- Contraste sobre la escena: degradados negros arriba (270 px) y abajo (420 px) más `text-shadow`; no son cajas (el negro es transparente en el tul).
+- Excepción: la píldora «manos / En espera» es del indicador de gestos (`web/src/hud/indicator/`, otra tarea) y conserva su caja hasta que esa tarea la migre.
+
 ## Ficha histórica (HUD)
-- Anclada en la **franja superior**: `top: 24px`, centrada horizontalmente, ancho máx. 1040 px. Nunca al centro (la pared tiene una franja oscura a media altura).
-- Fondo **sólido** oscuro (sin transparencia), sin franja lateral de color: el acento va en el año (`--card-year`).
-- Tipografía (legible a 3 m en 1280×720): titular 44 px bold, año 28 px semibold (cifras tabulares), texto 26 px, máx. **2 líneas** (recorte con line-clamp). Fuente Inter / Segoe UI / system-ui; contraste ≥ 7:1.
-- Aparece con `hud:card` (fade 300 ms; sin animación con `prefers-reduced-motion`). Componente: `web/src/lib/ui/card.ts` + `web/src/index.css`.
+- Franja superior (`top: 24px`, centrada, ancho máx. 1040 px), sin fondo ni borde.
+- Fila 1: nombre del hito en serif de exhibición 48 px (izquierda) y **año como cifra grande** 48 px alineada a la derecha (cifras tabulares).
+- Fila 2: **filete de 1 px** (`--card-rule`) a todo el ancho.
+- Fila 3: época en **versalitas** con tracking (Inter 18 px).
+- Fila 4: **1 línea de resumen** (Inter 24 px).
+- Fila 5: **2 datos** (máx.) en una línea separados por un divisor vertical de 1 px.
+- Legible a 3 m en 1280×720; contraste ≥ 7:1 sobre negro. Componente: `web/src/lib/ui/card.ts` + `web/src/hud/card.ts`.
+
+## Respuesta de la IA (voz)
+- Subtítulo de documental en el tercio inferior (`bottom: 150px`), **centrado, sin recuadro**, ancho de medida 880 px, máx. ~3 líneas, serif 32 px entre comillas tipográficas “…”.
+- Arriba, pequeña y tenue, la pregunta transcrita: «— ¿quién la diseñó?» (Inter 18 px, 60 % de opacidad).
+- Estados escuchando / buscando / pensando: **una línea discreta** («Escuchando…», «Pensando…», «Buscando…»; minúsculas, sin mayúsculas sostenidas) con tres puntos animados; al responder la línea desaparece. Errores en el mismo tono (sin color alarma ni caja).
+
+## Dock de hitos
+- Números y nombres en **versalitas pequeñas** (Inter 15 px, tracking). Sin píldoras ni borde. El activo se marca con un **filete de 1 px** debajo (`--card-year`) y texto a plena opacidad; el resto al 60 %.
 
 ## Pantallas (capturas 1280×720 en `web/public/design-lock/screens/`)
 `atardecer-1280.png`, `neon-1280.png`: maqueta de referencia (bloques de color de la paleta) + ficha de ejemplo.
@@ -33,5 +53,7 @@ Look de escena (tarea de render): Atardecer = sombras suaves PCF, AO, tilt-shift
 ## Screens
 | screen | recipe | hero |
 |---|---|---|
-| ficha (HUD) | franja superior, fondo sólido | titular + año |
+| ficha (HUD) | franja superior, texto flotante con filete 1 px | nombre serif + año grande |
+| respuesta | subtítulo centrado en el tercio inferior | respuesta entre comillas |
+| dock | versalitas, activo con filete | nombres |
 | maqueta | mapa 3D inclinado sobre negro | bloques de paleta |
