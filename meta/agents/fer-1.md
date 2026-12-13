@@ -1,7 +1,7 @@
 # fer-1
 Agent: fer-1
 Started: 1797060357
-Session-Ended: 1797134327
+Session-Ended: 1797134981
 Sessions: 1
 Events: 24
 Events-Since-Checkpoint: 24
