@@ -6,6 +6,7 @@ import {
   SRGBColorSpace,
 } from 'three';
 import type { AppContext } from '../contracts';
+import { mountStats } from '../perf/stats';
 import { ATARDECER } from '../theme/palette';
 import { ISLAND_NAME, adoptIntoIsland } from './city';
 
@@ -14,6 +15,7 @@ const IDLE_SPIN = (Math.PI * 2) / 120;
 
 export function init(ctx: AppContext): void {
   const { renderer, scene, camera } = ctx;
+  mountStats();
   renderer.setClearColor(ATARDECER.background, 1);
   renderer.outputColorSpace = SRGBColorSpace;
   renderer.toneMapping = ACESFilmicToneMapping;

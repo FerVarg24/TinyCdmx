@@ -236,6 +236,51 @@ export function buildCityGeometry(data: OsmData, rooftops?: Matrix4[]): BufferGe
   return geo;
 }
 
+/** Rejilla de mosaicos (TILE_GRID × TILE_GRID) en que se parte la malla de edificios para el frustum culling. */
+export const TILE_GRID = 7;
+
+/**
+ * Parte la geometría de edificios en mosaicos por el centroide de cada triángulo (mismos vértices en total),
+ * cada uno con su `boundingSphere`, para que la cámara descarte lo que no se ve al enfocar un hito.
+ */
+export function splitIntoTiles(geo: BufferGeometry, grid = TILE_GRID): BufferGeometry[] {
+  const pos = geo.getAttribute('position');
+  const names = Object.keys(geo.attributes);
+  if (!geo.boundingBox) geo.computeBoundingBox();
+  const { min, max } = geo.boundingBox!;
+  const sx = grid / Math.max(1e-6, max.x - min.x), sz = grid / Math.max(1e-6, max.z - min.z);
+  const cell = (i: number): number => {
+    const cx = (pos.getX(i) + pos.getX(i + 1) + pos.getX(i + 2)) / 3, cz = (pos.getZ(i) + pos.getZ(i + 1) + pos.getZ(i + 2)) / 3;
+    const gx = Math.min(grid - 1, Math.max(0, Math.floor((cx - min.x) * sx)));
+    const gz = Math.min(grid - 1, Math.max(0, Math.floor((cz - min.z) * sz)));
+    return gz * grid + gx;
+  };
+  const buckets = new Map<number, number[]>();
+  for (let i = 0; i + 2 < pos.count; i += 3) {
+    const k = cell(i);
+    const list = buckets.get(k);
+    if (list) list.push(i); else buckets.set(k, [i]);
+  }
+  const tiles: BufferGeometry[] = [];
+  for (const [, starts] of [...buckets].sort((a, b) => a[0] - b[0])) {
+    const tile = new BufferGeometry();
+    for (const name of names) {
+      const src = geo.getAttribute(name);
+      const size = src.itemSize;
+      const out = new Float32Array(starts.length * 3 * size);
+      let o = 0;
+      for (const s of starts) {
+        for (let v = 0; v < 3; v++) for (let c = 0; c < size; c++) out[o++] = src.getComponent(s + v, c);
+      }
+      tile.setAttribute(name, new Float32BufferAttribute(out, size));
+    }
+    tile.computeBoundingBox();
+    tile.computeBoundingSphere();
+    tiles.push(tile);
+  }
+  return tiles;
+}
+
 /** Carga el JSON real; si falta o falla, usa el fixture. */
 export async function loadCityData(fetchFn: typeof fetch = fetch): Promise<OsmData> {
   try {
@@ -377,6 +422,9 @@ function buildingMaterial(): MeshStandardMaterial {
   return mat;
 }
 
+/** Capa que ninguna cámara ni luz renderiza: aloja la geometría completa de `buildings`. */
+const HOST_LAYER = 31;
+
 /** Isla: losa de suelo, capas planas y un solo mesh de edificios. */
 export function buildIsland(data: OsmData): Group {
   const rooftops: Matrix4[] = [];
@@ -390,6 +438,16 @@ export function buildIsland(data: OsmData): Group {
   buildings.name = 'buildings';
   buildings.castShadow = true;
   buildings.receiveShadow = true;
+  // `buildings` conserva la geometría completa (bordes de Neón, tests, tema) pero no se dibuja:
+  // la capa 31 no la ve ninguna cámara; sus hijos, los mosaicos, sí y se descartan por frustum.
+  buildings.layers.set(HOST_LAYER);
+  splitIntoTiles(geo).forEach((tg, i) => {
+    const tile = new Mesh(tg, buildings.material);
+    tile.name = `building-tile-${i}`;
+    tile.castShadow = true;
+    tile.receiveShadow = true;
+    buildings.add(tile);
+  });
   group.add(buildings, buildRooftops(rooftops), ...buildGroundLayers(data));
 
   // Losa circular con canto de piedra visible; el pivote de giro es el centro de la isla.

@@ -68,6 +68,10 @@ export function createComposer(renderer: WebGLRenderer, scene: Scene, camera: Pe
   const composer = new EffectComposer(renderer, { frameBufferType: HalfFloatType });
   composer.addPass(new RenderPass(scene, camera));
   const ao = new N8AOPostPass(scene, camera, renderer.domElement.width, renderer.domElement.height);
+  ao.configuration.halfRes = true;
+  ao.configuration.aoSamples = 8;
+  ao.configuration.denoiseSamples = 4;
+  ao.configuration.denoiseIterations = 1;
   ao.configuration.aoRadius = 30;
   ao.configuration.distanceFalloff = 1;
   ao.configuration.intensity = 3.2;
