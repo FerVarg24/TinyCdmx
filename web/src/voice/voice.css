@@ -1,57 +1,47 @@
-/* Panel de respuesta por voz, bajo la ficha (la ficha vive en src/index.css). */
+/* Respuesta por voz: subtítulo de documental en el tercio inferior, sin recuadro. */
 .tcx-voice {
-  --voice-bg: var(--card-bg);
-  --voice-text: var(--card-text);
   --voice-accent: var(--card-year);
   position: fixed;
-  top: 280px;
+  bottom: 150px;
   left: 50%;
   transform: translateX(-50%);
-  width: min(1040px, calc(100vw - 48px));
+  width: min(880px, calc(100vw - 48px));
   box-sizing: border-box;
-  padding: 14px 24px 16px;
-  background: var(--voice-bg);
-  border: 1px solid var(--voice-accent);
-  border-radius: 6px;
-  color: var(--voice-text);
+  text-align: center;
+  color: var(--card-title);
+  text-shadow: 0 1px 14px #000000, 0 0 3px #000000;
   pointer-events: none;
 }
 .tcx-voice[hidden] { display: none; }
-.tcx-voice__state {
-  margin: 0;
-  font-size: 22px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  color: var(--voice-accent);
+.tcx-voice p { margin: 0; }
+.tcx-voice__q { font-size: 18px; line-height: 1.3; letter-spacing: 0.02em; color: var(--card-text); opacity: 0.6; }
+.tcx-voice__q:empty { display: none; }
+.tcx-voice__text {
+  margin-top: 6px;
+  font-family: var(--font-display);
+  font-size: 32px;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
-.tcx-voice__text { margin: 8px 0 0; font-size: 26px; line-height: 1.3; }
-.tcx-voice__text[hidden] { display: none; }
-.tcx-voice[data-state='idle'] .tcx-voice__state { font-size: 20px; font-weight: 500; opacity: 0.75; }
-.tcx-voice[data-state='error'] { border-color: var(--card-accent); }
-.tcx-voice[data-state='error'] .tcx-voice__state { color: var(--card-accent); }
-.tcx-voice[data-state='listening'] .tcx-voice__state::before,
-.tcx-voice[data-state='thinking'] .tcx-voice__state::before {
-  content: '';
-  display: inline-block;
-  width: 12px;
-  height: 12px;
-  margin-right: 10px;
-  border-radius: 50%;
-  background: var(--voice-accent);
-}
-
-/* Atardecer (por defecto): sale de las variables de la ficha. */
-:root[data-theme='neon'] .tcx-voice { --voice-bg: #05080f; --voice-accent: #00f0ff; --voice-text: #c9e8f0; box-shadow: 0 0 18px rgba(0, 240, 255, 0.35); }
-:root[data-theme='holo'] .tcx-voice { --voice-bg: #02080c; --voice-accent: #4df3ff; --voice-text: #9fdcec; border-color: rgba(77, 243, 255, 0.45); }
+.tcx-voice__text[hidden], .tcx-voice__state[hidden] { display: none; }
+.tcx-voice__state { font-size: 18px; letter-spacing: 0.04em; color: var(--voice-accent); opacity: 0.85; }
+.tcx-voice[data-state='idle'] .tcx-voice__state { opacity: 0.55; }
+.tcx-voice[data-state='error'] .tcx-voice__text { font-family: var(--font); font-size: 24px; color: var(--card-text); }
+.tcx-voice[data-state='listening'] .tcx-voice__text { font-style: italic; opacity: 0.85; }
 
 @media (prefers-reduced-motion: no-preference) {
-  .tcx-voice[data-state='listening'] .tcx-voice__state::before,
-  .tcx-voice[data-state='thinking'] .tcx-voice__state::before { animation: tcx-voice-pulse 1s ease-in-out infinite; }
-  @keyframes tcx-voice-pulse { 50% { opacity: 0.25; } }
+  .tcx-voice[data-state='listening'] .tcx-voice__state,
+  .tcx-voice[data-state='thinking'] .tcx-voice__state { animation: tcx-voice-breathe 1.6s ease-in-out infinite; }
+  .tcx-voice[data-state='answering'] .tcx-voice__text { animation: tcx-voice-in 240ms ease-out; }
+  @keyframes tcx-voice-breathe { 50% { opacity: 0.3; } }
+  @keyframes tcx-voice-in { from { opacity: 0; transform: translateY(6px); } }
 }
 
-/* Pantallas angostas: la ficha ocupa la parte alta, el panel baja sobre el dock. */
+/* Pantallas angostas. */
 @media (max-width: 480px) {
-  .tcx-voice { top: auto; bottom: 150px; padding: 10px 16px 12px; }
-  .tcx-voice__text { font-size: 22px; }
+  .tcx-voice { bottom: 120px; }
+  .tcx-voice__text { font-size: 24px; }
 }

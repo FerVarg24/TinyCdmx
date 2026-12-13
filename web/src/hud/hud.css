@@ -1,6 +1,6 @@
 /* Franja superior de la ficha; la ficha misma vive en src/index.css. */
 .tcx-hud-top { position: fixed; top: 0; left: 0; right: 0; height: 160px; pointer-events: none; }
-.tcx-card--top { transition: opacity 300ms ease-out; opacity: 1; }
+.tcx-card--top { background: transparent; transition: opacity 240ms ease-out; opacity: 1; }
 .tcx-card--out { opacity: 0; }
 .tcx-attribution {
   position: fixed;
@@ -15,35 +15,44 @@
 }
 .tcx-card--top .tcx-card__years { white-space: nowrap; }
 @media (max-width: 480px) {
-  .tcx-card--top { grid-template-columns: 1fr; }
-  .tcx-card--top .tcx-card__title { font-size: 32px; }
-  .tcx-card--top .tcx-card__text { font-size: 20px; }
+  .tcx-card--top { grid-template-columns: 1fr auto; }
+  .tcx-card--top .tcx-card__title, .tcx-card--top .tcx-card__years { font-size: 32px; }
+  .tcx-card--top .tcx-card__text { font-size: 18px; }
 }
 
-/* Ficha con época, resumen y 2-3 datos: compacta, pegada arriba. */
+/* Jerarquía editorial: nombre + año, filete de 1 px, época en versalitas, resumen y 2 datos. */
+.tcx-card--top .tcx-card__rule { grid-column: 1 / -1; height: 0; margin: 10px 0 0; border: 0; border-top: 1px solid var(--card-rule); }
 .tcx-card--top .tcx-card__era {
-  grid-column: 2;
-  grid-row: 2;
-  margin: 6px 0 0;
-  align-self: end;
-  text-align: right;
-  font-size: 26px;
-  font-weight: 600;
+  grid-column: 1 / -1;
+  margin: 10px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  font-variant-caps: small-caps;
+  letter-spacing: 0.14em;
   color: var(--card-year);
 }
 .tcx-card--top .tcx-card__era[hidden], .tcx-card--top .tcx-card__facts[hidden] { display: none; }
-.tcx-card--top .tcx-card__text { margin-top: 6px; }
-.tcx-card--top .tcx-card__summary { grid-column: 1; grid-row: 2; margin: 6px 0 0; font-size: 26px; line-height: 1.3; }
+.tcx-card--top .tcx-card__text { margin-top: 10px; }
+.tcx-card--top .tcx-card__summary {
+  grid-column: 1 / -1;
+  margin: 4px 0 0;
+  font-size: 26px;
+  line-height: 1.25;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
 .tcx-card--top .tcx-card__facts {
   grid-column: 1 / -1;
   list-style: none;
-  margin: 8px 0 0;
+  margin: 12px 0 0;
   padding: 0;
-  display: grid;
-  gap: 4px;
-  font-size: 24px;
-  line-height: 1.25;
+  display: flex;
+  font-size: 20px;
+  line-height: 1.3;
+  opacity: 0.85;
 }
-.tcx-card--top .tcx-card__facts li { padding-left: 22px; position: relative; }
-.tcx-card--top .tcx-card__facts li::before { content: '•'; position: absolute; left: 4px; color: var(--card-year); }
+.tcx-card--top .tcx-card__facts li { flex: 1 1 0; min-width: 0; padding: 0 20px 0 0; }
+.tcx-card--top .tcx-card__facts li + li { padding: 0 0 0 20px; border-left: 1px solid var(--card-rule); }
+.tcx-card--top .tcx-card__facts li:nth-child(n + 3) { display: none; }
 .tcx-card--top .tcx-card__summary[hidden], .tcx-card--top .tcx-card__text[hidden] { display: none; }

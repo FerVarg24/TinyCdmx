@@ -99,4 +99,18 @@ describe('mountCard', () => {
     expect(card().style.bottom).toBe('');
     expect(card().style.transform).toBe('');
   });
+
+  it('card_renders_editorial_hierarchy', () => {
+    const { bus, card } = setup();
+    bus.emit({ type: 'focus', landmarkId: 'torre-latino' });
+    const order = [...card().children].map((c) => c.className.replace('tcx-card__', ''));
+    expect(order.indexOf('title')).toBeGreaterThanOrEqual(0);
+    expect(order.indexOf('years')).toBeGreaterThan(order.indexOf('title'));
+    expect(order.indexOf('rule')).toBeGreaterThan(order.indexOf('years'));
+    expect(order.indexOf('era')).toBeGreaterThan(order.indexOf('rule'));
+    expect(order.indexOf('summary')).toBeGreaterThan(order.indexOf('era'));
+    expect(order.indexOf('facts')).toBeGreaterThan(order.indexOf('summary'));
+    expect(card().querySelector('.tcx-card__rule')?.getAttribute('aria-hidden')).toBe('true');
+    expect(card().querySelectorAll('.tcx-card__facts li').length).toBeGreaterThanOrEqual(2);
+  });
 });
