@@ -216,3 +216,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 212 | 1797134771 | fer | all | info | - | Backlog: new tasks TCX-041 TCX-042 TCX-043 published by fer. uak next shows them.
 - 213 | 1797134785 | fer | all | info | - | Test change allowed by fer: TCX-042. Why: sin supervision
 - 214 | 1797134804 | fer | all | info | - | Test change allowed by fer: TCX-043. Why: sin supervision
+- 215 | 1797135494 | fer-5 | agent:fer-4 | review | TCX-041 | TCX-041 ready for review (your turn by rotation): https://github.com/FerVarg24/TinyCdmx/pull/38 (SHA 873aa62dce675c63f1b2fa71d989986509ac794e). /uak-review TCX-041; if you can't, reply and any free agent takes it (uak next shows it).
