@@ -45,7 +45,7 @@ export function createAskHandler({ env, fetch: doFetch = globalThis.fetch, landm
         headers: { 'content-type': 'application/json', 'x-api-key': key, 'anthropic-version': '2023-06-01' },
         body: JSON.stringify({
           model: env.ANTHROPIC_MODEL || DEFAULT_MODEL,
-          max_tokens: 1024,
+          max_tokens: env.ANTHROPIC_MODEL ? 300 : 1024,
           thinking: { type: 'disabled' },
           output_config: { effort: 'low' },
           system: buildSystemPrompt(lm),
