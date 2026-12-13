@@ -312,3 +312,32 @@ Append-only; added to .uak/TASKS.md from main. Why: adding tasks never waits for
 - **Tests:** m_cycles_atardecer_neon_holo, app_starts_in_holo, holo_keeps_pure_black_background, holo_building_material_has_fresnel_and_scanlines, reduced_motion_disables_flicker
 - **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
 - **Next step:** agregar `holo` a `ThemeName`/`PALETTES` y el ciclo de 3 en `web/src/scene/theme.ts`, con tests; luego `web/src/scene/holo.ts` con materiales y base.
+## TCX-036 · Rework de gestos: activación explícita, cero movimientos fantasma al tocarse la cara o bajar las manos
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** C3 · `IDEA.md` §0
+- **Depends on:** None
+- **Paths:** web/src/input/gestures.ts, web/src/input/gestures.test.ts, web/src/input/hands.ts, web/src/input/fake-hands.ts, web/src/input/engage.ts, web/src/input/engage.test.ts, web/src/input/filters.ts, web/src/input/filters.test.ts, web/src/hud/indicator/
+- **Reads:** web/src/contracts/index.ts, web/src/core/events.ts, web/src/nav/rig.ts, web/src/nav/control.ts
+- **Freeze-Allowed:** no
+- **Acceptance:** Reporte humano: la UX es mala; algunos gestos no se reconocen y la app se mueve sola cuando alguien se toca la cara, baja las manos o pasa frente a la cámara., Activación explícita: nada mueve la cámara hasta que una mano abierta se sostiene ~0.6 s dentro de la caja de interacción (zona central del cuadro, debajo de la franja de la cara); el indicador muestra inactivo → armando → activo., Se ignoran: manos en la franja superior (cara/pelo), manos que salen por abajo (bajar los brazos), manos pequeñas o lejanas (gente de paso), detecciones de baja confianza o de menos de N cuadros estables (histéresis)., Al soltar (mano sale de la caja, se baja o se pierde ~0.5 s) la cámara frena suave y queda quieta: cero inercia residual ni saltos., Vocabulario claro y distinto: puño cerrado + mover = rotar; dos puños abrir/cerrar = zoom; mano abierta rápida lateral = swipe (umbral de velocidad + cooldown, solo activado); mano abierta sostenida 1 s = hold-open como hoy., Filtro One Euro (o equivalente) y zona muerta en las posiciones para quitar temblor de la mano., Nuevo gesto para voz: pellizco (pulgar + índice) sostenido 0.8 s estando activado dispara `window.dispatchEvent(new CustomEvent('tcx:voice-gesture'))` (sin tocar contratos); lo consume TCX-037., Tests con cuadros sintéticos: tocarse la cara, bajar las manos, persona de paso, mano temblorosa y cada gesto válido., No se rompen teclado, puente Kinect (mismos eventos), imán ni tour; no tocar `web/src/contracts/` (tipos locales si hacen falta).
+- **Tests:** face_touch_does_not_move_camera, lowering_hands_disengages_without_drift, passerby_small_hand_is_ignored, engage_requires_open_palm_hold, fist_drag_rotates_smoothly, pinch_hold_emits_voice_gesture, one_euro_filter_removes_jitter
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+- **Next step:** escribir `engage.test.ts` con cuadros sintéticos de cara/bajar manos, verlos fallar, e implementar `engage.ts` + filtros en `gestures.ts`.
+
+## TCX-037 · Preguntas por voz a Claude sobre el hito abierto
+
+- **Type:** feature
+- **Priority:** P0
+- **Estimate:** 3 h
+- **Rubric / Spec:** C2 · `IDEA.md` §0
+- **Depends on:** None
+- **Paths:** web/vite.config.ts, web/scripts/ask-proxy.mjs, web/scripts/ask-proxy.test.ts, web/src/voice/, web/.env.example, web/src/main.ts
+- **Reads:** web/src/data/landmarks.ts, web/src/contracts/index.ts, web/src/core/events.ts, web/src/hud/card.ts, web/src/index.css
+- **Freeze-Allowed:** no
+- **Acceptance:** Decisión humana: solo voz con IA; habrá internet estable en el lugar., Con un hito abierto (evento `focus`), el gesto `tcx:voice-gesture` (CustomEvent en `window` que emite TCX-036) o la tecla `V` activan el micrófono; Web Speech API en `es-MX`, transcripción en vivo, termina con silencio o a los 8 s; `V`/el gesto otra vez cancela., Proxy en el servidor de Vite (`configureServer` y `configurePreviewServer`, funciona con `npm run dev` y `vite preview`): `POST /api/ask` con `{landmarkId, question}`; la clave sale de `ANTHROPIC_API_KEY` en `web/.env` vía `loadEnv` SIN prefijo `VITE_`, así nunca llega al bundle; `web/.env.example` documenta la variable sin valor., Llamada con `fetch` directo a `https://api.anthropic.com/v1/messages` (sin SDK ni dependencias nuevas, no tocar `package.json`/`package-lock.json`), modelo `claude-haiku-5-5` configurable con `ANTHROPIC_MODEL`, `max_tokens` ~300, timeout 12 s., System prompt en español con los datos de la ficha del hito como contexto: respuestas de 2–3 frases para leerse a 3 m, tono de museo, sin inventar fechas ni cifras (si no sabe, lo dice), rechaza temas fuera de CDMX/historia con amabilidad., Respuesta en un panel propio bajo la ficha (`web/src/voice/voice.css`, estilos para Atardecer, Neón y `[data-theme='holo']`) y leída en voz con `speechSynthesis` es-MX; estados visibles: escuchando / pensando / respondiendo / error., Límites: pregunta ≤ 200 caracteres, una pregunta a la vez, cooldown 3 s; errores de red/clave/micrófono muestran un mensaje amable y la app sigue funcionando., Seguridad: los agentes NUNCA leen ni imprimen `web/.env`; los tests usan un `fetch` falso y no gastan API., No se rompen MediaPipe, teclado, ficha, tour ni modos; fondo `#000000`.
+- **Tests:** proxy_reads_key_from_env_not_vite_prefix, proxy_builds_prompt_with_landmark_context, proxy_rejects_long_or_empty_question, proxy_times_out_gracefully, voice_starts_only_when_landmark_focused, v_key_toggles_listening, answer_panel_shows_states
+- **Verify:** `cd web && npx tsc --noEmit && npx vitest run && npm run build`
+- **Next step:** escribir `web/scripts/ask-proxy.test.ts` con fetch falso, verlo fallar, implementar `ask-proxy.mjs` y registrarlo como plugin en `web/vite.config.ts`.
