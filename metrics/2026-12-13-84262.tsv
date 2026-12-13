@@ -29,6 +29,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797119138	hook-next	-	0	-	2000	fer-1	claude-code
 1797119140	hook-inbox	-	0	-	2000	fer-1	claude-code
 1797119142	review	TCX-027	0	-	4000	fer-1	claude-code
@@ -2267,3 +2268,20 @@
 1797132891	hook-away	-	0	-	5000	fer-4	claude-code
 1797132840	status	-	0	-	64000	fer-3	claude-code
 1797132904	status	-	0	-	0	fer-3	claude-code
+1797132909	review	TCX-040	3	own-review	2000	fer-3	claude-code
+1797132907	hook-inbox	-	0	-	4000	fer-3	claude-code
+1797132913	status	TCX-040	0	-	4000	fer-3	claude-code
+1797132917	next	-	0	-	1000	fer-3	claude-code
+1797132924	wait	-	4	-	60000	fer-5	claude-code
+1797132930	status	-	0	-	1000	fer-5	claude-code
+1797132931	status	-	0	-	0	fer-5	claude-code
+1797132877	hook-tick	-	130	-	60000	fer-4	claude-code
+1797132919	hook-inbox	-	130	-	30000	fer-3	claude-code
+1797132949	hook-away	-	0	-	3000	fer-3	claude-code
+1797132955	wait	-	4	-	64000	fer-1	claude-code
+1797132958	status	-	0	-	1000	fer-1	claude-code
+1797132959	status	-	0	-	0	fer-1	claude-code
+1797132957	wait	-	4	-	63000	fer-4	claude-code
+1797132960	status	-	0	-	0	fer-4	claude-code
+1797132960	status	-	0	-	0	fer-4	claude-code
+1797132961	status	-	0	-	1000	fer-4	claude-code
