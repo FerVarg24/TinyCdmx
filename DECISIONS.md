@@ -59,3 +59,4 @@ Why: a reversible option after 15 min keeps work moving.
 - 1797143868 | plan | fer/fer | tasks added: TCX-048 | Why: backlog without PR (Plan-Channel: claims)
 - 1797143905 | allow | fer | test change: TCX-048 | Why: sin supervision
 - 1797148456 | deadline lease/TCX-048/1797147813 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
+- 1797154673 | deadline freeze/event/1797153795 | FREEZE_DEMO_FIXES_ONLY | New claims only with Freeze-Allowed: yes; respect authorization.
