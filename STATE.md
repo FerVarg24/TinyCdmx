@@ -1,16 +1,15 @@
 # STATE
 
 Phase: execution
-Updated: 1797132800
+Updated: 1797132835
 AVAILABLE: -
 CLAIMED: -
 BLOCKED: -
-REVIEW: TCX-040 
-INTEGRATED: (39; last 12) ... TCX-028 TCX-029 TCX-030 TCX-031 TCX-032 TCX-033 TCX-034 TCX-035 TCX-036 TCX-037 TCX-038 TCX-039 
+REVIEW: -
+INTEGRATED: (40; last 12) ... TCX-029 TCX-030 TCX-031 TCX-032 TCX-033 TCX-034 TCX-035 TCX-036 TCX-037 TCX-038 TCX-039 TCX-040 
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-TCX-040 | REVIEW | fer-3 | until 1797147030
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
