@@ -9,8 +9,8 @@
 | Event / challenge | Inauguración de la Utopía (CDMX) · instalación interactiva proyectada · evento propio, sin URL oficial |
 | Start | 2026-12-12 01:15 America/Mexico_City |
 | Official deadline | 2026-12-13 08:00 America/Mexico_City · platforms: laptop de la instalación (build local offline) + repo `github.com/FerVarg24/TinyCdmx` |
-| Freeze | 2026-12-13 03:23 America/Mexico_City (`uak clock … --write` → `Freeze-Epoch: 1797153795`) |
-| Schedule | design lock Sáb 02:15 · first claim by Sáb 03:15 · walking skeleton Sáb 03:15 · plan-B video Sáb 16:37 · freeze Dom 03:23 |
+| Freeze | 2026-12-13 08:00 America/Mexico_City (movido por el humano; `Freeze-Epoch: 1797170400`) |
+| Schedule | design lock Sáb 02:15 · first claim by Sáb 03:15 · walking skeleton Sáb 03:15 · plan-B video Sáb 16:37 · freeze Dom 08:00 |
 | Clean rehearsal / plan B | 2026-12-13 06:00 America/Mexico_City |
 | Internal submission | 2026-12-13 07:00 America/Mexico_City (build final copiado a la laptop del proyector) |
 | Humans | FerV: todo (dev, montaje, operación en vivo) · submission owner: FerV (starts at T−8 h) |
@@ -51,7 +51,7 @@ Autonomy: yes
 Auto-Merge: yes
 Review-Mode: claims
 Plan-Channel: claims
-Freeze-Epoch: 1797153795
+Freeze-Epoch: 1797170400
 Lease-Seconds: 2700
 Review-Lease-Seconds: 14400
 Events-Per-Session: 100
