@@ -76,6 +76,28 @@ export const NEON: Palette = {
   card: { bg: '#05080f', title: '#e8fbff', year: '#00f0ff', text: '#c9e8f0', accent: '#ff2bd6' }, // design-lint: ok
 }
 
-export type ThemeName = 'atardecer' | 'neon'
+/** Holograma: monocromo cian/azul eléctrico con acentos blancos; el negro es transparente sobre el tul. */
+export const HOLO: Palette = {
+  background: '#000000', // design-lint: ok
+  building: { base: '#062a3a', civic: '#0a4a5c', tall: '#083446', roof: '#8ff6ff' }, // design-lint: ok
+  ground: '#00080d', // design-lint: ok
+  park: '#0b4a50', // design-lint: ok
+  road: '#2ee6ff', // design-lint: ok
+  water: '#052a38', // design-lint: ok
+  tree: '#3de0e8', // design-lint: ok
+  sun: '#4aa8ff', // design-lint: ok
+  ambient: '#0a3a5a', // design-lint: ok
+  traffic: '#d8fcff', // design-lint: ok
+  ring: '#ffffff', // design-lint: ok
+  bloom: 0.8,
+  card: { bg: '#02080c', title: '#eaffff', year: '#4df3ff', text: '#9fdcec', accent: '#4df3ff' }, // design-lint: ok
+}
 
-export const PALETTES: Record<ThemeName, Palette> = { atardecer: ATARDECER, neon: NEON }
+export type ThemeName = 'atardecer' | 'neon' | 'holo'
+
+export const PALETTES: Record<ThemeName, Palette> = { atardecer: ATARDECER, neon: NEON, holo: HOLO }
+
+/** Orden de la tecla M: Atardecer → Neón → Holograma → Atardecer. */
+export const THEME_CYCLE: readonly ThemeName[] = ['atardecer', 'neon', 'holo']
+/** La app abre en Holograma. */
+export const DEFAULT_THEME: ThemeName = 'holo'

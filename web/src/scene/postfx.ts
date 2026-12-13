@@ -15,7 +15,7 @@ import { N8AOPostPass } from 'n8ao';
 import type { AppContext } from '../contracts';
 import { TiltShiftEffect } from './tiltshift';
 
-export type PresetName = 'atardecer' | 'neon';
+export type PresetName = 'atardecer' | 'neon' | 'holo';
 export interface PostfxState {
   exposure: number;
   bloom: number;
@@ -25,6 +25,8 @@ export interface PostfxState {
 export const PRESETS: Record<PresetName, PostfxState> = {
   atardecer: { exposure: 1.05, bloom: 0.35 },
   neon: { exposure: 1.0, bloom: 1.1 },
+  // Bloom contenido: el brillo no debe lavar el tul.
+  holo: { exposure: 0.95, bloom: 0.8 },
 };
 
 export const LIMITS = { exposure: [0.5, 1.8], bloom: [0, 2.5] } as const;

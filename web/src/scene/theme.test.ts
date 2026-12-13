@@ -7,6 +7,7 @@ const setPreset = vi.fn();
 vi.mock('./postfx', () => ({ getPostfx: () => ({ setPreset }) }));
 
 import { applyTheme, init } from './theme';
+import { PALETTES } from '../theme/palette';
 
 function makeCtx(): AppContext {
   const scene = new Scene();
@@ -88,5 +89,37 @@ describe('tema', () => {
     const n = (water.material as MeshStandardMaterial).color;
     expect(n.b).toBeGreaterThan(n.r);
     expect(n.r + n.g + n.b).toBeLessThan(0.5);
+  });
+
+  it('m_cycles_atardecer_neon_holo', () => {
+    const ctx = makeCtx();
+    init(ctx);
+    const seen: string[] = [];
+    for (let i = 0; i < 6; i++) {
+      ctx.bus.emit({ type: 'theme-toggle' } as AppEvent);
+      seen.push(document.documentElement.dataset.theme ?? '');
+    }
+    expect(seen).toEqual(['atardecer', 'neon', 'holo', 'atardecer', 'neon', 'holo']);
+    expect(setPreset).toHaveBeenLastCalledWith('holo');
+  });
+
+  it('app_starts_in_holo', () => {
+    const ctx = makeCtx();
+    init(ctx);
+    expect(document.documentElement.dataset.theme).toBe('holo');
+    expect(setPreset).toHaveBeenLastCalledWith('holo');
+    const sun = ctx.scene.children.find((o) => o instanceof DirectionalLight) as DirectionalLight;
+    expect(sun.color.getHexString()).toBe(PALETTES.holo.sun.slice(1));
+  });
+
+  it('holo_keeps_pure_black_background', () => {
+    expect(PALETTES.holo.background).toBe('#000000');
+    const ctx = makeCtx();
+    applyTheme('holo', ctx);
+    expect(ctx.scene.background ?? null).toBeNull();
+    expect(ctx.scene.fog ?? null).toBeNull();
+    const ground = ctx.scene.getObjectByName('ground') as Mesh;
+    const c = (ground.material as MeshStandardMaterial).color;
+    expect(c.r + c.g + c.b).toBeLessThan(0.05); // el suelo no ilumina el tul
   });
 });
