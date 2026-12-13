@@ -23,6 +23,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797119138	hook-next	-	0	-	2000	fer-1	claude-code
 1797119140	hook-inbox	-	0	-	2000	fer-1	claude-code
 1797119142	review	TCX-027	0	-	4000	fer-1	claude-code
@@ -2027,3 +2028,32 @@
 1797132097	status	-	0	-	2000	fer-4	claude-code
 1797132094	inbox	-	0	-	6000	fer-3	claude-code
 1797132098	status	-	0	-	5000	fer-5	claude-code
+1797132103	hook-next	-	0	-	3000	fer-5	claude-code
+1797132101	hook-inbox	-	0	-	5000	fer-3	claude-code
+1797132101	hook-away	-	0	-	5000	fer-3	claude-code
+1797132106	next	-	0	-	0	fer-5	claude-code
+1797132106	hook-inbox	-	0	-	2000	fer-5	claude-code
+1797132106	inbox	-	0	-	4000	fer-5	claude-code
+1797132114	status	TCX-038	0	-	0	fer-5	claude-code
+1797132115	hook-inbox	-	0	-	1000	fer-5	claude-code
+1797132116	status	-	0	-	0	fer-3	claude-code
+1797132117	hook-next	-	0	-	0	fer-3	claude-code
+1797132114	review	TCX-039	0	-	23000	fer-1	claude-code
+1797132118	hook-inbox	-	0	-	2000	fer-3	claude-code
+1797132120	review	TCX-039	3	own-review	3000	fer-3	claude-code
+1797132122	msg	-	0	-	5000	fer-1	claude-code
+1797132124	status	TCX-039	0	-	6000	fer-1	claude-code
+1797132127	inbox	-	0	-	9000	fer-1	claude-code
+1797132137	hook-away	-	0	-	17000	fer-3	claude-code
+1797132146	hook-inbox	-	0	-	3000	fer-5	claude-code
+1797132151	done	TCX-038	0	-	8000	fer-5	claude-code
+1797132159	wait	-	4	-	64000	fer-4	claude-code
+1797132159	inbox	-	0	-	6000	fer-5	claude-code
+1797132163	status	-	0	-	3000	fer-4	claude-code
+1797132166	status	-	0	-	0	fer-4	claude-code
+1797132168	hook-inbox	-	0	-	3000	fer-5	claude-code
+1797132134	status	TCX-039	0	-	50000	fer-1	claude-code
+1797132184	hook-inbox	-	0	-	2000	fer-1	claude-code
+1797132171	hook-away	-	130	-	20000	fer-5	claude-code
+1797132180	wait	-	4	-	61000	fer-3	claude-code
+1797132201	status	-	0	-	11000	fer-5	claude-code
