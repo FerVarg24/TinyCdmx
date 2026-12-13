@@ -47,6 +47,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797119138	hook-next	-	0	-	2000	fer-1	claude-code
 1797119140	hook-inbox	-	0	-	2000	fer-1	claude-code
 1797119142	review	TCX-027	0	-	4000	fer-1	claude-code
@@ -4288,3 +4289,26 @@
 1797142352	status	-	0	-	1000	fer-3	claude-code
 1797142353	status	-	0	-	1000	fer-5	claude-code
 1797142354	status	-	0	-	1000	fer-3	claude-code
+1797142358	hook-next	-	0	-	4000	fer-3	claude-code
+1797142361	hook-inbox	-	0	-	4000	fer-3	claude-code
+1797142362	hook-inbox	-	0	-	4000	fer-3	claude-code
+1797142363	hook-inbox	-	0	-	3000	fer-5	claude-code
+1797142362	hook-pr-sync	TCX-046	0	-	4000	fer-5	claude-code
+1797142366	review	TCX-046	3	own-review	3000	fer-5	claude-code
+1797142364	review	TCX-046	3	review-locked	5000	fer-3	claude-code
+1797142367	hook-status	-	0	-	3000	fer-5	claude-code
+1797142369	merge	TCX-046	3	-	4000	fer-5	claude-code
+1797142371	next	-	0	-	3000	fer-3	claude-code
+1797142373	wait	-	4	-	61000	fer-4	claude-code
+1797142376	hook-inbox	-	0	-	4000	fer-3	claude-code
+1797142376	status	-	0	-	6000	fer-4	claude-code
+1797142376	review	TCX-046	0	-	8000	fer-1	claude-code
+1797142382	status	-	0	-	4000	fer-4	claude-code
+1797142386	hook-away	-	0	-	12000	fer-3	claude-code
+1797142384	merge	TCX-046	3	-	12000	fer-1	claude-code
+1797142397	hook-inbox	-	0	-	2000	fer-1	claude-code
+1797142396	wait	-	0	-	46000	fer-5	claude-code
+1797142400	hook-away	-	0	-	6000	fer-1	claude-code
+1797142401	status	-	0	-	5000	fer-5	claude-code
+1797142417	status	-	0	-	16000	fer-1	claude-code
+1797142432	merge	TCX-046	3	-	8000	fer-1	claude-code
