@@ -15,6 +15,7 @@ import * as hands from './input/hands';
 import * as keyboard from './input/keyboard';
 import * as hud from './hud/index';
 import * as voice from './voice/voice';
+import { installLayout } from './layout';
 
 export interface BootDeps {
   makeRenderer?: () => WebGLRenderer;
@@ -44,6 +45,7 @@ export function boot(root: HTMLElement, deps: BootDeps = {}): AppContext {
     config: CONFIG,
   };
   for (const m of MODULES) m.init(ctx);
+  installLayout(ctx, root);
   voice.init(ctx);
   return ctx;
 }
