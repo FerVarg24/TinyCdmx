@@ -1,8 +1,8 @@
 # STATE
 
 Phase: execution
-Updated: 1797129078
-AVAILABLE: -
+Updated: 1797129095
+AVAILABLE: TCX-036 TCX-037 
 CLAIMED: -
 BLOCKED: -
 REVIEW: -
@@ -13,11 +13,11 @@ Claims (first 24; status --task ID shows detail):
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797123764 | plan --amend | fer/fer | amended: TCX-031 Paths: web/src/scene/infill.ts, web/src/scene/infill.test.ts, web/src/scene/city.ts#buildCityGeometry,#buildIsland → web/
 - 1797123776 | allow | fer | test change: TCX-031 | Why: sin supervision
 - 1797123823 | allow | fer | test change: TCX-034 | Why: sin supervision
 - 1797125291 | deadline decision/TCX-033-1797124388/1797125288 | BLOCKED_OTHER_TASK | Option: Borrar assert de la-utopia; atajo 1-8 de keyboard.ts queda fuera de Paths; Why: decisi
 - 1797129078 | plan | fer/fer | tasks added: TCX-036 TCX-037 | Why: backlog without PR (Plan-Channel: claims)
+- 1797129095 | allow | fer | test change: TCX-036 | Why: sin supervision
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
