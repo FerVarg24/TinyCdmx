@@ -1,8 +1,8 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
-#sum		fail	75
+#sum		fail	77
 #sum	hook-next	ok	18
-#sum	hook-inbox	ok	74
-#sum	review	ok	4
+#sum	hook-inbox	ok	75
+#sum	review	ok	5
 #sum	wait	ok	9
 #sum	next	ok	26
 #sum	status	fail	11
@@ -34,10 +34,7 @@
 #sum	decision	fail	1
 #sum	log	ok	1
 #sum	release	ok	1
-1797123600
-1797123544	next	-	1	-	1000	fer-3	claude-code
-1797123548	review	TCX-032	0	-	6000	fer-1	claude-code
-1797123554	hook-inbox	-	0	-	2000	fer-1	claude-code
+#sum	next	fail	1
 1797123560	status	TCX-032	0	-	1000	fer-1	claude-code
 1797123562	status	TCX-032	0	-	3000	fer-1	claude-code
 1797123555	review	TCX-032	3	review-locked	33000	fer-3	claude-code
@@ -5034,3 +5031,7 @@
 1797163749	wait	-	4	-	62000	fer-3	other
 1797163751	status	-	0	-	2000	fer-1	other
 1797163751	status	-	0	-	2000	fer-3	other
+1797166619	status	-	0	-	6000	fer-3	other
+1797166620	status	-	0	-	7000	fer-4	other
+1797166624	hook-next	-	0	-	7000	fer-1	claude-code
+1797166625	status	-	0	-	6000	fer-3	other
