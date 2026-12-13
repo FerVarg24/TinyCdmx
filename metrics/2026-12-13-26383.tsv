@@ -1,6 +1,7 @@
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 # ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
+# ledger: epoch, command, task, exit, code, ms, agent, harness (exit - = ended in an exec; #sum rows = older lines, counted)
 1797166631	hook-inbox	-	1	remote-unreachable	47000	fer-1	claude-code
 1797166634	next	-	0	-	47000	fer-3	claude-code
 1797163897	wait	-	4	-	998000	fer-1	other
@@ -230,3 +231,26 @@
 1797168459	hook-away	-	130	-	20000	fer-3	claude-code
 1797168416	review	TCX-048	0	-	436000	fer-1	claude-code
 1797168471	status	-	0	-	35000	fer-5	other
+1797168516	review	TCX-048	3	own-review	37000	fer-5	claude-code
+1797168516	hook-inbox	-	0	-	38000	fer-5	claude-code
+1797168505	wait	-	4	-	84000	fer-3	other
+1797168504	wait	TCX-048	0	-	319000	fer-1	claude-code
+1797168506	hook-next	-	130	-	60000	fer-5	claude-code
+1797168556	review	TCX-048	3	own-review	20000	fer-5	claude-code
+1797168231	status	TCX-048	0	-	349000	-	claude-code
+1797169322	board	-	0	-	4000	-	claude-code
+1797168563	status	-	0	-	26000	fer-3	other
+1797168588	hook-inbox	-	0	-	23000	fer-1	claude-code
+1797168578	review	TCX-048	0	-	34000	fer-5	claude-code
+1797168599	status	-	0	-	249000	fer-1	claude-code
+1797168322	status	-	0	-	625000	fer-4	other
+1797168952	hook-inbox	-	130	-	20000	fer-1	claude-code
+1797168466	status	-	0	-	519000	fer-1	claude-code
+1797168620	merge	TCX-048	1	git-error	521000	fer-5	claude-code
+1797168751	msg	-	1	remote-unreachable	393000	fer-5	claude-code
+1797168591	merge	TCX-048	1	git-error	565000	fer-1	claude-code
+1797168594	wait	TCX-048	4	-	571000	fer-1	claude-code
+1797168927	inbox	-	1	remote-unreachable	266000	fer-5	claude-code
+1797168589	merge	TCX-048	1	git-error	627000	fer-3	other
+1797168947	hook-inbox	-	1	remote-unreachable	319000	fer-5	claude-code
+1797168947	status	-	0	-	325000	fer-4	other
