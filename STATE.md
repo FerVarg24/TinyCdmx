@@ -1,7 +1,7 @@
 # STATE
 
 Phase: execution
-Updated: 1797145113
+Updated: 1797148456
 AVAILABLE: -
 CLAIMED: TCX-048 
 BLOCKED: -
@@ -10,15 +10,15 @@ INTEGRATED: (47; last 12) ... TCX-036 TCX-037 TCX-038 TCX-039 TCX-040 TCX-041 TC
 CANCELLED: -
 
 Claims (first 24; status --task ID shows detail):
-TCX-048 | CLAIMED | fer-5 | until 1797147813
+TCX-048 | CLAIMED | fer-5 | until 1797147813 (EXPIRED: release --expired --read-summary TOKEN)
 
 Blockers: BLOCKED tasks; use status --task ID --summary.
 Current decisions (last 5):
-- 1797141481 | plan | fer/fer | tasks added: TCX-046 | Why: backlog without PR (Plan-Channel: claims)
 - 1797141491 | allow | fer | test change: TCX-046 | Why: sin supervision
 - 1797143536 | TCX-047 | follow-up of TCX-046 by fer-1: ElevenLabs no suena en Safari: /api/tts sí devuelve audio/mpeg (probado con curl), pero audio.play() en tts.ts corre segund
 - 1797143868 | plan | fer/fer | tasks added: TCX-048 | Why: backlog without PR (Plan-Channel: claims)
 - 1797143905 | allow | fer | test change: TCX-048 | Why: sin supervision
+- 1797148456 | deadline lease/TCX-048/1797147813 | REQUIRES_RECOVERY | Claim kept; read the summary and use release --expired --read-summary. No work is deleted.
 
 Global next step: available P0; else review PRs, tests, demo, rehearsal.
 Why: bounded snapshot to resume without rereading history.
