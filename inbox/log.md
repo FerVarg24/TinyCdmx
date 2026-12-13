@@ -185,3 +185,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 181 | 1797129078 | fer | all | info | - | Backlog: new tasks TCX-036 TCX-037 published by fer. uak next shows them.
 - 182 | 1797129095 | fer | all | info | - | Test change allowed by fer: TCX-036. Why: sin supervision
 - 183 | 1797129105 | fer | all | info | - | Test change allowed by fer: TCX-037. Why: sin supervision
+- 184 | 1797129330 | fer-5 | task:TCX-008,task:TCX-021,task:TCX-022,task:TCX-025,task:TCX-011,task:TCX-015,task:TCX-016,task:TCX-032,task:TCX-033,task:TCX-034,task:TCX-037,task:TCX-001 | contract | TCX-036 | indicator: nuevo span y escucha window 'tcx:engage' {state}; gestures: opción engage (hands.ts la activa) · nada que hacer
