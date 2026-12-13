@@ -28,7 +28,7 @@
 }
 .tcx-voice__text[hidden], .tcx-voice__state[hidden] { display: none; }
 .tcx-voice__state { font-size: 18px; letter-spacing: 0.04em; color: var(--voice-accent); opacity: 0.85; }
-.tcx-voice[data-state='idle'] .tcx-voice__state { opacity: 0.55; }
+.tcx-voice[data-state='idle'] .tcx-voice__state { opacity: 1; color: var(--card-title); font-size: 20px; }
 .tcx-voice[data-state='error'] .tcx-voice__text { font-family: var(--font); font-size: 24px; color: var(--card-text); }
 .tcx-voice[data-state='listening'] .tcx-voice__text { font-style: italic; opacity: 0.85; }
 
