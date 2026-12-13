@@ -16,6 +16,14 @@
   --card-accent: #ff2bd6;
 }
 
+:root[data-theme='holo'] {
+  --card-bg: #02080c;
+  --card-title: #eaffff;
+  --card-year: #4df3ff;
+  --card-text: #9fdcec;
+  --card-accent: #4df3ff;
+}
+
 html, body {
   margin: 0;
   height: 100%;
