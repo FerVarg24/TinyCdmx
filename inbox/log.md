@@ -152,3 +152,4 @@ Append-only; use bash .uak/bin/uak msg / inbox. Format: - N | epoch | from | to 
 - 148 | 1797123255 | fer | all | info | - | Test change allowed by fer: TCX-032. Why: cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
 - 149 | 1797123259 | fer | all | info | - | Test change allowed by fer: TCX-033. Why: cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
 - 150 | 1797123265 | fer | all | info | - | Test change allowed by fer: TCX-035. Why: cambio pedido por humano: quitar La Utopía, ciclo de 3 modos, límites de cámara sin rebote
+- 151 | 1797123421 | fer-3 | task:TCX-004,task:TCX-016,task:TCX-019,task:TCX-001 | contract | TCX-031 | city.ts buildCityGeometry ahora suma infillBuildings(data) (+16k edificios, ~2.6M verts) · API igual; nada que hacer
